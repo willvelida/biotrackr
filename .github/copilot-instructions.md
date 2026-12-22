@@ -1,11 +1,7 @@
 <!-- markdownlint-disable-file -->
 <!-- Surface: Copilot code review, Copilot Chat on github.com, Visual Studio, JetBrains,
-     Eclipse, and Xcode. None of those read AGENTS.md, and only VS Code loads
-     .github/instructions/. This file carries the subset those surfaces would otherwise
-     never see. VS Code loads it alongside AGENTS.md, so keep overlap deliberate: the
-     overview, the commands, and the hard limits are duplicated on purpose because a
-     reviewer on a blind surface needs them; everything else should live in one file
-     only. Overlap beyond that is paid for twice. -->
+     Eclipse, and Xcode. Only VS Code loads .github/instructions/, so this file carries
+     the subset the other surfaces would otherwise never see. -->
 
 Biotrackr is fourteen independently deployed .NET services on Azure Container Apps. They ingest Fitbit and Withings health data, serve it through domain APIs and a Blazor Server dashboard, and answer questions about it through an AI agent backed by Claude and a Model Context Protocol tool server.
 
@@ -106,5 +102,5 @@ Architecture Decision Records under `docs/decision-records/` are append-only his
 
 ## Where the rest lives
 
-`AGENTS.md` at the repository root carries the bootstrap command, the routing map, the startup workflow, and the full boundary rules, for the tools that can read it. `docs/README.md` indexes the topic documents covering architecture, AI architecture, security, testing, local development, infrastructure, and the harness inventories. Edit-time conventions live in `.github/instructions/` and load automatically in VS Code for the paths they govern.
+`docs/README.md` indexes the topic documents covering architecture, AI architecture, security, testing, local development, and infrastructure. Edit-time conventions live in `.github/instructions/` and load automatically in VS Code for the paths they govern.
 
