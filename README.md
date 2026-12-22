@@ -17,16 +17,18 @@
 
 ## 🚀 Getting Started
 
-The fastest way to start developing is with the **Dev Container**, which provides a fully configured environment with .NET 10.0, Cosmos DB emulator, pre-built services, and sample data.
+**Prerequisites**: the .NET 10.0 SDK, Docker for the Cosmos DB emulator, Azure CLI, and PowerShell 7 or later.
 
-**Prerequisites**: [Docker Desktop](https://www.docker.com/products/docker-desktop/) + [VS Code](https://code.visualstudio.com/) with the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
+There is no root solution, so build and test each service from its own directory:
 
-1. Open the repo in VS Code
-2. Run **Dev Containers: Reopen in Container** (`Ctrl+Shift+P`)
-3. After setup completes: `bash scripts/start-local.sh`
-4. Open `http://localhost:5239`
+```bash
+cd src/Biotrackr.Activity.Api
+dotnet restore
+dotnet build --no-restore
+dotnet test --no-build
+```
 
-See [docs/devcontainer-setup.md](docs/devcontainer-setup.md) for details, secrets configuration, and troubleshooting. For manual setup without the dev container, see [AGENTS.md](AGENTS.md#dev-environment-setup).
+See [docs/development.md](docs/development.md) for full setup, including the emulator and git hooks. The dev container is being rebuilt on Podman in [#544](https://github.com/willvelida/biotrackr/issues/544).
 
 ## 🏗️ Architecture
 
@@ -142,7 +144,6 @@ HTTP-based Container Apps serving data from Cosmos DB via Azure API Management:
 | **Reporting Service (Weekly)** | [![Deploy Reporting Service (Weekly)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-reporting-service-weekly.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-reporting-service-weekly.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-95.6%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-6%20Passing-brightgreen?style=flat) |
 | **Reporting Service (Monthly)** | [![Deploy Reporting Service (Monthly)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-reporting-service-monthly.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-reporting-service-monthly.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-95.6%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-6%20Passing-brightgreen?style=flat) |
 | **Reporting Service (Yearly)** | [![Deploy Reporting Service (Yearly)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-reporting-service-yearly.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-reporting-service-yearly.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-95.6%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-6%20Passing-brightgreen?style=flat) |
-| **AI Evaluation** | [![Evaluate AI Agents](https://github.com/willvelida/biotrackr/actions/workflows/evaluation.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/evaluation.yml) | N/A | N/A |
 | **UI** | [![Deploy UI](https://github.com/willvelida/biotrackr/actions/workflows/deploy-ui.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-ui.yml) | ![Code Coverage](https://img.shields.io/badge/Tests-177%20Passing-brightgreen?style=flat) | N/A |
 
 ##  License

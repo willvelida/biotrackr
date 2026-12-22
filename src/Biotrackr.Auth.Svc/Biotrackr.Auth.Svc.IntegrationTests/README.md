@@ -158,6 +158,5 @@ Integration tests run in GitHub Actions workflow:
 
 ## References
 
-- [Weight Service Integration Tests](../../../specs/003-weight-svc-integration-tests/) - Reference pattern
 - [Decision Record: Integration Test Project Structure](../../../docs/decision-records/2025-10-28-integration-test-project-structure.md)
 - [Decision Record: Service Lifetime Registration](../../../docs/decision-records/2025-10-28-service-lifetime-registration.md)

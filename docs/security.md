@@ -51,4 +51,3 @@ Nothing else belongs in the repository. No credentials, no API keys, no connecti
 * [ai-architecture.md](ai-architecture.md) for the implementation of the agentic controls
 * `SECURITY.md` at the repository root for vulnerability reporting
 * `AI-TRANSPARENCY.md` for the public statement on models, data categories, and safety approach
-* `.github/skills/agentic-vulnerabilities/SKILL.md` for the full OWASP ASI knowledge base used during audits

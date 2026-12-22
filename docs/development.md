@@ -1,38 +1,23 @@
 ---
 title: Development
-description: Getting Biotrackr running locally, the dev container path, the manual path, the Cosmos DB emulator, and the failure modes worth knowing in advance
-ms.date: 2026-08-21
+description: Setting up a machine to build and test Biotrackr, the Cosmos DB emulator, and the failure modes worth knowing in advance
+ms.date: 2026-12-23
 ms.topic: how-to
 ---
 
-Two supported paths to a running local stack: the dev container, which is the recommended one, and a manual host setup. Both end at `http://localhost:5239` with the Blazor UI reading seeded data from a local Cosmos DB emulator.
-
-## Dev container
-
-Open the repository in VS Code with the Dev Containers extension and run **Dev Containers: Reopen in Container**. The container provisions .NET 10.0, the Cosmos DB vNext emulator with a trusted certificate, the Azure, GitHub, and GitHub Copilot CLIs, Bicep, Gitleaks, and 30 seeded documents. Then:
-
-```bash
-bash scripts/start-local.sh
-```
-
-That starts a Caddy gateway on port 9000, four domain APIs, and the UI on 5239. Ctrl+C stops all of them.
-
-The gateway is what makes local development match production routing. Caddy applies the same domain prefixes APIM applies in Azure, so an endpoint reached through port 9000 exercises the real path shape and an endpoint reached directly on the service port does not. See the APIM routing section in [architecture.md](architecture.md).
-
-Full detail including ports, seed data, and optional secrets is in [devcontainer-setup.md](devcontainer-setup.md).
-
-### What the dev container does not do
-
-It does not seed Azure secrets or run the AI components against live model endpoints.
-Those need real credentials, so the first run of anything under `Biotrackr.Chat.Api` or
-`Biotrackr.Reporting.*` against a real model happens outside the container.
-
-`scripts/init.sh` restores all fourteen services, so build scope is no longer the gap it
-once was.
+This sets up a machine to build and test every service. There is currently no scripted way to run the whole stack with sample data. The dev container that did this is being rebuilt on Podman in [#544](https://github.com/willvelida/biotrackr/issues/544).
 
 ## Manual setup
 
 Prerequisites: the .NET 10.0 SDK matching `global.json`, Docker Desktop, Azure CLI, and PowerShell 7 or later.
+
+Turn on the repository's git hooks once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Then start the emulator:
 
 ```powershell
 ./cosmos-emulator.ps1 start
@@ -47,6 +32,12 @@ docker compose -f docker-compose.cosmos.yml up -d
 ```
 
 Full emulator detail, including connection strings and the well-known key, is in [cosmos-emulator-setup.md](cosmos-emulator-setup.md).
+
+If you have Azure access, you can load the Chat API and MCP Server keys from Key Vault into a Bash shell. Run `az login` first:
+
+```bash
+source scripts/pull-dev-secrets.sh
+```
 
 ## Configuration
 
@@ -79,16 +70,16 @@ docker build -t biotrackr-activity-api:local .
 
 ## Known failure modes
 
-The emulator health check timing out on first start usually means the container is still initialising rather than broken; the vNext emulator takes noticeably longer on its first run.
+The emulator health check timing out on first start usually means the container is still initialising rather than broken. The first run can take two to three minutes.
 
-Port conflicts on 8081 or 1234 are common when a previous emulator container is still running. Stop it before starting a new one rather than changing the port, because the seeded connection settings assume the defaults.
+Port conflicts on 8081 are common when a previous emulator container is still running. Stop it before starting a new one rather than changing the port, because the test settings assume the defaults.
 
 APIs failing to connect to Cosmos DB after the emulator is confirmed healthy is almost always the certificate trust step, not the connection string.
 
-More troubleshooting is in [devcontainer-setup.md](devcontainer-setup.md) and [cosmos-emulator-setup.md](cosmos-emulator-setup.md).
+More troubleshooting is in [cosmos-emulator-setup.md](cosmos-emulator-setup.md).
 
 ## Related documents
 
 * [testing.md](testing.md) for tiers, filters, and coverage
-* [architecture.md](architecture.md) for why the gateway matters locally
+* [architecture.md](architecture.md) for how services and routing fit together
 * [infrastructure.md](infrastructure.md) for deploying rather than running

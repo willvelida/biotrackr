@@ -370,7 +370,6 @@ git commit -s -m "fix(activity-svc): prevent duplicate activity entries
 - **Developer Certificate of Origin**: [developercertificate.org](https://developercertificate.org/)
 - **Project Structure**: [README.md](../../README.md)
 - **Decision Records**: [docs/decision-records/](../decision-records/)
-- **Contributing Guide**: [CONTRIBUTING.md](../../CONTRIBUTING.md) *(if available)*
 
 ## Quick Reference Card
 
