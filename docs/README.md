@@ -40,7 +40,7 @@ Keep out:
 * Anything derivable from the repository itself. Directory trees, file inventories, service lists, and dependency lists go stale on the next commit and cost tokens without changing a decision.
 * Edit-time conventions. Those belong in `.github/instructions/`, where they load automatically for the files they govern.
 * Commands needed on every task. Those belong in `.github/copilot-instructions.md`.
-* Per-feature designs, plans, and progress tracking.
+* Per-feature designs, plans, and progress tracking. Those belong in [specs/](../specs/README.md).
 * Decisions with lasting consequence. Those belong in `decision-records/` as an ADR, not as prose in a topic document.
 
 Apply the deletion test before adding anything: if removing it would not change a decision, it should not exist.
