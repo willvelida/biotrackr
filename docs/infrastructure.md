@@ -1,7 +1,7 @@
 ---
 title: Infrastructure
-description: Bicep three-tier layout, module domains, resource naming conventions, and the ten-stage deployment pipeline for Biotrackr services
-ms.date: 2026-08-21
+description: Bicep three-tier layout, module domains, resource naming conventions, and the post-merge deployment pipeline for Biotrackr services
+ms.date: 2026-12-23
 ms.topic: concept
 ---
 
@@ -63,20 +63,23 @@ There is no `bicepconfig.json`, so the default linter rule set applies. Full aut
 
 ## Deployment pipeline
 
-Each service has its own workflow, and each runs the same ten stages:
+Each service has its own workflow. It runs after a merge to `main` that touches the service, or when started by hand, and has nine stages:
 
 1. Environment setup, resolving the .NET version.
 2. Unit tests with the 70% coverage gate.
 3. Contract tests, in parallel with stage 2.
-4. Container image build and push to ACR.
+4. Container image build, vulnerability scan, and push to ACR.
 5. Retrieve the ACR login server.
 6. Lint, via `az bicep build`.
 7. Validate the template against the target scope.
 8. Preview, via what-if.
-9. Deploy to dev with `azure/bicep-deploy@v2` and OIDC.
-10. E2E tests against the deployed service with the Cosmos emulator.
+9. Deploy to dev with `azure/bicep-deploy@v2` and OIDC, after the owner approves it.
 
-The what-if preview is not decorative. Infrastructure changes are an ASK FIRST item precisely because the preview is the only place a destructive change becomes visible before it happens. Never deploy infrastructure without reading it.
+Chat.Api, Reporting.Api, and UI skip stage 8, so read the Bicep diff itself before approving those. UI has no contract tests, and the core infrastructure workflow runs only stages 6 to 9.
+
+Pull requests never reach Azure. `pr-tests.yml` runs the unit, contract, and E2E tests there instead. See [testing.md](testing.md).
+
+The what-if preview is not decorative. Infrastructure changes are listed under Hard limits in `.github/copilot-instructions.md` precisely because the preview is the only place a destructive change becomes visible before it happens. Never approve an infrastructure deployment without reading it.
 
 ## Related documents
 

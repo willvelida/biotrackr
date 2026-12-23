@@ -1,11 +1,11 @@
 ---
 title: Security
 description: OWASP Agentic Security control matrix (ASI01-ASI10), identity model, APIM enforcement, and secret handling for Biotrackr
-ms.date: 2026-08-21
+ms.date: 2026-12-23
 ms.topic: concept
 ---
 
-Biotrackr implements the OWASP Agentic Security Initiative Top 10 across its three AI components. Every control below is live code, not a plan. Weakening or disabling any of them is listed under NEVER in the boundary rules.
+Biotrackr implements the OWASP Agentic Security Initiative Top 10 across its three AI components. Every control below is live code, not a plan. Weakening or disabling any of them is listed under Hard limits in `.github/copilot-instructions.md`.
 
 ## Agentic security controls
 
@@ -30,7 +30,7 @@ All services authenticate to Azure with a single user-assigned managed identity,
 
 Chat API layers an agent identity on top for inter-service calls. The chain runs managed identity to federated identity credential to agent identity token, and the `azp` claim on the resulting token is what APIM validates. Details of that flow are in [ai-architecture.md](ai-architecture.md).
 
-Key Vault secret references and managed identity configuration are frozen. Both appear under NEVER in the boundary rules because a change there fails at runtime in an environment you cannot easily reproduce locally.
+Key Vault secret references and managed identity configuration are frozen. Both are listed under Hard limits in `.github/copilot-instructions.md` because a change there fails at runtime in an environment you cannot easily reproduce locally.
 
 ## Gateway enforcement
 

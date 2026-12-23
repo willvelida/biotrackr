@@ -1,7 +1,7 @@
 <!-- markdownlint-disable-file -->
-<!-- Surface: Copilot code review, Copilot Chat on github.com, Visual Studio, JetBrains,
-     Eclipse, and Xcode. Only VS Code loads .github/instructions/, so this file carries
-     the subset the other surfaces would otherwise never see. -->
+<!-- Every Copilot surface reads this file. Most, including the cloud agent, code review on
+     github.com, the CLI, and VS Code, also load .github/instructions/. Copilot Chat on
+     github.com and code review inside an IDE do not, so keep anything they need here. -->
 
 Biotrackr is fourteen independently deployed .NET services on Azure Container Apps. They ingest Fitbit and Withings health data, serve it through domain APIs and a Blazor Server dashboard, and answer questions about it through an AI agent backed by Claude and a Model Context Protocol tool server.
 
@@ -55,7 +55,7 @@ Commits follow Conventional Commits with a DCO sign-off, and `.githooks/commit-m
 * Sign off every commit with `-s`. Bot accounts are exempt.
 * Agent contributions carry the `agent`, `model`, and `contribution` trailers together or not at all.
 
-Pull requests are validated by CI before merge: unit tests at the coverage floor, contract tests, container image build, Bicep lint and what-if, dev deployment, then end-to-end tests. Never auto-merge. A human merges after the pipeline is green.
+On a pull request, `pr-tests.yml` runs unit tests at the coverage floor, contract tests, and end-to-end tests for each changed service, with no Azure access. Its `PR tests` check must pass before merge. After merge, the deploy workflow for each changed service builds the container image, checks the Bicep, and waits for the owner to approve the deployment to `dev`. Never auto-merge. A human merges after the checks are green.
 
 ## Infrastructure
 
@@ -78,7 +78,7 @@ System prompts live in Azure Key Vault and are never committed. API keys are red
 
 ## AI subsystem
 
-The Chat API runs Claude through the Microsoft Agent Framework and streams over AGUI on HTTP SSE, rebuilding the agent whenever the MCP tool set changes.
+The Chat API runs Claude through the Microsoft Agent Framework and streams over AGUI on HTTP SSE, rebuilding the agent when the number of MCP tools changes.
 
 Its middleware runs in a fixed order, and the order is load-bearing: tool policy first, capping a session at 20 tool calls; then conversation persistence into Cosmos DB; then graceful degradation, which catches Claude API errors. Reordering it fails at runtime, not at build.
 
@@ -96,11 +96,11 @@ Treat a change as needing owner sign-off, and flag it in review, when it does an
 * Alters a Cosmos DB partition key, container structure, or stored document schema.
 * Reorders the Chat API middleware pipeline, or changes an MCP tool schema that other agents bind to.
 * Changes an API route without a matching API Management update.
-* Touches `.github/workflows/` or `infra/`, both of which deploy on merge.
+* Touches `infra/`, which deploys after merge, or `.github/workflows/`, which controls what can reach Azure.
 
 Architecture Decision Records under `docs/decision-records/` are append-only historical documents. Do not edit them.
 
 ## Where the rest lives
 
-`docs/README.md` indexes the topic documents covering architecture, AI architecture, security, testing, local development, and infrastructure. Edit-time conventions live in `.github/instructions/` and load automatically in VS Code for the paths they govern.
+`docs/README.md` indexes the topic documents covering architecture, AI architecture, security, testing, local development, and infrastructure. Edit-time conventions live in `.github/instructions/` and load automatically for the paths they govern, on the surfaces that support them.
 

@@ -1,7 +1,7 @@
 ---
 title: Product
 description: What Biotrackr is, who it serves, the four health data domains, and the external device integrations it depends on
-ms.date: 2026-08-21
+ms.date: 2026-12-23
 ms.topic: overview
 ---
 
@@ -9,7 +9,7 @@ Biotrackr is a personal health and fitness tracking platform for a single owner.
 
 ## Who it serves
 
-One person: the repository owner. Every design decision follows from that. There is no tenancy model, no user table, and no per-user partitioning. Data is partitioned by date, not by identity. Anything that looks like it should be multi-user is not, and adding a user dimension is an architecture change, not a feature.
+One person: the repository owner. Every design decision follows from that. There is no tenancy model, no user table, and no per-user partitioning. Health data is partitioned by document type, not by identity. Anything that looks like it should be multi-user is not, and adding a user dimension is an architecture change, not a feature.
 
 The single-owner assumption is why the platform can afford a serverless Cosmos DB account, a consumption-tier API Management instance, and an agent that is allowed to read the entire dataset without row-level authorisation.
 

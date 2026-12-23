@@ -20,8 +20,8 @@ applyTo: "**/*Repository*.cs,**/*Document*.cs,**/*Cosmos*.cs"
 
 ## Partition Keys
 
-- Single partition key per container (e.g., `/date` for activity, `/sessionId` for conversations)
-- Design queries to target a single partition — avoid cross-partition queries
+- `records` holds all four health domains and is partitioned on `/documentType`; `conversations` is partitioned on `/sessionId`
+- Design queries to target a single partition — avoid cross-partition queries. For `records`, always filter on `documentType`
 - Choose high-cardinality keys that distribute writes evenly
 
 ## Connection Mode
