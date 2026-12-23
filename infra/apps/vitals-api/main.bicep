@@ -41,6 +41,9 @@ param tenantId string
 @description('JWT audience to validate (uses default Azure Management API audience)')
 param jwtAudience string = environment().authentication.audiences[0]
 
+@description('The application (client) ID of the app registration that represents the backend APIs')
+param backendClientId string
+
 resource uai 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: uaiName
 }
@@ -109,6 +112,25 @@ module vitalsApi '../../modules/host/container-app-http.bicep' = {
   }
 }
 
+// Refuse requests that do not come through API Management
+module vitalsApiGatewayAuth '../../modules/host/container-app-gateway-auth.bicep' = {
+  name: 'vitals-api-gateway-auth'
+  params: {
+    containerAppName: name
+    tenantId: tenantId
+    apiClientId: backendClientId
+    allowedClientIds: [
+      uai.properties.clientId
+    ]
+    excludedPaths: [
+      '/healthz/liveness'
+    ]
+  }
+  dependsOn: [
+    vitalsApi
+  ]
+}
+
 resource vitalsApimApi 'Microsoft.ApiManagement/service/apis@2024-06-01-preview' = {
   name: 'vitals'
   parent: apim
@@ -131,6 +153,8 @@ module vitalsApiNamedValues '../../modules/apim/apim-named-values.bicep' = {
     tenantId: tenantId
     jwtAudience: jwtAudience
     enableManagedIdentityAuth: enableManagedIdentityAuth
+    backendClientId: backendClientId
+    gatewayIdentityClientId: uai.properties.clientId
   }
 }
 
