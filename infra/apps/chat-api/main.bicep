@@ -45,6 +45,9 @@ param tenantId string
 @description('JWT audience to validate (uses default Azure Management API audience)')
 param jwtAudience string = environment().authentication.audiences[0]
 
+@description('The application (client) ID of the app registration that represents the backend APIs')
+param backendClientId string
+
 @description('The Claude model to use for the chat agent')
 param chatAgentModel string = 'claude-sonnet-4-6'
 
@@ -139,6 +142,25 @@ module chatApi '../../modules/host/container-app-http.bicep' = {
   }
 }
 
+// Refuse requests that do not come through API Management
+module chatApiGatewayAuth '../../modules/host/container-app-gateway-auth.bicep' = {
+  name: 'chat-api-gateway-auth'
+  params: {
+    containerAppName: name
+    tenantId: tenantId
+    apiClientId: backendClientId
+    allowedClientIds: [
+      uai.properties.clientId
+    ]
+    excludedPaths: [
+      '/healthz/liveness'
+    ]
+  }
+  dependsOn: [
+    chatApi
+  ]
+}
+
 // APIM API definition
 resource chatApimApi 'Microsoft.ApiManagement/service/apis@2024-06-01-preview' = {
   name: 'chat'
@@ -163,6 +185,8 @@ module chatApiNamedValues '../../modules/apim/apim-named-values.bicep' = {
     tenantId: tenantId
     jwtAudience: jwtAudience
     enableManagedIdentityAuth: enableManagedIdentityAuth
+    backendClientId: backendClientId
+    gatewayIdentityClientId: uai.properties.clientId
   }
 }
 
