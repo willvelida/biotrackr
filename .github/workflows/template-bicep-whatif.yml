@@ -56,6 +56,31 @@ jobs:
             tenant-id: ${{ secrets.tenant-id }}
             subscription-id: ${{ secrets.subscription-id }}
 
+        # This repository is public, so anyone can read these logs. What-if prints the
+        # current settings of each resource, including this connection string.
+        - name: Hide the Application Insights connection string
+          shell: bash
+          env:
+            RESOURCE_GROUP: ${{ secrets.resource-group-name }}
+          run: |
+            ids="$(az resource list \
+              --resource-group "$RESOURCE_GROUP" \
+              --resource-type Microsoft.Insights/components \
+              --query "[].id" --output tsv)"
+
+            for id in $ids; do
+              connection_string="$(az resource show --ids "$id" --query properties.ConnectionString --output tsv)"
+              key="$(az resource show --ids "$id" --query properties.InstrumentationKey --output tsv)"
+
+              if [ -z "$connection_string" ] || [ -z "$key" ]; then
+                echo "::error::Could not read the Application Insights connection string, so what-if would print it. Check that the workflow identity can read the resource, then run this again."
+                exit 1
+              fi
+
+              echo "::add-mask::$connection_string"
+              echo "::add-mask::$key"
+            done
+
         - name: Prepare Parameters
           id: prepare-params
           shell: bash
