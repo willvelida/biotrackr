@@ -13,6 +13,12 @@ param jwtAudience string
 @description('Whether to create the Named Values (controls conditional deployment)')
 param enableManagedIdentityAuth bool
 
+@description('The application (client) ID of the app registration for the backend APIs. Leave out when the API does not check for a gateway token')
+param backendClientId string = ''
+
+@description('The client ID of the identity that API Management uses to call the backend APIs. Required with backendClientId')
+param gatewayIdentityClientId string = ''
+
 resource apim 'Microsoft.ApiManagement/service@2024-06-01-preview' existing = {
   name: apimName
 }
@@ -50,6 +56,30 @@ resource jwtIssuerNamedValue 'Microsoft.ApiManagement/service/namedValues@2024-0
     value: '${environment().authentication.loginEndpoint}${tenantId}/v2.0'
     secret: false
     tags: ['jwt', 'authentication']
+  }
+}
+
+// Backend API Client ID Named Value
+resource backendClientIdNamedValue 'Microsoft.ApiManagement/service/namedValues@2024-06-01-preview' = if (!empty(backendClientId)) {
+  name: 'backend-api-client-id'
+  parent: apim
+  properties: {
+    displayName: 'backend-api-client-id'
+    value: backendClientId
+    secret: false
+    tags: ['gateway', 'authentication']
+  }
+}
+
+// Gateway Identity Client ID Named Value
+resource gatewayIdentityClientIdNamedValue 'Microsoft.ApiManagement/service/namedValues@2024-06-01-preview' = if (!empty(backendClientId)) {
+  name: 'gateway-identity-client-id'
+  parent: apim
+  properties: {
+    displayName: 'gateway-identity-client-id'
+    value: gatewayIdentityClientId
+    secret: false
+    tags: ['gateway', 'authentication']
   }
 }
 
