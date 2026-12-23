@@ -1,17 +1,17 @@
 name: Deploy UI
 
 on:
-    pull_request:
+    push:
         branches:
             - main
         paths:
             - 'infra/apps/ui/**'
             - 'src/Biotrackr.UI/**'
+    workflow_dispatch:
 
 permissions:
     contents: read
     id-token: write
-    pull-requests: write
     checks: write
 
 env:

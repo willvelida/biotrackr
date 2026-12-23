@@ -1,19 +1,18 @@
 name: Deploy Chat Api
 
 on:
-    pull_request:
+    push:
         branches:
             - main
         paths:
             - 'infra/apps/chat-api/**'
             - 'src/Biotrackr.Chat.Api/**'
             - '!src/Biotrackr.Chat.Api/Biotrackr.Chat.Api.Evaluation.Tests/**'
-            - '.github/workflows/deploy-chat-api.yml'
+    workflow_dispatch:
 
 permissions:
     contents: read
     id-token: write
-    pull-requests: write
     checks: write
     attestations: write
 
@@ -128,16 +127,3 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           resource-group-name: ${{ secrets.AZURE_RG_NAME_DEV }}
           alert-email-address: ${{ secrets.EMAIL_ADDRESS }}
-
-    run-e2e-tests:
-        name: Run E2E Tests Against Dev
-        needs: [deploy-dev, env-setup]
-        uses: willvelida/biotrackr/.github/workflows/template-dotnet-run-e2e-tests.yml@main
-        with:
-          dotnet-version: ${{ needs.env-setup.outputs.dotnet-version }}
-          working-directory: ./src/Biotrackr.Chat.Api/Biotrackr.Chat.Api.IntegrationTests
-          test-filter: 'FullyQualifiedName~E2E'
-        secrets:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

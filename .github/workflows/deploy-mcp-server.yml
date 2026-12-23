@@ -1,18 +1,17 @@
 name: Deploy MCP Server
 
 on:
-    pull_request:
+    push:
         branches:
             - main
         paths:
             - 'infra/apps/mcp-server/**'
             - 'src/Biotrackr.Mcp.Server/**'
-            - '.github/workflows/deploy-mcp-server.yml'
+    workflow_dispatch:
 
 permissions:
     contents: read
     id-token: write
-    pull-requests: write
     checks: write
     attestations: write
 
