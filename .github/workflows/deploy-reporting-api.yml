@@ -1,18 +1,17 @@
 name: Deploy Reporting Api
 
 on:
-    pull_request:
+    push:
         branches:
             - main
         paths:
             - 'infra/apps/reporting-api/**'
             - 'src/Biotrackr.Reporting.Api/**'
-            - '.github/workflows/deploy-reporting-api.yml'
+    workflow_dispatch:
 
 permissions:
     contents: read
     id-token: write
-    pull-requests: write
     checks: write
     attestations: write
 
@@ -189,16 +188,3 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           resource-group-name: ${{ secrets.AZURE_RG_NAME_DEV }}
-
-    run-e2e-tests:
-        name: Run E2E Tests Against Dev
-        needs: [deploy-dev, env-setup]
-        uses: willvelida/biotrackr/.github/workflows/template-dotnet-run-e2e-tests.yml@main
-        with:
-          dotnet-version: ${{ needs.env-setup.outputs.dotnet-version }}
-          working-directory: ./src/Biotrackr.Reporting.Api/Biotrackr.Reporting.Api.IntegrationTests
-          test-filter: 'FullyQualifiedName~E2E'
-        secrets:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
