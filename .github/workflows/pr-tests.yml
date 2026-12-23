@@ -1,0 +1,205 @@
+name: PR Tests
+
+# Tests the services a pull request changes: unit tests with coverage, contract tests,
+# and E2E tests against the Cosmos DB emulator. It never logs in to Azure.
+#
+# There is no `paths:` filter on purpose. The "PR tests" job is meant to be a required
+# check, and a required check that never starts leaves the pull request stuck.
+
+on:
+    pull_request:
+        branches:
+            - main
+
+permissions:
+    contents: read
+
+concurrency:
+    group: pr-tests-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+jobs:
+    changes:
+        name: Find changed services
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        outputs:
+            services: ${{ steps.find.outputs.services }}
+            e2e: ${{ steps.find.outputs.e2e }}
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+              with:
+                # The pull request merge commit and its parents.
+                fetch-depth: 2
+                persist-credentials: false
+
+            - name: Find changed services
+              id: find
+              shell: bash
+              run: |
+                # HEAD is the merge commit, so HEAD^1 is the tip of main.
+                # Deletions count, and --no-renames reports both sides of a move.
+                changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+
+                # These files affect every service.
+                if grep -qE '^(Directory\.Build\.props|global\.json|\.github/workflows/pr-tests\.yml)$' <<< "$changed"; then
+                  candidates="$(find src -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)"
+                else
+                  candidates="$(sed -nE 's#^src/([A-Za-z0-9._-]+)/.*#\1#p' <<< "$changed" | sort -u)"
+                fi
+
+                services=()
+                e2e=()
+                for service in $candidates; do
+                  # A deleted service has nothing left to test.
+                  [ -d "src/$service" ] || continue
+                  services+=("$service")
+                  if [ -d "src/$service/$service.IntegrationTests/E2E" ]; then
+                    e2e+=("$service")
+                  fi
+                done
+
+                to_json() { jq -cn '$ARGS.positional' --args "$@"; }
+                {
+                  echo "services=$(to_json "${services[@]}")"
+                  echo "e2e=$(to_json "${e2e[@]}")"
+                } | tee -a "$GITHUB_OUTPUT"
+
+    unit-and-contract:
+        name: Unit and contract (${{ matrix.service }})
+        needs: changes
+        if: needs.changes.outputs.services != '[]'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                service: ${{ fromJSON(needs.changes.outputs.services) }}
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+              with:
+                persist-credentials: false
+
+            - name: Setup .NET
+              uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5.2.0
+              with:
+                global-json-file: global.json
+
+            # A filter that matches nothing normally passes. TreatNoTestsAsError makes it fail.
+            - name: Run unit tests
+              working-directory: src/${{ matrix.service }}/${{ matrix.service }}.UnitTests
+              run: |
+                dotnet test \
+                  --collect:"XPlat Code Coverage" \
+                  --settings ../coverage.runsettings \
+                  --results-directory ./TestResults \
+                  -- RunConfiguration.TreatNoTestsAsError=true
+
+            - name: Generate coverage report
+              working-directory: src/${{ matrix.service }}/${{ matrix.service }}.UnitTests
+              run: |
+                dotnet tool install -g dotnet-reportgenerator-globaltool --version 5.6.4
+                reportgenerator \
+                  "-reports:./TestResults/**/coverage.cobertura.xml" \
+                  "-targetdir:./CoverageReport" \
+                  "-reporttypes:Cobertura;MarkdownSummaryGithub" \
+                  "-filefilters:-*.g.cs"
+                cat ./CoverageReport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+            # Activity.Svc is reported but not blocked, as in its deploy workflow today.
+            # Remove the exception when issue #534 is fixed.
+            - name: Check coverage is at least 70%
+              uses: irongut/CodeCoverageSummary@51cc3a756ddcd398d447c044c02cb6aa83fdae95 # v1.3.0
+              with:
+                filename: src/${{ matrix.service }}/${{ matrix.service }}.UnitTests/CoverageReport/Cobertura.xml
+                fail_below_min: ${{ matrix.service != 'Biotrackr.Activity.Svc' }}
+                thresholds: '70 80'
+
+            # Vitals.Api contract tests are not in a "Contract" namespace, so they are
+            # matched by class name.
+            - name: Run contract tests
+              if: hashFiles(format('src/{0}/{0}.IntegrationTests/*.csproj', matrix.service)) != ''
+              working-directory: src/${{ matrix.service }}/${{ matrix.service }}.IntegrationTests
+              run: |
+                dotnet test \
+                  --filter "FullyQualifiedName~Contract|FullyQualifiedName~ApiSmokeTests|FullyQualifiedName~ProgramStartupTests" \
+                  -- RunConfiguration.TreatNoTestsAsError=true
+
+    e2e:
+        name: E2E (${{ matrix.service }})
+        needs: changes
+        if: needs.changes.outputs.e2e != '[]'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                service: ${{ fromJSON(needs.changes.outputs.e2e) }}
+        services:
+            cosmos-emulator:
+                image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:latest
+                ports:
+                    - 8081:8081
+                    - 10251:10251
+                    - 10252:10252
+                    - 10253:10253
+                    - 10254:10254
+                env:
+                    AZURE_COSMOS_EMULATOR_PARTITION_COUNT: 10
+                    AZURE_COSMOS_EMULATOR_ENABLE_DATA_PERSISTENCE: false
+                    AZURE_COSMOS_EMULATOR_IP_ADDRESS_OVERRIDE: 127.0.0.1
+                options: >-
+                    --health-cmd "curl -k https://localhost:8081/_explorer/emulator.pem"
+                    --health-interval 10s
+                    --health-timeout 5s
+                    --health-retries 30
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+              with:
+                persist-credentials: false
+
+            - name: Setup .NET
+              uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5.2.0
+              with:
+                global-json-file: global.json
+
+            - name: Wait for the Cosmos DB emulator
+              run: bash scripts/wait-for-cosmos-emulator.sh https://localhost:8081
+
+            - name: Trust the emulator certificate
+              run: |
+                curl -k https://localhost:8081/_explorer/emulator.pem > emulatorcert.crt
+                sudo cp emulatorcert.crt /usr/local/share/ca-certificates/
+                sudo update-ca-certificates
+
+            # Vitals.Api E2E tests are not in an "E2E" namespace, so they are matched by
+            # class name.
+            - name: Run E2E tests
+              working-directory: src/${{ matrix.service }}/${{ matrix.service }}.IntegrationTests
+              run: |
+                dotnet test \
+                  --filter "FullyQualifiedName~E2E|FullyQualifiedName~VitalsEndpointsTests" \
+                  -- RunConfiguration.TreatNoTestsAsError=true
+
+    # One fixed name to use as the required check, whichever services ran.
+    pr-tests:
+        name: PR tests
+        needs: [changes, unit-and-contract, e2e]
+        if: always()
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Check every test job passed or was skipped
+              env:
+                RESULTS: ${{ join(needs.*.result, ' ') }}
+              run: |
+                echo "Results (changes, unit-and-contract, e2e): $RESULTS"
+                case " $RESULTS " in
+                  *" failure "*|*" cancelled "*)
+                    echo "::error::A test job failed or was cancelled. Open the failed job above for details."
+                    exit 1
+                    ;;
+                esac
