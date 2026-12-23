@@ -82,7 +82,9 @@ public class SignInCheckShould : IClassFixture<UIWebApplicationFactory>
         var html = await response.Content.ReadAsStringAsync();
 
         // Assert
-        html.Contains(InteractiveMarker).Should().BeTrue(
+        // MainLayout always adds a marker of its own, so check that the page itself starts with one.
+        var body = html[(html.IndexOf("<body>", StringComparison.Ordinal) + "<body>".Length)..].TrimStart();
+        body.StartsWith(InteractiveMarker, StringComparison.Ordinal).Should().BeTrue(
             "AGENT FIX: signed-in pages must stay interactive. Check PageRenderMode in App.razor.");
     }
 
