@@ -177,13 +177,13 @@ for svc in "${SERVICES[@]}"; do
     # Biotrackr.UI has no integration test project; absence is not a failure.
     if [ -f "$integ" ]; then
       test_log="$(mktemp)"
-      if ! dotnet test "$integ" --no-build --nologo \
+      if ! dotnet test "$integ" --nologo \
              --filter "FullyQualifiedName~Contract" >"$test_log" 2>&1; then
         {
           echo ""
           echo "VERIFY FAILED: $svc (contract tests)"
           echo "  what:    service startup or DI registration is broken"
-          echo "  command: dotnet test $integ --no-build --filter \"FullyQualifiedName~Contract\""
+          echo "  command: dotnet test $integ --filter \"FullyQualifiedName~Contract\""
           echo "  failures:"
           grep -E '(^|[[:space:]])(Failed |Error Message|Stack Trace|Assert\.|Expected|Actual|Failed!)' "$test_log" \
             | head -40 | sed 's/^[[:space:]]*/    /'
