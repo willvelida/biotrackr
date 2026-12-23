@@ -1,7 +1,7 @@
 ---
 title: Testing
 description: Test tier structure, fixture hierarchy, coverage policy, and the correct coverage command for Biotrackr services
-ms.date: 2026-12-23
+ms.date: 2026-12-24
 ms.topic: concept
 ---
 
@@ -25,7 +25,7 @@ dotnet test --no-build --filter "FullyQualifiedName~Contract"
 dotnet test --no-build --filter "FullyQualifiedName~E2E"
 ```
 
-Nine of the fourteen services carry all three tiers. `Biotrackr.Chat.Api`, `Biotrackr.Mcp.Server`, `Biotrackr.Reporting.Api`, and `Biotrackr.Reporting.Svc` have unit and contract tests but no E2E, and `Biotrackr.UI` has unit tests only. `Biotrackr.Chat.Api` adds a fourth category for agent evaluation, which CI does not run.
+Nine of the fourteen services carry all three tiers. `Biotrackr.Chat.Api`, `Biotrackr.Mcp.Server`, `Biotrackr.Reporting.Api`, `Biotrackr.Reporting.Svc`, and `Biotrackr.UI` have unit and contract tests but no E2E. `Biotrackr.Chat.Api` adds a fourth category for agent evaluation, which CI does not run.
 
 On a pull request, `pr-tests.yml` runs every tier each changed service has, using the Cosmos emulator for E2E. Nothing tests the deployed service in `dev`.
 

@@ -1,7 +1,7 @@
 ---
 title: Infrastructure
 description: Bicep three-tier layout, module domains, resource naming conventions, and the post-merge deployment pipeline for Biotrackr services
-ms.date: 2026-12-23
+ms.date: 2026-12-24
 ms.topic: concept
 ---
 
@@ -75,7 +75,7 @@ Each service has its own workflow. It runs after a merge to `main` that touches 
 8. Preview, via what-if.
 9. Deploy to dev with `azure/bicep-deploy@v2` and OIDC, after the owner approves it.
 
-Chat.Api, Reporting.Api, and UI have no stage 8. When a change touches their Bicep, run `az deployment group what-if` by hand and read the result before approving. UI has no contract tests, and the core infrastructure workflow runs only stages 6 to 9.
+Chat.Api, Reporting.Api, and UI have no stage 8. When a change touches their Bicep, run `az deployment group what-if` by hand and read the result before approving. UI also has no stage 3, because its contract tests run only on pull requests, and the core infrastructure workflow runs only stages 6 to 9.
 
 Pull requests never reach Azure. `pr-tests.yml` runs the unit, contract, and E2E tests there instead. See [testing.md](testing.md).
 

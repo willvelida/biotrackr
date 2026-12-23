@@ -141,11 +141,12 @@ if (!app.Environment.IsDevelopment())
     {
         var path = context.Request.Path.Value?.ToLowerInvariant() ?? "";
 
+        // Keep /_blazor out of this list. In-app navigation runs over that connection
+        // and never passes through this check.
         var isPublicPath = path == "/login"
             || path.StartsWith("/.auth/")
             || path == "/healthz"
             || path.StartsWith("/_framework/")
-            || path.StartsWith("/_blazor")
             || path.StartsWith("/_content/")
             || path.StartsWith("/lib/")
             || path.EndsWith(".css")
