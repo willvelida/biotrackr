@@ -17,3 +17,4 @@ param appInsightsName = 'appins-biotrackr-dev'
 param apimName = 'api-biotrackr-dev'
 param enableManagedIdentityAuth = true
 param tenantId = ''
+param backendClientId = '78c9081e-81aa-4440-add4-ee2e4a945c21'
