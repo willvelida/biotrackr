@@ -1,7 +1,7 @@
 ---
 title: AI Architecture
 description: How the Biotrackr conversational agent, MCP tool server, and reporting pipeline are built, including the middleware pipeline order and MCP tool naming rules
-ms.date: 2026-08-21
+ms.date: 2026-12-23
 ms.topic: concept
 ---
 
@@ -11,7 +11,7 @@ Three services make up the AI surface: `Biotrackr.Chat.Api` runs the conversatio
 
 The agent runs on Claude (Anthropic) through the Microsoft Agent Framework. Responses stream to the client over AGUI protocol streaming on HTTP server-sent events.
 
-The agent is rebuilt per request rather than cached as a singleton. That is deliberate: the MCP tool set can change between requests, and a cached agent would keep a stale tool schema. Do not "optimise" this into a singleton without changing how tool discovery works.
+`ChatAgentProvider` keeps one agent and checks the MCP tools on every request, rebuilding the agent only when the number of tools changes. That covers the MCP Server coming online after a degraded start. It does not notice a tool that was renamed or redescribed while the count stayed the same, so restart the Chat API after a change like that.
 
 ### Middleware pipeline order
 
@@ -23,7 +23,7 @@ Three middleware components run in a fixed order:
 
 The order is load-bearing. Tool policy has to reject before persistence records anything, and graceful degradation has to sit outermost so it can catch failures from both of the others. Reordering them changes what gets persisted on a failed turn and whether a tool-limit breach is recorded as conversation history.
 
-Changing this order is an ASK FIRST item in the boundary rules.
+Changing this order is listed under Hard limits in `.github/copilot-instructions.md`.
 
 ### Conversation storage
 
@@ -45,7 +45,7 @@ get_activity_by_date_range
 
 Calling it by its C# name fails at runtime with a tool-not-found error that names the method you passed, which reads like the tool is missing rather than misnamed. This catches people writing integration tests and anything that invokes tools programmatically.
 
-Tool schema changes are an ASK FIRST item because every consuming agent binds to the published names.
+Tool schema changes are listed under Hard limits in `.github/copilot-instructions.md` because every consuming agent binds to the published names.
 
 ### Tool caching
 

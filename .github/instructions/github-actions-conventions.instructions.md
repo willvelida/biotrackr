@@ -53,9 +53,10 @@ applyTo: "**/*.yml"
 
 ## Path Filters
 
-- Require `paths:` filter on `pull_request` triggers scoped to the service directory
+- Deploy workflows run on `push` to `main` and `workflow_dispatch`, never on `pull_request`, with a `paths:` filter scoped to the service directory
 - Include shared infrastructure paths when relevant (e.g., `infra/apps/{service}/**`)
-- Always include the workflow file itself in paths to catch self-modifications
+- Do not list a deploy workflow's own file in its `paths:`, so editing the workflow does not deploy the service
+- Do not add a `paths:` filter to a workflow that provides a required check, such as `pr-tests.yml`. A required check that never starts blocks the merge
 
 ## OIDC Authentication
 

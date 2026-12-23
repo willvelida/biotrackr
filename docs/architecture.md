@@ -1,7 +1,7 @@
 ---
 title: Architecture
 description: Service topology, service type classification, APIM routing model, data flow, and the independent-build model for the 14 Biotrackr services
-ms.date: 2026-08-21
+ms.date: 2026-12-23
 ms.topic: concept
 ---
 
@@ -65,7 +65,7 @@ Services mount their routes at the root: `/`, `/{date}`, `/range/{startDate}/{en
 
 A request for activity on a date reaches APIM as `/activity/2026-08-21` and reaches the Activity API as `/2026-08-21`. Adding `/activity` to the service route produces `/activity/activity/{date}` externally.
 
-This is the most common source of "the endpoint works locally but 404s through the gateway" and its inverse. Route changes therefore require a matching APIM configuration change, which is why API endpoint changes sit under ASK FIRST in the boundary rules.
+This is the most common source of "the endpoint works locally but 404s through the gateway" and its inverse. Route changes therefore require a matching APIM configuration change, which is why a route change without one is listed under Hard limits in `.github/copilot-instructions.md`.
 
 Other cross-cutting API conventions:
 
@@ -105,7 +105,7 @@ A single serverless Cosmos DB account with exactly two containers, not one per d
 
 Activity, Sleep, Food, and Vitals documents all live in the same physical container. A query that omits `documentType` is a cross-partition fan-out over every domain, and a query that omits it while filtering on date will silently return other domains' documents.
 
-Containers and partition keys are provisioned by Bicep, not by application code. Changing either is a data migration rather than a schema edit, and both are listed under NEVER in the boundary rules. Query and repository conventions live in `.github/instructions/cosmos-conventions.instructions.md`.
+Containers and partition keys are provisioned by Bicep, not by application code. Changing either is a data migration rather than a schema edit, and both are listed under Hard limits in `.github/copilot-instructions.md`. Query and repository conventions live in `.github/instructions/cosmos-conventions.instructions.md`.
 
 ## Tech stack
 
