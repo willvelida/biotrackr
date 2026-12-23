@@ -8,6 +8,9 @@ Each piece of work that needs a plan gets a folder here. The files are committed
 
 The reasons are in [the decision record](../docs/decision-records/2026-12-23-spec-driven-workflow.md).
 
+> [!NOTE]
+> This workflow starts once the `sdd` skill exists in `.github/skills/`. Until then, setting up the agents, skills, and checks does not need specs.
+
 ## When you need a spec
 
 Skip it and open a pull request when all of these are true:
