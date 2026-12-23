@@ -187,7 +187,7 @@ for svc in "${SERVICES[@]}"; do
           echo "  failures:"
           grep -E '(^|[[:space:]])(error [A-Z]+[0-9]+|Failed |Error Message|Stack Trace|Assert\.|Expected|Actual|Failed!)' "$test_log" \
             | head -40 | sed 's/^[[:space:]]*/    /'
-          echo "  next:    check DI registrations and service startup in $dir, then re-run:"
+                    echo "  next:    fix any build errors above, or check DI registrations and startup in $dir, then re-run:"
           echo "           bash scripts/verify.sh --contract $svc"
         } >&2
         FAILED+=("$svc:contract")

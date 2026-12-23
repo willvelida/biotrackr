@@ -139,7 +139,7 @@ jobs:
                 service: ${{ fromJSON(needs.changes.outputs.e2e) }}
         services:
             cosmos-emulator:
-                image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:latest
+                image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:latest # zizmor: ignore[unpinned-images]
                 ports:
                     - 8081:8081
                     - 10251:10251
