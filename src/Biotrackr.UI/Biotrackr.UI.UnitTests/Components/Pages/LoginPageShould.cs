@@ -32,7 +32,7 @@ namespace Biotrackr.UI.UnitTests.Components.Pages
             var cut = Render<Login>();
 
             // Assert
-            cut.Markup.Should().Contain("Sign in to view your health data dashboard");
+            cut.Markup.Should().Contain("Broken on purpose");
         }
 
         [Fact]
