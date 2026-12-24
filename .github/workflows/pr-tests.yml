@@ -68,13 +68,14 @@ jobs:
                 infra=()
                 if grep -E '^infra/' <<< "$changed" | grep -vE '^infra/(core|apps/[^/]+)/' > /dev/null ||
                    grep -qE '^\.github/workflows/pr-tests\.yml$' <<< "$changed"; then
-                  templates="$(find infra -name main.bicep | sort)"
+                  templates="$(find infra -mindepth 1 -maxdepth 2 -type d \( -path infra/core -o -path 'infra/apps/*' \) -printf '%p/main.bicep\n' | sort)"
                 else
                   templates="$(sed -nE 's#^(infra/core|infra/apps/[^/]+)/.*#\1/main.bicep#p' <<< "$changed" | sort -u)"
                 fi
                 for template in $templates; do
-                  # A deleted folder has nothing left to compile.
-                  [ ! -f "$template" ] || infra+=("$template")
+                  # A deleted folder has nothing left to compile. If only main.bicep is gone,
+                  # keep it, so the compile fails as the deploy would.
+                  [ ! -d "$(dirname "$template")" ] || infra+=("$template")
                 done
 
                 guardrail=false
