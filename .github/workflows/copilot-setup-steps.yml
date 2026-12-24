@@ -1,0 +1,51 @@
+name: Copilot Setup Steps
+
+# Prepares the machine that Copilot cloud agent works on. Copilot code review uses it too.
+# It only takes effect once it is on main. It never logs in to Azure.
+#
+# The repo's git hooks are left off on purpose. commit-msg rejects the "Initial plan"
+# commit that Copilot starts every pull request with.
+
+on:
+    workflow_dispatch:
+    pull_request:
+        paths:
+            - .github/workflows/copilot-setup-steps.yml
+
+permissions:
+    contents: read
+
+jobs:
+    # Copilot looks for this exact job name.
+    copilot-setup-steps:
+        name: Copilot setup steps
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+              with:
+                persist-credentials: false
+
+            - name: Setup .NET
+              uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5.2.0
+              with:
+                global-json-file: global.json
+
+            # Restores projects, not solutions, because some integration test projects are
+            # missing from their solution (issue #533). Keep this step last: Copilot skips
+            # the steps after a failed one, then starts work anyway.
+            - name: Restore every project
+              shell: bash
+              run: |
+                failed=()
+                while IFS= read -r project; do
+                  dotnet restore "$project" || failed+=("$project")
+                done < <(find src -name '*.csproj' | sort)
+
+                if [ "${#failed[@]}" -gt 0 ]; then
+                  echo "::error::Restore failed for: ${failed[*]}"
+                  exit 1
+                fi
