@@ -1,5 +1,6 @@
 @page "/login"
 @layout LoginLayout
+@attribute [ExcludeFromInteractiveRouting]
 
 <PageTitle>Biotrackr - Sign In</PageTitle>
 
@@ -16,7 +17,7 @@
             <RadzenText TextStyle="TextStyle.Body2" class="rz-color-secondary">
                 Sign in to view your health data dashboard
             </RadzenText>
-            <a href="/.auth/login/aad?post_login_redirect_uri=/" class="rz-button rz-button-lg rz-variant-filled rz-primary" style="width: 100%; text-align: center; text-decoration: none;">
+            <a href="/.auth/login/aad?post_login_redirect_uri=/" data-enhance-nav="false" class="rz-button rz-button-lg rz-variant-filled rz-primary" style="width: 100%; text-align: center; text-decoration: none;">
                 Sign in with Microsoft
             </a>
         </RadzenStack>
