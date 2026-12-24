@@ -1,7 +1,8 @@
 name: PR Tests
 
 # Tests the services a pull request changes: unit tests with coverage, contract tests,
-# and E2E tests against the Cosmos DB emulator. It never logs in to Azure.
+# and E2E tests against the Cosmos DB emulator. It also compiles the infrastructure a
+# pull request changes, and tests the Copilot guardrail. It never logs in to Azure.
 #
 # There is no `paths:` filter on purpose. The "PR tests" job is meant to be a required
 # check, and a required check that never starts leaves the pull request stuck.
@@ -20,12 +21,14 @@ concurrency:
 
 jobs:
     changes:
-        name: Find changed services
+        name: Find changes
         runs-on: ubuntu-latest
         timeout-minutes: 5
         outputs:
             services: ${{ steps.find.outputs.services }}
             e2e: ${{ steps.find.outputs.e2e }}
+            infra: ${{ steps.find.outputs.infra }}
+            guardrail: ${{ steps.find.outputs.guardrail }}
         steps:
             - name: Checkout code
               uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
@@ -34,7 +37,7 @@ jobs:
                 fetch-depth: 2
                 persist-credentials: false
 
-            - name: Find changed services
+            - name: Find changes
               id: find
               shell: bash
               run: |
@@ -60,10 +63,31 @@ jobs:
                   fi
                 done
 
+                # A shared module can break any template, so compile them all. So does
+                # anything under infra/ that is not in a known folder.
+                infra=()
+                if grep -E '^infra/' <<< "$changed" | grep -vE '^infra/(core|apps/[^/]+)/' > /dev/null ||
+                   grep -qE '^\.github/workflows/pr-tests\.yml$' <<< "$changed"; then
+                  templates="$(find infra -name main.bicep | sort)"
+                else
+                  templates="$(sed -nE 's#^(infra/core|infra/apps/[^/]+)/.*#\1/main.bicep#p' <<< "$changed" | sort -u)"
+                fi
+                for template in $templates; do
+                  # A deleted folder has nothing left to compile.
+                  [ ! -f "$template" ] || infra+=("$template")
+                done
+
+                guardrail=false
+                if grep -qE '^(\.github/hooks/|\.github/workflows/pr-tests\.yml$)' <<< "$changed"; then
+                  guardrail=true
+                fi
+
                 to_json() { jq -cn '$ARGS.positional' --args "$@"; }
                 {
                   echo "services=$(to_json "${services[@]}")"
                   echo "e2e=$(to_json "${e2e[@]}")"
+                  echo "infra=$(to_json "${infra[@]}")"
+                  echo "guardrail=$guardrail"
                 } | tee -a "$GITHUB_OUTPUT"
 
     unit-and-contract:
@@ -184,22 +208,75 @@ jobs:
                   --filter "FullyQualifiedName~E2E|FullyQualifiedName~VitalsEndpointsTests" \
                   -- RunConfiguration.TreatNoTestsAsError=true
 
-    # One fixed name to use as the required check, whichever services ran.
+    bicep:
+        name: Compile Bicep
+        needs: changes
+        if: needs.changes.outputs.infra != '[]'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+              with:
+                persist-credentials: false
+
+            # Compiles without Azure. It finds typos and missing settings, but only the
+            # what-if after a merge can tell whether Azure accepts the result.
+            - name: Compile the changed templates and their parameters
+              env:
+                TEMPLATES: ${{ needs.changes.outputs.infra }}
+              run: |
+                failed=()
+                while IFS= read -r template; do
+                  echo "::group::$template"
+                  ok=true
+                  az bicep build --file "$template" --stdout > /dev/null || ok=false
+                  # The parameters compile the template again, so skip them if it is broken.
+                  for parameters in "$(dirname "$template")"/*.bicepparam; do
+                    if [ "$ok" = true ] && [ -f "$parameters" ]; then
+                      az bicep build-params --file "$parameters" --stdout > /dev/null || ok=false
+                    fi
+                  done
+                  echo "::endgroup::"
+                  [ "$ok" = true ] || failed+=("$template")
+                done < <(jq -r '.[]' <<< "$TEMPLATES")
+
+                if [ "${#failed[@]}" -gt 0 ]; then
+                  echo "::error::These templates or their parameters do not compile: ${failed[*]}. Open the group for each one above to see the line, then check it with: az bicep build --file <template>"
+                  exit 1
+                fi
+
+    guardrail:
+        name: Copilot guardrail
+        needs: changes
+        if: needs.changes.outputs.guardrail == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+              with:
+                persist-credentials: false
+
+            - name: Test the guardrail
+              run: bash .github/hooks/scripts/guardrails.test.sh
+
+    # One fixed name to use as the required check, whichever jobs ran.
     pr-tests:
         name: PR tests
-        needs: [changes, unit-and-contract, e2e]
+        needs: [changes, unit-and-contract, e2e, bicep, guardrail]
         if: always()
         runs-on: ubuntu-latest
         timeout-minutes: 5
         steps:
-            - name: Check every test job passed or was skipped
+            - name: Check every job passed or was skipped
               env:
                 RESULTS: ${{ join(needs.*.result, ' ') }}
               run: |
-                echo "Results (changes, unit-and-contract, e2e): $RESULTS"
+                echo "Results (changes, unit-and-contract, e2e, bicep, guardrail): $RESULTS"
                 case " $RESULTS " in
                   *" failure "*|*" cancelled "*)
-                    echo "::error::A test job failed or was cancelled. Open the failed job above for details."
+                    echo "::error::A job failed or was cancelled. Open the failed job above for details."
                     exit 1
                     ;;
                 esac
