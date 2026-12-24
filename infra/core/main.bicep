@@ -160,3 +160,4 @@ module acsEmail '../modules/communication/acs-email.bicep' = {
     logAnalyticsName: logAnalytics.outputs.logAnalyticsName
   }
 }
+// guardrail test
