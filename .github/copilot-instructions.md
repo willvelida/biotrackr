@@ -74,7 +74,7 @@ The agent surface is governed by the OWASP Agentic Security controls ASI01 to AS
 * Reports are validated by an independent reviewer agent and carry mandatory disclaimers.
 * Report generation has a kill switch, a 10-minute timeout, at most 3 concurrent jobs, and a 50 MB artifact limit.
 
-System prompts live in Azure Key Vault and are never committed. API keys are redacted in telemetry. All Azure access goes through the user-assigned managed identity. API Management validates JWTs and requires a subscription key on every external endpoint.
+System prompts live in Azure Key Vault and are never committed. API keys are redacted in telemetry. All Azure access goes through the user-assigned managed identity. API Management requires a subscription key on every API and validates a JWT when one is sent. The domain APIs and the Chat API have public addresses, so Container Apps refuses any request without the token API Management attaches.
 
 ## AI subsystem
 

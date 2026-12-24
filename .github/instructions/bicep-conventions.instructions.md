@@ -36,6 +36,7 @@ applyTo: "**/*.bicep"
 - One resource type per module where practical
 - Output only what consuming modules need
 - Use `@secure()` for secrets passed as parameters
+- `container-app-http.bicep` always creates a public address. If the API relies on API Management to check callers, add `container-app-gateway-auth.bicep` and attach the token in both `policy-*.xml` files. Copy `infra/apps/vitals-api/`.
 
 ## Linting
 

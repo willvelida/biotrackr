@@ -1,7 +1,7 @@
 ---
 title: Security
 description: OWASP Agentic Security control matrix (ASI01-ASI10), identity model, APIM enforcement, and secret handling for Biotrackr
-ms.date: 2026-12-23
+ms.date: 2026-12-24
 ms.topic: concept
 ---
 
@@ -34,9 +34,15 @@ Key Vault secret references and managed identity configuration are frozen. Both 
 
 ## Gateway enforcement
 
-API Management is the only public ingress. It validates JWTs and requires a subscription key on every external endpoint. Services behind it do not re-validate, so a service reached directly is unauthenticated by design.
+API Management requires a subscription key on every API. When a request also carries a bearer token, it validates that token.
 
-The MCP Server adds its own limit of 100 requests per minute per IP and authenticates with an API key that is redacted before any telemetry is emitted.
+The Activity, Food, Sleep, Vitals, and Chat APIs do not check callers themselves, and their Container Apps have public addresses. A second check covers that gap. API Management attaches a managed identity token to each request it forwards, and Container Apps authentication returns 401 to any request without one, before it reaches the service. Only the liveness path is exempt, so that health probes work. Removing this check, or adding a public API without it, exposes health data. The reasoning is in [the gateway identity decision record](decision-records/2026-12-24-gateway-identity.md).
+
+The other components are protected differently:
+
+* The MCP Server requires an API key, which is redacted before any telemetry is emitted, and allows 100 requests per minute per IP.
+* The Reporting API has no public address, and accepts only tokens from approved agent identities.
+* The UI is public. Container Apps handles the sign-in, and a check in the UI's `Program.cs` sends signed-out visitors to `/login`. That check must also cover `/_blazor`, because page changes inside the app travel over that connection instead of arriving as new requests.
 
 ## Secrets
 

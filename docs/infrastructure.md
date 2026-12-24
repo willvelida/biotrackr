@@ -5,7 +5,7 @@ ms.date: 2026-12-24
 ms.topic: concept
 ---
 
-All Azure resources are defined in Bicep under `infra/` and deployed by GitHub Actions with OIDC authentication. No resource is created by hand, and no resource is created by application code.
+All Azure resources are defined in Bicep under `infra/` and deployed by GitHub Actions with OIDC authentication. No Azure resource is created by hand or by application code. Microsoft Entra app registrations are the exception: they are created outside Bicep, and templates refer to them by client ID.
 
 ## Three tiers
 
@@ -30,13 +30,15 @@ Modules are grouped by Azure service domain rather than by consuming service, so
 | `communication/` | Communication Services email                                                                 |
 | `configuration/` | App Configuration                                                                            |
 | `database/`      | Serverless Cosmos DB                                                                         |
-| `host/`          | Container Apps environment, HTTP app, HTTP app with sidecar, jobs, container registry        |
+| `host/`          | Container Apps environment, HTTP app, HTTP app with sidecar, gateway authentication, jobs, container registry |
 | `identity/`      | User-assigned managed identity                                                               |
 | `monitoring/`    | Log Analytics, Application Insights, agent alerts, budget                                    |
 | `security/`      | Key Vault                                                                                    |
 | `storage/`       | Storage account                                                                              |
 
 Picking the wrong host module is the common mistake. Scheduled ingestion uses `container-app-jobs.bicep`, long-running APIs use `container-app-http.bicep`, and only components that need a Copilot sidecar use `container-app-http-sidecar.bicep`.
+
+`container-app-http.bicep` always gives the app a public address. An API that relies on API Management to check callers also needs `container-app-gateway-auth.bicep`, and both of its API Management policies must attach the token. Without the module, anyone with the address can skip API Management. See [security.md](security.md#gateway-enforcement).
 
 Modules expose outputs sparingly, and by convention an output is the name of the deployed resource so a downstream module can reference it as an existing resource. Resist adding outputs that leak resource properties; that couples modules to each other rather than to names.
 
@@ -76,6 +78,8 @@ Each service has its own workflow. It runs after a merge to `main` that touches 
 9. Deploy to dev with `azure/bicep-deploy@v2` and OIDC, after the owner approves it.
 
 Chat.Api, Reporting.Api, and UI have no stage 8. When a change touches their Bicep, run `az deployment group what-if` by hand and read the result before approving. UI also has no stage 3, because its contract tests run only on pull requests, and the core infrastructure workflow runs only stages 6 to 9.
+
+Keep the UI running, even when the other apps are stopped to save money. Azure issues and renews the certificates for its custom domains only while the app is running. If a certificate has expired, a UI deployment waits for a new one and hangs.
 
 Pull requests never reach Azure. `pr-tests.yml` runs the unit, contract, and E2E tests there instead. See [testing.md](testing.md).
 
