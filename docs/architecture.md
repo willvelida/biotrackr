@@ -1,7 +1,7 @@
 ---
 title: Architecture
 description: Service topology, service type classification, APIM routing model, data flow, and the independent-build model for the 14 Biotrackr services
-ms.date: 2026-12-23
+ms.date: 2026-12-24
 ms.topic: concept
 ---
 
@@ -71,7 +71,7 @@ Other cross-cutting API conventions:
 
 * List endpoints return `PaginationResponse<T>`.
 * Dates use `yyyy-MM-dd` everywhere, in routes, documents, and query parameters.
-* APIM validates JWTs and requires subscription keys. Services do not re-validate. A service reached directly is unauthenticated, which is why direct ingress is not exposed.
+* APIM requires a subscription key, and validates the JWT when a request carries one. Domain APIs do not check callers themselves. They have public addresses, so Container Apps refuses any request that lacks the token APIM attaches. See [security.md](security.md#gateway-enforcement).
 
 Route structure rationale is recorded in `docs/decision-records/2025-10-28-backend-api-route-structure.md`.
 

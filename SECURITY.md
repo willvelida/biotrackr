@@ -101,7 +101,8 @@ For transparency about AI components used in this project, see [AI-TRANSPARENCY.
 
 This project implements the following security measures:
 
-* **Azure API Management** with JWT validation on all external endpoints
+* **Azure API Management** with a subscription key required on every API, and JWT validation when a token is sent
+* **Container Apps authentication** on the domain and chat APIs, which rejects requests without a valid managed identity token on every path except the health check
 * **Azure Key Vault** for secrets and system prompt storage
 * **User-assigned managed identity** for Azure service access (no stored credentials)
 * **Dependabot** for automated dependency updates
