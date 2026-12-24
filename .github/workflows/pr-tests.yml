@@ -1,8 +1,9 @@
 name: PR Tests
 
 # Tests the services a pull request changes: unit tests with coverage, contract tests,
-# and E2E tests against the Cosmos DB emulator. It also compiles the infrastructure a
-# pull request changes, and tests the Copilot guardrail. It never logs in to Azure.
+# and E2E tests against the Cosmos DB emulator. It also builds and scans their container
+# images, compiles the infrastructure a pull request changes, and tests the Copilot
+# guardrail. It never logs in to Azure, and never pushes an image.
 #
 # There is no `paths:` filter on purpose. The "PR tests" job is meant to be a required
 # check, and a required check that never starts leaves the pull request stuck.
@@ -27,6 +28,7 @@ jobs:
         outputs:
             services: ${{ steps.find.outputs.services }}
             e2e: ${{ steps.find.outputs.e2e }}
+            images: ${{ steps.find.outputs.images }}
             infra: ${{ steps.find.outputs.infra }}
             guardrail: ${{ steps.find.outputs.guardrail }}
         steps:
@@ -63,6 +65,26 @@ jobs:
                   fi
                 done
 
+                # Images are built from the service folder alone, so the root files above do
+                # not affect them. The Dockerfiles that the deploy workflows build are always
+                # listed, so deleting or renaming one fails here as it would in the deploy.
+                if grep -qE '^\.github/workflows/pr-tests\.yml$' <<< "$changed"; then
+                  image_services="${services[*]}"
+                else
+                  image_services="$(sed -nE 's#^src/([A-Za-z0-9._-]+)/.*#\1#p' <<< "$changed" | sort -u)"
+                fi
+                images=""
+                for service in $image_services; do
+                  [ -d "src/$service" ] || continue
+                  while IFS= read -r dockerfile; do
+                    images+="$service $dockerfile"$'\n'
+                  done < <({
+                    echo Dockerfile
+                    [ "$service" != Biotrackr.Reporting.Api ] || echo Dockerfile.sidecar
+                    find "src/$service" -maxdepth 1 -name 'Dockerfile.*' -printf '%f\n'
+                  } | sort -u)
+                done
+
                 # A shared module can break any template, so compile them all. So does
                 # anything under infra/ that is not in a known folder.
                 infra=()
@@ -87,6 +109,7 @@ jobs:
                 {
                   echo "services=$(to_json "${services[@]}")"
                   echo "e2e=$(to_json "${e2e[@]}")"
+                  echo "images=$(jq -Rcn '[inputs | select(length > 0) | split(" ") | {service: .[0], dockerfile: .[1]}]' <<< "$images")"
                   echo "infra=$(to_json "${infra[@]}")"
                   echo "guardrail=$guardrail"
                 } | tee -a "$GITHUB_OUTPUT"
@@ -209,6 +232,47 @@ jobs:
                   --filter "FullyQualifiedName~E2E|FullyQualifiedName~VitalsEndpointsTests" \
                   -- RunConfiguration.TreatNoTestsAsError=true
 
+    # Uses the same tools and limits as the deploy workflows, so an image that passes
+    # here should not be stopped after the merge.
+    image:
+        name: Image (${{ matrix.image.service }}, ${{ matrix.image.dockerfile }})
+        needs: changes
+        if: needs.changes.outputs.images != '[]'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                image: ${{ fromJSON(needs.changes.outputs.images) }}
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+              with:
+                persist-credentials: false
+
+            - name: Build the image
+              working-directory: src/${{ matrix.image.service }}
+              env:
+                DOCKERFILE: ${{ matrix.image.dockerfile }}
+              run: docker build -f "$DOCKERFILE" -t "pr-image:$GITHUB_SHA" .
+
+            # The deploy workflow does not run Dockle on the Reporting.Api sidecar.
+            - name: Run Dockle
+              if: matrix.image.dockerfile == 'Dockerfile'
+              uses: erzz/dockle-action@e8a7c41f36f1236ca3282b298d425ffbfdb2e922 # v1.4.1
+              with:
+                image: pr-image:${{ github.sha }}
+
+            - name: Run Trivy vulnerability scanner
+              uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+              with:
+                image-ref: pr-image:${{ github.sha }}
+                format: 'table'
+                exit-code: '1'
+                ignore-unfixed: true
+                vuln-type: 'os,library'
+                severity: 'CRITICAL,HIGH'
+
     bicep:
         name: Compile Bicep
         needs: changes
@@ -265,7 +329,7 @@ jobs:
     # One fixed name to use as the required check, whichever jobs ran.
     pr-tests:
         name: PR tests
-        needs: [changes, unit-and-contract, e2e, bicep, guardrail]
+        needs: [changes, unit-and-contract, e2e, image, bicep, guardrail]
         if: always()
         runs-on: ubuntu-latest
         timeout-minutes: 5
@@ -274,7 +338,7 @@ jobs:
               env:
                 RESULTS: ${{ join(needs.*.result, ' ') }}
               run: |
-                echo "Results (changes, unit-and-contract, e2e, bicep, guardrail): $RESULTS"
+                echo "Results (changes, unit-and-contract, e2e, image, bicep, guardrail): $RESULTS"
                 case " $RESULTS " in
                   *" failure "*|*" cancelled "*)
                     echo "::error::A job failed or was cancelled. Open the failed job above for details."
