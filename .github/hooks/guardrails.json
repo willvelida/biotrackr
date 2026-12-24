@@ -6,7 +6,7 @@
         "type": "command",
         "matcher": "bash|powershell|edit|create|str_replace_editor|apply_patch",
         "bash": "bash .github/hooks/scripts/guardrails.sh",
-        "powershell": "git -c 'alias.guardrails=!bash .github/hooks/scripts/guardrails.sh' guardrails",
+        "powershell": "git -c 'alias.guardrails=!bash .github/hooks/scripts/guardrails.sh --can-ask' guardrails",
         "timeoutSec": 15
       }
     ]
