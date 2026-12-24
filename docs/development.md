@@ -1,7 +1,7 @@
 ---
 title: Development
 description: Setting up a machine to build and test Biotrackr, the Cosmos DB emulator, and the failure modes worth knowing in advance
-ms.date: 2026-12-23
+ms.date: 2026-12-24
 ms.topic: how-to
 ---
 
@@ -16,6 +16,13 @@ Turn on the repository's git hooks once per clone:
 ```bash
 git config core.hooksPath .githooks
 ```
+
+Copilot has its own guardrail in `.github/hooks/`, which needs no setup. It runs before Copilot CLI or the cloud agent uses a shell or edits a file:
+
+* It refuses attempts to skip the git hooks, force push, load secrets with `pull-dev-secrets.sh`, or delete the repository, `src`, your home folder or a drive.
+* It asks you before Azure changes, and before edits to `deploy-*` workflows, `infra/core/` or the guardrail itself. The cloud agent cannot ask, so there these are refused.
+
+It reads the text of a command, so it can be worked around. CI and the `dev` approval are the real protection. After changing it, run `bash .github/hooks/scripts/guardrails.test.sh`.
 
 Then start the emulator:
 
