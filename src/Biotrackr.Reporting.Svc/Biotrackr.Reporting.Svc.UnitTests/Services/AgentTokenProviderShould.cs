@@ -31,7 +31,7 @@ public class AgentTokenProviderShould
         };
         var options = Options.Create(settings);
         var tokenAcquirerFactory = new Mock<ITokenAcquirerFactory>();
-        var schemeProvider = new Mock<Microsoft.Identity.Web.IAuthenticationSchemeInformationProvider>();
+        var schemeProvider = new Mock<Microsoft.Identity.Abstractions.IAuthenticationSchemeInformationProvider>();
         var credential = new MicrosoftIdentityTokenCredential(tokenAcquirerFactory.Object, schemeProvider.Object);
 
         var sut = new AgentTokenProvider(credential, options, _loggerMock.Object);
