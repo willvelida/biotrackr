@@ -100,18 +100,22 @@ jobs:
               --query "[].id" --output tsv)" || fail "the resource group"
 
             for service in $services; do
-              names="$(az rest --method get \
-                --url "https://management.azure.com${service}/subscriptions?$api" \
-                --query "value[].name" --output tsv)" || fail "API Management"
-              [ -n "$names" ] || fail "API Management"
+              names=""
+              url="https://management.azure.com${service}/subscriptions?$api"
+              while [ -n "$url" ]; do
+                page="$(az rest --method get --url "$url" --output json)" || fail "API Management"
+                names+=" $(jq -er '.value[].name' <<< "$page")" || fail "API Management"
+                url="$(jq -r '.nextLink // empty' <<< "$page")" || fail "API Management"
+              done
 
               for name in $names; do
-                keys="$(az rest --method post \
+                secrets="$(az rest --method post \
                   --url "https://management.azure.com${service}/subscriptions/${name}/listSecrets?$api" \
-                  --query "[primaryKey, secondaryKey]" --output tsv)" || fail "$name"
-                [ -n "$keys" ] || fail "$name"
+                  --output json)" || fail "$name"
 
-                for key in $keys; do
+                # Stops if either key is missing, because what-if could print that one.
+                for field in primaryKey secondaryKey; do
+                  key="$(jq -er --arg field "$field" '.[$field] | strings | select(length > 0)' <<< "$secrets")" || fail "$name"
                   echo "::add-mask::$key"
                 done
               done
