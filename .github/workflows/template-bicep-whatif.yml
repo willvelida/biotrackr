@@ -81,6 +81,41 @@ jobs:
               echo "::add-mask::$key"
             done
 
+        # App Configuration and the UI hold API Management keys as plain values, and one
+        # key opens every API. On 2026-12-24 what-if printed one here.
+        - name: Hide the API Management keys
+          shell: bash
+          env:
+            RESOURCE_GROUP: ${{ secrets.resource-group-name }}
+          run: |
+            fail() {
+              echo "::error::Could not read the API Management keys, so what-if might print them. Check that the workflow identity can list the keys of $1, then run this again."
+              exit 1
+            }
+            api="api-version=2022-08-01"
+
+            services="$(az resource list \
+              --resource-group "$RESOURCE_GROUP" \
+              --resource-type Microsoft.ApiManagement/service \
+              --query "[].id" --output tsv)" || fail "the resource group"
+
+            for service in $services; do
+              names="$(az rest --method get \
+                --url "https://management.azure.com${service}/subscriptions?$api" \
+                --query "value[].name" --output tsv)" || fail "API Management"
+              [ -n "$names" ] || fail "API Management"
+
+              for name in $names; do
+                keys="$(az rest --method post \
+                  --url "https://management.azure.com${service}/subscriptions/${name}/listSecrets?$api" \
+                  --query "[primaryKey, secondaryKey]" --output tsv)" || fail "$name"
+                [ -n "$keys" ] || fail "$name"
+
+                for key in $keys; do
+                  echo "::add-mask::$key"
+                done
+              done
+            done
         - name: Prepare Parameters
           id: prepare-params
           shell: bash
