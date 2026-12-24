@@ -7,6 +7,7 @@ on:
         paths:
             - 'infra/apps/food-service/**'
             - 'src/Biotrackr.Food.Svc/**'
+            - '!src/Biotrackr.Food.Svc/**/AGENTS.md'
     workflow_dispatch:
 
 permissions:

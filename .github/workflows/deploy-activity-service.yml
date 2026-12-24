@@ -7,6 +7,7 @@ on:
         paths:
             - 'infra/apps/activity-service/**'
             - 'src/Biotrackr.Activity.Svc/**'
+            - '!src/Biotrackr.Activity.Svc/**/AGENTS.md'
     workflow_dispatch:
 
 permissions:
