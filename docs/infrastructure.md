@@ -77,7 +77,7 @@ Each service has its own workflow. It runs after a merge to `main` that touches 
 8. Preview, via what-if.
 9. Deploy to dev with `azure/bicep-deploy@v2` and OIDC, after the owner approves it.
 
-Chat.Api, Reporting.Api, and UI have no stage 8. When a change touches their Bicep, run `az deployment group what-if` by hand and read the result before approving. UI also has no stage 3, because its contract tests run only on pull requests, and the core infrastructure workflow runs only stages 6 to 9.
+UI has no stage 3, because its contract tests run only on pull requests, and the core infrastructure workflow runs only stages 6 to 9.
 
 Keep the UI running, even when the other apps are stopped to save money. Azure issues and renews the certificates for its custom domains only while the app is running. If a certificate has expired, a UI deployment waits for a new one and hangs.
 
