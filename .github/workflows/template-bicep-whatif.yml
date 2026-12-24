@@ -81,6 +81,45 @@ jobs:
               echo "::add-mask::$key"
             done
 
+        # App Configuration and the UI hold API Management keys as plain values, and one
+        # key opens every API. On 2026-12-24 what-if printed one here.
+        - name: Hide the API Management keys
+          shell: bash
+          env:
+            RESOURCE_GROUP: ${{ secrets.resource-group-name }}
+          run: |
+            fail() {
+              echo "::error::Could not read the API Management keys, so what-if might print them. Check that the workflow identity can list the keys of $1, then run this again."
+              exit 1
+            }
+            api="api-version=2022-08-01"
+
+            services="$(az resource list \
+              --resource-group "$RESOURCE_GROUP" \
+              --resource-type Microsoft.ApiManagement/service \
+              --query "[].id" --output tsv)" || fail "the resource group"
+
+            for service in $services; do
+              names=""
+              url="https://management.azure.com${service}/subscriptions?$api"
+              while [ -n "$url" ]; do
+                page="$(az rest --method get --url "$url" --output json)" || fail "API Management"
+                names+=" $(jq -er '.value[].name' <<< "$page")" || fail "API Management"
+                url="$(jq -r '.nextLink // empty' <<< "$page")" || fail "API Management"
+              done
+
+              for name in $names; do
+                secrets="$(az rest --method post \
+                  --url "https://management.azure.com${service}/subscriptions/${name}/listSecrets?$api" \
+                  --output json)" || fail "$name"
+
+                # Stops if either key is missing, because what-if could print that one.
+                for field in primaryKey secondaryKey; do
+                  key="$(jq -er --arg field "$field" '.[$field] | strings | select(length > 0)' <<< "$secrets")" || fail "$name"
+                  echo "::add-mask::$key"
+                done
+              done
+            done
         - name: Prepare Parameters
           id: prepare-params
           shell: bash

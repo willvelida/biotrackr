@@ -85,6 +85,8 @@ Pull requests never reach Azure. `pr-tests.yml` runs the unit, contract, and E2E
 
 The what-if preview is not decorative. Infrastructure changes are listed under Hard limits in `.github/copilot-instructions.md` precisely because the preview is the only place a destructive change becomes visible before it happens. Never approve an infrastructure deployment without reading it.
 
+Anyone can read the preview, because the repository is public. `template-bicep-whatif.yml` hides the Application Insights connection string and the API Management keys before it runs. If a template stores another secret as a plain value, such as in App Configuration or a container environment variable, hide it there in the same pull request.
+
 ## Related documents
 
 * [architecture.md](architecture.md) for what is being deployed and why 14 services need 17 deployments
