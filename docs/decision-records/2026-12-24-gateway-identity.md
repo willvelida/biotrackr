@@ -29,7 +29,7 @@ API Management still requires a subscription key, and still validates a JWT when
 
 ### Positive
 
-- A direct request to any of the five APIs gets a 401.
+- A direct request without that token gets a 401 from any of the five APIs, on every path except the health check.
 - There is no shared secret to store or rotate.
 - No service code changed, and local development and tests work as before.
 - One module covers every API, so a new API needs a few lines of Bicep and one line in each policy.
