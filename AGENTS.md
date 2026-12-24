@@ -2,6 +2,8 @@
 
 Build commands, conventions and hard limits are in [.github/copilot-instructions.md](.github/copilot-instructions.md). Read that first if your tool has not already loaded it. This file only adds what it leaves out.
 
+If a service you are changing has its own `AGENTS.md`, read it before you start. Not every service has one.
+
 ## Check your work
 
 Run these from the repository root:
