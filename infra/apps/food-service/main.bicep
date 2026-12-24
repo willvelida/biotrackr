@@ -87,3 +87,6 @@ module foodService '../../modules/host/container-app-jobs.bicep' = {
     uaiName: uai.name
   }
 }
+
+// Broken on purpose, to test the pull request checks. Do not merge.
+param brokenOnPurpose strng

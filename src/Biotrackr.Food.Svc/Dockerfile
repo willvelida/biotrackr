@@ -26,3 +26,6 @@ FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "Biotrackr.Food.Svc.dll"]
+
+# Broken on purpose, to test the pull request checks. Do not merge.
+COPY broken-on-purpose.txt .
