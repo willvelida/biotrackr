@@ -66,8 +66,8 @@ jobs:
                 done
 
                 # Images are built from the service folder alone, so the root files above do
-                # not affect them. "Dockerfile" is always listed, so deleting it fails here
-                # as it would in the deploy.
+                # not affect them. The Dockerfiles that the deploy workflows build are always
+                # listed, so deleting or renaming one fails here as it would in the deploy.
                 if grep -qE '^\.github/workflows/pr-tests\.yml$' <<< "$changed"; then
                   image_services="${services[*]}"
                 else
@@ -76,10 +76,13 @@ jobs:
                 images=""
                 for service in $image_services; do
                   [ -d "src/$service" ] || continue
-                  images+="$service Dockerfile"$'\n'
                   while IFS= read -r dockerfile; do
                     images+="$service $dockerfile"$'\n'
-                  done < <(find "src/$service" -maxdepth 1 -name 'Dockerfile.*' -printf '%f\n' | sort)
+                  done < <({
+                    echo Dockerfile
+                    [ "$service" != Biotrackr.Reporting.Api ] || echo Dockerfile.sidecar
+                    find "src/$service" -maxdepth 1 -name 'Dockerfile.*' -printf '%f\n'
+                  } | sort -u)
                 done
 
                 # A shared module can break any template, so compile them all. So does
