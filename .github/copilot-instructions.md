@@ -55,7 +55,7 @@ Commits follow Conventional Commits with a DCO sign-off, and `.githooks/commit-m
 * Sign off every commit with `-s`. Bot accounts are exempt.
 * Agent contributions carry the `agent`, `model`, and `contribution` trailers together or not at all.
 
-On a pull request, `pr-tests.yml` runs unit tests at the coverage floor, contract tests, and end-to-end tests for each changed service, with no Azure access. Its `PR tests` check must pass before merge. After merge, the deploy workflow for each changed service builds the container image, checks the Bicep, and waits for the owner to approve the deployment to `dev`. Never auto-merge. A human merges after the checks are green.
+On a pull request, `pr-tests.yml` runs unit tests at the coverage floor, contract tests, and end-to-end tests for each changed service, and compiles changed Bicep, with no Azure access. Its `PR tests` check must pass before merge. After merge, the deploy workflow for each changed service builds the container image, checks the Bicep, and waits for the owner to approve the deployment to `dev`. Never auto-merge. A human merges after the checks are green.
 
 ## Infrastructure
 

@@ -81,7 +81,7 @@ Chat.Api, Reporting.Api, and UI have no stage 8. When a change touches their Bic
 
 Keep the UI running, even when the other apps are stopped to save money. Azure issues and renews the certificates for its custom domains only while the app is running. If a certificate has expired, a UI deployment waits for a new one and hangs.
 
-Pull requests never reach Azure. `pr-tests.yml` runs the unit, contract, and E2E tests there instead. See [testing.md](testing.md).
+Pull requests never reach Azure. `pr-tests.yml` runs the unit, contract, and E2E tests there instead, and compiles the changed Bicep templates and their `.bicepparam` files. A change under `infra/modules/` compiles every template. Whether Azure accepts the result is only known at the what-if, after the merge. See [testing.md](testing.md).
 
 The what-if preview is not decorative. Infrastructure changes are listed under Hard limits in `.github/copilot-instructions.md` precisely because the preview is the only place a destructive change becomes visible before it happens. Never approve an infrastructure deployment without reading it.
 
