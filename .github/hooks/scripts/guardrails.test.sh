@@ -4,6 +4,8 @@
 #
 # Usage: bash .github/hooks/scripts/guardrails.test.sh
 
+# The $ names in single quotes are text to match, not variables.
+# shellcheck disable=SC2016,SC2088
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
@@ -69,6 +71,8 @@ bash_is deny 'BIOTRACKR_SKIP_HOOKS=1 git commit -m x'
 bash_is deny 'export BIOTRACKR_SKIP_HOOKS=1'
 bash_is deny 'git config core.hooksPath /dev/null'
 bash_is deny 'git config --unset core.hooksPath'
+bash_is deny "git config core.hooksPath ''"
+ps_is   deny 'git config core.hooksPath ""'
 bash_is deny 'git -c core.hooksPath=/dev/null commit -m x'
 bash_is deny 'bash -c "git commit --no-verify -m x"'
 bash_is deny 'timeout 60 git commit --no-verify -m x'
@@ -118,6 +122,9 @@ bash_is ask 'az cosmosdb keys list -n x -g y'
 bash_is ask 'az account get-access-token'
 bash_is ask 'az rest --method delete --url https://management.azure.com/x'
 bash_is ask 'cd infra && azd up'
+bash_is ask 'az bicep publish --file main.bicep --target br:x.azurecr.io/a:v1 --force'
+bash_is ask 'az webapp deployment list-publishing-profiles -g rg -n app'
+bash_is ask 'az webapp config appsettings list -g rg -n app'
 bash_is pass 'az bicep build --file infra/core/main.bicep'
 bash_is pass 'az containerapp show -n x -g y'
 bash_is pass 'az containerapp logs show -n x -g y'
@@ -144,6 +151,13 @@ ps_is   deny 'Remove-Item C:\ -Recurse'
 ps_is   deny 'Remove-Item $env:USERPROFILE -Recurse -Force'
 ps_is   deny 'Remove-Item bin,.git -Recurse'
 ps_is   deny 'cmd /c "rd /s /q src"'
+ps_is   deny 'cmd /c rd /s /q src'
+ps_is   deny 'cmd.exe /d /c rd /s /q src'
+ps_is   deny 'wsl rm -rf src'
+bash_is deny "bash -c 'cd /tmp && pwd'; rm -rf src"
+bash_is deny '(cd /tmp && pwd); rm -rf src'
+bash_is deny 'x="$(cd /tmp && pwd)"; rm -rf src'
+bash_is pass '(cd /tmp/work && rm -rf *)'
 bash_is pass 'rm -rf src/Biotrackr.UI/bin src/Biotrackr.UI/obj'
 bash_is pass 'rm -rf /tmp/work'
 bash_is pass 'cd /tmp/work && rm -rf *'
@@ -151,6 +165,31 @@ bash_is pass 'rm -f src/a.txt'
 bash_is pass 'rm -rf "$work"'
 ps_is   pass 'Remove-Item "$env:TEMP\work" -Recurse -Force'
 ps_is   pass 'Remove-Item .git\index.lock -Force'
+
+# --- Changing guarded files from a shell ---
+bash_is ask  "printf '{}' > .github/hooks/guardrails.json"
+bash_is ask  'echo x >> infra/core/main.bicep 2>&1'
+bash_is ask  $'cat > infra/core/main.bicep <<EOF\nparam x string\nEOF'
+bash_is ask  'cd infra/core && echo x > main.bicep'
+bash_is ask  'rm -f .github/hooks/guardrails.json'
+bash_is ask  'rm -rf infra/core'
+bash_is ask  'git rm .github/workflows/deploy-ui.yml'
+bash_is ask  "sed -i 's/a/b/' infra/core/main.bicep"
+bash_is ask  'echo x | tee -a infra/core/main.bicep'
+bash_is ask  'cp /tmp/a.bicep infra/core/main.bicep 2>/dev/null'
+bash_is ask  'mv infra/core/main.bicep /tmp/'
+ps_is   ask  "Set-Content .github/hooks/guardrails.json '{}'"
+ps_is   ask  'Set-Content -Path .github\workflows\deploy-ui.yml -Value x'
+ps_is   ask  'Copy-Item a.bicep -Destination infra\core\main.bicep'
+ps_is   ask  '"x" | Out-File infra/core/main.bicep'
+bash_is pass 'cat infra/core/main.bicep'
+bash_is pass 'cat infra/core/main.bicep > /tmp/copy.bicep'
+bash_is pass 'cp infra/core/main.bicep /tmp/copy.bicep'
+bash_is pass "sed -n '1,5p' infra/core/main.bicep"
+bash_is pass "sed -i 's#infra/core/x#y#' README.md"
+bash_is pass 'grep -rn x infra/core/ 2>/dev/null'
+bash_is pass 'git add infra/core/main.bicep'
+ps_is   pass 'Set-Content notes.md -Value "see infra/core/main.bicep"'
 
 # --- Editing guarded files ---
 edit_is ask  "$REPO/infra/core/main.bicep"

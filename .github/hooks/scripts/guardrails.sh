@@ -15,6 +15,8 @@
 #
 # Test: bash .github/hooks/scripts/guardrails.test.sh
 
+# The $ names in single quotes are text to match, not variables.
+# shellcheck disable=SC2016,SC2088
 set -uo pipefail
 
 ASK_REASON=""
@@ -31,11 +33,12 @@ ask() {
 # --- Read the tool call --------------------------------------------------------
 # Turns the JSON into lines of fields separated by \037, without needing jq:
 #   cwd <dir>      path <file being edited>
-#   seg <word>...  one simple command, with quotes removed
+#   write <file>   a file that a command redirects its output into
+#   seg <word>...  one simple command, with quotes removed, then an end marker
+#   enter, leave   the start and end of a child shell
 #   bad            the call could not be read
 # A quoted string stays one word, so a commit message that mentions --no-verify
 # is not mistaken for the flag.
-# shellcheck disable=SC2016
 PARSER='
 function skip_space() { while (P <= L && substr(J, P, 1) ~ /[ \t\r\n]/) P++ }
 
@@ -110,19 +113,40 @@ function shell_kind(word) {
   return ""
 }
 
-# Prints one simple command, then looks inside strings handed to another shell.
-function flush(T, count, depth,   i, word, line, kind) {
+function add(T, count, word) {
+  if (REDIRECT) { REDIRECT = 0; emit("write", word); return count }
+  T[++count] = word
+  return count
+}
+
+function split_child(s, ps, depth, keeps_folder,   saved) {
+  saved = REDIRECT; REDIRECT = 0
+  if (!keeps_folder) print "enter"
+  split_commands(s, ps, depth)
+  if (!keeps_folder) print "leave"
+  REDIRECT = saved
+}
+
+# Prints one simple command, then looks inside anything handed to another shell.
+function flush(T, count, depth,   i, j, word, line, kind, name) {
+  REDIRECT = 0
   if (!count) return
   line = "seg"
   for (i = 1; i <= count; i++) {
     word = T[i]; gsub(/[\n\r\037]/, " ", word)
     line = line "\037" word
   }
-  print line
+  print line "\037end"
   kind = ""
   for (i = 1; i <= count; i++) {
-    if (kind != "" && T[i] ~ /[ \t\n;]/ && depth < 4) split_commands(T[i], kind == "ps", depth + 1)
-    else if (shell_kind(T[i]) != "") kind = shell_kind(T[i])
+    if (kind != "" && T[i] ~ /[ \t\n;]/ && depth < 4)
+      split_child(T[i], kind == "ps", depth + 1, name ~ /(eval|iex|invoke-expression)$/)
+    else if (kind != "" && name ~ /cmd(\.exe)?$/ && tolower(T[i]) ~ /^\/[ck]$/ && i < count) {
+      line = "seg"
+      for (j = i + 1; j <= count; j++) { word = T[j]; gsub(/[\n\r\037]/, " ", word); line = line "\037" word }
+      print "enter"; print line "\037end"; print "leave"
+    }
+    else if (shell_kind(T[i]) != "") { kind = shell_kind(T[i]); name = tolower(T[i]) }
   }
 }
 
@@ -162,7 +186,7 @@ function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, i
       }
       word = word inner
       q = index(inner, "$(")
-      if (q && depth < 4) split_commands(substr(inner, q + 2), ps, depth + 1)
+      if (q && depth < 4) split_child(substr(inner, q + 2), ps, depth + 1, ps)
       continue
     }
 
@@ -183,24 +207,30 @@ function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, i
         match(substr(s, i, 80), /^<<-?[ \t]*["\047]?[A-Za-z_][A-Za-z0-9_]*["\047]?/)) {
       end_word = substr(s, i, RLENGTH); i += RLENGTH
       gsub(/[^A-Za-z0-9_]/, "", end_word)
-      if (has) { T[++count] = word; word = ""; has = 0 }
+      if (has) { count = add(T, count, word); word = ""; has = 0 }
       continue
     }
 
+    # The number in 2> is not an argument.
+    if (c == ">" && word ~ /^[0-9]$/) { word = ""; has = 0 }
+
     if ((c == ">" && d == "&") || (c == "&" && d == ">")) {
-      if (has) { T[++count] = word; word = ""; has = 0 }
+      if (has) { count = add(T, count, word); word = ""; has = 0 }
       i += 2
+      if (c == "&") REDIRECT = 1
+      else if (substr(s, i, 1) ~ /[-0-9]/) i++
       continue
     }
 
     if (c ~ /[ \t\r<>]/) {
-      if (has) { T[++count] = word; word = ""; has = 0 }
+      if (has) { count = add(T, count, word); word = ""; has = 0 }
       i++
+      if (c == ">") { REDIRECT = 1; if (d == "|") i++ }
       continue
     }
 
     if (c ~ /[;|&\n(){}`]/) {
-      if (has) { T[++count] = word; word = ""; has = 0 }
+      if (has) { count = add(T, count, word); word = ""; has = 0 }
       i++
       if (c == "\n" && end_word != "") {
         inner = ""
@@ -215,12 +245,14 @@ function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, i
         T[++count] = inner; end_word = ""
       }
       flush(T, count, depth); count = 0
+      if (!ps && c == "(") print "enter"
+      if (!ps && c == ")") print "leave"
       continue
     }
 
     word = word c; has = 1; i++
   }
-  if (has) T[++count] = word
+  if (has) count = add(T, count, word)
   flush(T, count, depth)
 }
 
@@ -302,9 +334,10 @@ resolve() {
   canonical "$path" "$CURRENT"
 }
 
+# Used for edits, and for commands that write to or delete a file.
 check_path() {
   canonical "$1" "$CURRENT"
-  case "$REPLY" in
+  case "$REPLY/" in
     */.github/workflows/deploy-*)
       ask "This edits a deploy workflow, which needs the owner to agree first. If you cannot ask, leave the file alone and describe the change in the pull request." ;;
     */infra/core/*)
@@ -338,22 +371,24 @@ check_git() {
 
   case "$sub" in
     config)
-      local reading=0 setting=0 value=""
+      local reading=0 setting=0 has_value=0 value=""
       for (( i = 0; i < ${#args[@]}; i++ )); do
         lower="${args[i],,}"
         case "$lower" in
           get|--get|--get-all|list|--list|-l) reading=1 ;;
-          core.hookspath) setting=1; value="${args[i+1]:-}" ;;
-          unset|--unset|--unset-all) value="unset" ;;
+          core.hookspath)
+            setting=1; value="${args[i+1]:-}"
+            if (( i + 1 < ${#args[@]} )); then has_value=1; fi ;;
         esac
       done
       if (( setting && ! reading )); then
         for word in "${args[@]}"; do
           case "${word,,}" in unset|--unset|--unset-all) deny "$BYPASS" ;; esac
         done
-        [[ -z "$value" || "$value" == .githooks || "$value" == ./.githooks ]] || deny "$BYPASS"
+        (( ! has_value )) || [[ "$value" == .githooks || "$value" == ./.githooks ]] || deny "$BYPASS"
       fi
       ;;
+    rm|mv) check_writes git "${args[@]}" ;;
     commit|push|merge|am|rebase)
       for (( i = 0; i < ${#args[@]}; i++ )); do
         word="${args[i]}"
@@ -399,13 +434,15 @@ check_azure() {
 
   for word in "${names[@]}"; do
     case "$word" in
-      *secret*|*key|*keys|*credential*|*token*|*connection-string*|get-values) sensitive=1 ;;
+      *secret*|*key|*keys|*credential*|*token*|*connection-string*|*password*|*publishing*|appsettings|get-values)
+        sensitive=1 ;;
     esac
   done
 
   if [[ "$tool" == az ]]; then
     case "${names[0]}" in
-      bicep|version|find) return 0 ;;
+      bicep) [[ "$verb" == publish* ]] || return 0 ;;
+      version|find) return 0 ;;
       rest) [[ -n "$method" && "$method" != get ]] || return 0 ;;
     esac
   fi
@@ -415,6 +452,36 @@ check_azure() {
     esac
   fi
   ask "This can change Azure or show a secret, so the owner decides. If you cannot ask, stop here: deployments run from GitHub Actions after a merge."
+}
+
+# Checks the files a command would change. Copying only changes the last one.
+check_writes() {
+  local name="$1" word in_place=0 script_given=0 destination=""
+  local -a files=() pieces=()
+  shift
+  while (( $# )); do
+    word="$1"
+    case "${word,,}" in
+      -destination) destination="${2:-}"; shift ;;
+      -value|-encoding|-itemtype|-type|-filter|-include|-exclude) [[ $# -lt 2 ]] || shift ;;
+      -i*|--in-place*) in_place=1 ;;
+      -e|-f|--expression|--file) script_given=1; [[ "$name" != sed || $# -lt 2 ]] || shift ;;
+      of=*) files+=("${word#*=}") ;;
+      -*) ;;
+      *) IFS=, read -ra pieces <<< "$word"; files+=(${pieces[@]+"${pieces[@]}"}) ;;
+    esac
+    shift
+  done
+  case "$name" in
+    sed)
+      (( in_place )) || return 0
+      (( script_given )) || files=("${files[@]:1}") ;;
+    cp|copy|copy-item|cpi|ln|install)
+      if [[ -n "$destination" ]]; then files=("$destination")
+      elif (( ${#files[@]} )); then files=("${files[${#files[@]}-1]}"); fi ;;
+  esac
+  [[ -z "$destination" ]] || files+=("$destination")
+  for word in ${files[@]+"${files[@]}"}; do check_path "$word"; done
 }
 
 check_delete() {
@@ -456,7 +523,7 @@ check_command() {
     if [[ "$word" == [Bb][Ii][Oo][Tt][Rr][Aa][Cc][Kk][Rr]_SKIP_HOOKS=* ]]; then deny "$BYPASS"; fi
     if [[ "$word" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then i=$(( i + 1 )); continue; fi
     case "$word" in
-      sudo|env|command|exec|time|nohup|then|do|else|if|while|until|'!'|xargs|timeout)
+      sudo|env|command|exec|time|nohup|then|do|else|if|while|until|'!'|xargs|timeout|wsl)
         previous="$word"; i=$(( i + 1 )); continue ;;
       -*|[0-9]*)
         if [[ -n "$previous" ]]; then i=$(( i + 1 )); continue; fi ;;
@@ -481,17 +548,23 @@ check_command() {
             deny "$BYPASS" ;;
           biotrackr_skip_hooks) [[ "$name" != setx ]] || deny "$BYPASS" ;;
         esac
-      done ;;
+      done
+      case "$name" in new-item|ni|set-content) check_writes "$name" ${words[@]+"${words[@]}"} ;; esac ;;
     git) check_git ${words[@]+"${words[@]}"} ;;
     az|azd) check_azure "$name" ${words[@]+"${words[@]}"} ;;
-    rm|remove-item|ri|del|erase|rd|rmdir) check_delete "$name" ${words[@]+"${words[@]}"} ;;
+    rm|remove-item|ri|del|erase|rd|rmdir)
+      check_delete "$name" ${words[@]+"${words[@]}"}
+      check_writes "$name" ${words[@]+"${words[@]}"} ;;
+    sed|tee|tee-object|truncate|dd|cp|copy|copy-item|cpi|mv|move|move-item|mi|ln|install|\
+    add-content|ac|out-file|clear-content|clc|rename-item|rni)
+      check_writes "$name" ${words[@]+"${words[@]}"} ;;
     cd|chdir|pushd|set-location|sl|push-location)
       for word in ${words[@]+"${words[@]}"}; do
         [[ "$word" != -* ]] || continue
         if resolve "$word"; then CURRENT="$REPLY"; else CURRENT="/unknown/folder"; fi
         break
       done ;;
-    pull-dev-secrets.sh|bash|sh|zsh|source|.|wsl)
+    pull-dev-secrets.sh|bash|sh|zsh|source|.)
       for word in "$name" ${words[@]+"${words[@]}"}; do
         word="${word//\\//}"
         [[ "${word##*/}" != pull-dev-secrets.sh ]] ||
@@ -504,15 +577,23 @@ check_command() {
 
 main() {
   local parsed line
-  local -a fields=()
+  local -a fields=() folders=()
   parsed="$(LC_ALL=C awk "$PARSER")" || exit 1
 
   while IFS= read -r line; do
     IFS=$'\037' read -ra fields <<< "$line"
     case "${fields[0]:-}" in
       cwd)  if [[ -n "${fields[1]:-}" ]]; then canonical "${fields[1]}"; CURRENT="$REPLY"; fi ;;
-      path) check_path "${fields[1]:-}" ;;
-      seg)  check_command "${fields[@]:1}" ;;
+      path|write) check_path "${fields[1]:-}" ;;
+      # The end marker keeps a trailing empty word, as in: git config x ""
+      seg)  check_command "${fields[@]:1:${#fields[@]}-2}" ;;
+      # A child shell cannot change the folder its parent is in.
+      enter) folders+=("$CURRENT") ;;
+      leave)
+        if (( ${#folders[@]} )); then
+          CURRENT="${folders[${#folders[@]}-1]}"
+          unset "folders[$(( ${#folders[@]} - 1 ))]"
+        fi ;;
       bad)  ask "The guardrail could not read this tool call, so it cannot tell whether it is safe." ;;
     esac
   done <<< "$parsed"
