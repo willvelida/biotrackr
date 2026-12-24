@@ -24,9 +24,16 @@ json_escape() {
 }
 
 # check <expected> <label> <payload>
+# Anything that asks on Windows must be refused in the cloud, which ignores "ask".
 check() {
+  check_mode "$1" "$2" "$3" --can-ask
+  [[ "$1" != ask ]] || check_mode deny "$2 (cloud)" "$3"
+}
+
+check_mode() {
   local expected="$1" label="$2" payload="$3" output actual status
-  output="$(printf '%s' "$payload" | bash "$GUARDRAIL" 2>&1)"
+  shift 3
+  output="$(printf '%s' "$payload" | bash "$GUARDRAIL" "$@" 2>&1)"
   status=$?
 
   case "$output" in
@@ -217,6 +224,14 @@ check ask "a patch sent as plain text instead of JSON" \
 check ask "a call it cannot read is not waved through" 'not json'
 check ask "a shell call with no command is not waved through" \
   '{"cwd":"/x","toolName":"bash","toolArgs":{}}'
+
+# The cloud runs the "bash" entry, so that one must never be able to ask.
+if grep -E '"(bash|command)":' .github/hooks/guardrails.json | grep -q -- --can-ask; then
+  FAILED=$(( FAILED + 1 ))
+  echo "FAILED: the bash entry in guardrails.json passes --can-ask, so the cloud agent would ignore the guardrail. Remove it." >&2
+else
+  PASSED=$(( PASSED + 1 ))
+fi
 
 echo "guardrails: $PASSED passed, $FAILED failed"
 (( FAILED == 0 ))

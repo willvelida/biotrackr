@@ -20,7 +20,7 @@ git config core.hooksPath .githooks
 Copilot has its own guardrail in `.github/hooks/`, which needs no setup. It runs before Copilot CLI or the cloud agent uses a shell or edits a file:
 
 * It refuses attempts to skip the git hooks, force push, load secrets with `pull-dev-secrets.sh`, or delete the repository, `src`, your home folder or a drive.
-* It asks you before Azure changes, and before edits to `deploy-*` workflows, `infra/core/` or the guardrail itself. The cloud agent cannot ask, so there these are refused.
+* It asks you before Azure changes, and before edits to `deploy-*` workflows, `infra/core/` or the guardrail itself. It can only ask on Windows. The cloud agent ignores "ask", so there, and on macOS and Linux, these are refused.
 
 It reads the text of a command, so it can be worked around. CI and the `dev` approval are the real protection. After changing it, run `bash .github/hooks/scripts/guardrails.test.sh`.
 

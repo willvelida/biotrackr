@@ -3,8 +3,12 @@
 #
 # Reads the tool call as JSON on stdin and prints one decision:
 #   nothing  carry on as normal
-#   ask      the owner decides; the cloud agent treats this as deny
+#   ask      the owner decides, but only with --can-ask; otherwise deny
 #   deny     refused, with a reason that tells the agent what to do instead
+#
+# The cloud agent ignores "ask" and runs the command, whatever the GitHub docs
+# say (tested 2026-12-24, #561). So only the Windows entry in guardrails.json,
+# which the cloud never uses, passes --can-ask.
 #
 # It reads the text of a command, so a command hidden in a script gets past it.
 # CI and the `dev` approval are the real protection. If this script crashes,
@@ -20,6 +24,9 @@
 set -uo pipefail
 
 ASK_REASON=""
+ASK_DECISION="deny"
+if [[ "${1:-}" == --can-ask ]]; then ASK_DECISION="ask"; fi
+readonly ASK_DECISION
 
 deny() {
   printf '{"permissionDecision":"deny","permissionDecisionReason":"%s"}\n' "$1"
@@ -599,7 +606,8 @@ main() {
   done <<< "$parsed"
 
   if [[ -n "$ASK_REASON" ]]; then
-    printf '{"permissionDecision":"ask","permissionDecisionReason":"%s"}\n' "$ASK_REASON"
+    printf '{"permissionDecision":"%s","permissionDecisionReason":"%s"}\n' \
+      "$ASK_DECISION" "$ASK_REASON"
   fi
 }
 
