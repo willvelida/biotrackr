@@ -7,6 +7,7 @@ on:
         paths:
             - 'infra/apps/mcp-server/**'
             - 'src/Biotrackr.Mcp.Server/**'
+            - '!src/Biotrackr.Mcp.Server/**/AGENTS.md'
     workflow_dispatch:
 
 permissions:

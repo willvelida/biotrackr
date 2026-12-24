@@ -7,6 +7,7 @@ on:
         paths:
             - 'infra/apps/auth-withings-service/**'
             - 'src/Biotrackr.Auth.Svc/**'
+            - '!src/Biotrackr.Auth.Svc/**/AGENTS.md'
     workflow_dispatch:
 
 permissions:
