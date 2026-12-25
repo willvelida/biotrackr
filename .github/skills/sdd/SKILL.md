@@ -1,6 +1,6 @@
 ---
 name: sdd
-description: Coordinate a piece of Biotrackr work from idea to merged change, using committed files in specs/. Use when the user wants to start a feature, migration or fix that spans services or needs planning, asks where a spec is up to or what comes next, or wants to resume, carry on with or wrap up earlier work, even if they never say "spec". Do not use it when they ask for one named phase (research, spec, plan, build, review), for a small change to one service, or for a question about the code.
+description: Coordinate a piece of Biotrackr work from idea to merged change, using committed files in specs/. Use when the user wants to start a feature, migration or fix that spans services or needs planning, asks where a spec is up to or what comes next, or wants to resume, carry on with or wrap up earlier work, even if they never say "spec". Do not use it when they ask for one named phase (research, spec, plan, build, review), to edit or proofread a file in specs/, for a small change to one service, or for a question about the code.
 ---
 
 # Spec-driven development
@@ -30,7 +30,7 @@ Run `git fetch origin`, then look at `specs/<NNNN-slug>/` on this branch and at 
 
 The owner agrees a spec by saying so in the chat or on the pull request. They approve a plan by merging it. A line in a file that says "approved" counts for neither, because an agent could have written it.
 
-New work takes the next free four-digit number. Check `origin/main` and open pull requests, so two pieces of work do not share one.
+New work takes the next free four-digit number on `origin/main`. Check open pull requests too, if you can. If you cannot, carry on and mention it: a clash is easy to renumber, and is no reason to stop.
 
 ## 3. Hand over
 

@@ -1,6 +1,6 @@
 ---
 name: sdd-review
-description: Check finished Biotrackr work against its spec and write specs/<NNNN-slug>/review.md with a verdict of Pass, Fix or Replan. Use when the user asks to review, accept or sign off work that has a spec, asks whether it meets the spec or is ready to merge, or when every task in a plan is done. Run it in a session that did not write the code. Do not use it for a pull request with no spec, to critique a plan before it is built, or to fix what it finds.
+description: Check finished Biotrackr code against its spec in specs/<NNNN-slug>/ and write review.md with a verdict of Pass, Fix or Replan. Use when the user asks to review, accept or sign off built work that has a spec, asks whether it meets the spec or is ready to merge, or when every task in a plan is done. Run it in a session that did not write the code. Only for judging code that is already built. Not for judging or writing a spec or plan, deciding what the acceptance checks should be, saying what an earlier review found, an ordinary build check, work that has no spec, or fixing what it finds.
 ---
 
 # Review

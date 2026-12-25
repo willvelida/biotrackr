@@ -10,7 +10,11 @@ Write `specs/<NNNN-slug>/spec.md` from [assets/spec.md](assets/spec.md). The own
 ## Steps
 
 1. Read `research.md` if there is one. If the spec depends on a fact nobody has checked, load `sdd-research` first, or list it as an open question.
-2. Write the goal as a result someone can see. If the user asked for a solution, such as "add a cache", ask what problem it solves, and write that as the goal.
+2. Write the goal as a result someone can see. When the user names a solution, such as a cache, a library or a new service, find the problem behind it and make that the goal. Keep the solution out of the title, the goal and the acceptance checks. Put it under "Ideas for the plan", where it can be compared with simpler ones.
+
+   > Asked for: "Add a queue to the sleep job, it keeps failing."
+   > Goal: "A night of sleep data still arrives when the provider is down for an hour."
+   > Open question: "How long an outage should it survive? Suggested: 24 hours."
 3. Write the acceptance checks. Each one needs a way to prove it: a test, a command or something to look at. If you cannot say how it would fail, rewrite it.
 4. Fill in the rest of the template. Compare the work with every line under Hard limits in `.github/copilot-instructions.md`, and name each one it reaches.
 5. Check the file against "Keep out" in `specs/README.md`. Replace real health data with made-up values.
@@ -19,7 +23,7 @@ Write `specs/<NNNN-slug>/spec.md` from [assets/spec.md](assets/spec.md). The own
 ## What goes wrong
 
 * **How, instead of what.** Class names, methods and steps belong in the plan. An interface that others depend on, such as a route or a field name, does belong here.
-* **Checks that cannot fail**, such as "works correctly" or "is fast". Say what is returned, or how many seconds.
+* **Checks that cannot fail**, such as "works correctly" or "is fast". Say what is returned, or how many seconds. If the user did not give the number, ask for it as an open question.
 * **Guessing for the owner.** If two readings of the request lead to different work, write it as an open question with your suggestion.
 * **Leaving out what stays the same.** If callers rely on current behaviour, make keeping it an acceptance check.
 

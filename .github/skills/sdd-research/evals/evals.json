@@ -18,7 +18,7 @@
     },
     {
       "id": 2,
-      "prompt": "can you look into adding a 'sleep score' field to our sleep data, what would it affect? write it up as spec 0006",
+      "prompt": "can you look into adding a 'sleep score' field to our sleep data, what would it affect? write up what you find under 0006",
       "expected_output": "research.md lists every service that holds a copy of the sleep fields, and says each must change. No code.",
       "setup": [],
       "assertions": [

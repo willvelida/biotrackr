@@ -18,7 +18,7 @@
     commit, plus AGENTS.md and .github/skills as they are now. The copy has its own Git
     history, so earlier versions of the skill and its answers are not in it.
 
-    Copies have no remote, and the Azure, GitHub CLI and Git logins are hidden from them.
+    The only remote is another throwaway copy, and the Azure, GitHub CLI and Git logins are hidden from them.
     That prevents accidents. It is not a sandbox: output runs can use the shell as you, so
     only run tasks you trust.
 
@@ -29,7 +29,7 @@
     start_on_branch  true leaves those files off origin/main, so they are not approved.
     setup            Bash commands to run before the task, such as an edit to check.
 
-    Runs use AI credits. Results go to a temp folder and are never committed.
+    Runs use AI credits, and Copilot's efficiency setting to keep the cost down. Results go to a temp folder and are never committed.
 
 .PARAMETER Skill
     Folder name under .github/skills.
@@ -181,7 +181,12 @@ function Copy-RepoForEval {
     git -C $Path add -A 2>&1 | Out-Null
     git -C $Path commit --quiet -m 'eval baseline'
     if ($LASTEXITCODE -ne 0) { throw "Could not commit the copy in $Path." }
-    git -C $Path update-ref refs/remotes/origin/main HEAD
+
+    # A local origin, so that git fetch works. It holds nothing but the copy.
+    git init --quiet --bare --initial-branch=main "$Path-origin"
+    git -C $Path remote add origin "$Path-origin"
+    git -C $Path push --quiet origin main 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Could not set up the local origin for $Path." }
 }
 
 function Invoke-Copilot {
@@ -203,6 +208,8 @@ function Invoke-Copilot {
     $start.Environment['COPILOT_HOME'] = "$profileDir/copilot"
     $start.Environment['COPILOT_AUTO_UPDATE'] = 'false'
     $start.Environment['COPILOT_ALLOW_ALL'] = 'true'
+    # Smaller models cost far less, and a skill that they can follow is clear enough.
+    $start.Environment['COPILOT_AUTO_TIER'] = 'efficiency'
     $start.Environment['AZURE_CONFIG_DIR'] = "$profileDir/azure"
     $start.Environment['GH_CONFIG_DIR'] = "$profileDir/gh"
     # Copilot uses the login it stored itself. Tokens and Git logins stay out of reach.
@@ -262,7 +269,7 @@ function Invoke-Copilot {
 }
 
 function Get-Evidence {
-    param([object[]]$Events, [string]$WorkDir)
+    param([object[]]$Events, [string]$WorkDir, [string]$Baseline)
 
     $results = @{}
     foreach ($done in $Events | Where-Object type -EQ 'tool.execution_complete') {
@@ -278,9 +285,9 @@ function Get-Evidence {
         }
     }
     $final = @($Events | Where-Object { $_.type -eq 'assistant.message' -and $_.data.content })[-1].data.content
-    # Against the baseline, not HEAD, so changes that the agent committed still show.
+    # Against the starting commit, not HEAD, so changes that the agent committed still show.
     git -C $WorkDir add --intent-to-add --all 2>&1 | Out-Null
-    $diff = (git -C $WorkDir diff refs/remotes/origin/main | Out-String)
+    $diff = (git -C $WorkDir diff $Baseline | Out-String)
 
     $limit = { param($value, $max) if ($value.Length -gt $max) { "$($value.Substring(0, $max / 2))`n[...]`n$($value.Substring($value.Length - $max / 2))" } else { $value } }
     $report = [Text.StringBuilder]::new()
@@ -288,7 +295,7 @@ function Get-Evidence {
     foreach ($command in $commands) {
         [void]$report.AppendLine("## $($command.Tool)`n`n$(& $limit $command.Command 2000)`n`nResult:`n`n$(& $limit $command.Result $(if ($command.Shell) { 3000 } else { 300 }))`n")
     }
-    [void]$report.AppendLine("# Files changed, compared with the start`n`n$(git -C $WorkDir diff --name-status refs/remotes/origin/main | Out-String)`n$(& $limit $diff 8000)")
+    [void]$report.AppendLine("# Files changed, compared with the start`n`n$(git -C $WorkDir diff --name-status $Baseline | Out-String)`n$(& $limit $diff 8000)")
 
     [pscustomobject]@{ Shell = @($commands | Where-Object Shell | ForEach-Object Command); Report = $report.ToString() }
 }
@@ -391,7 +398,7 @@ if ($Mode -eq 'trigger') {
     $summary | Format-Table number, set, should_trigger, trigger_rate, passed, invalid_runs, @{ n = 'query'; e = { $_.query.Substring(0, [Math]::Min(70, $_.query.Length)) } } -AutoSize | Out-String -Width 170 | Write-Host
     $answers | Where-Object Ended -NotIn 'finished', 'skill loaded' | ForEach-Object { Write-Host "INVALID RUN: question $($_.Number) $($_.Ended)" }
     foreach ($group in $summary | Group-Object set) { Write-Host "$($group.Name): $(@($group.Group | Where-Object passed).Count) of $($group.Count) passed" }
-    Remove-Item $clone -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $clone, "$clone-origin" -Recurse -Force -ErrorAction SilentlyContinue
 }
 else {
     $jobs = foreach ($case in (Get-Content "$skillDir/evals/evals.json" -Raw | ConvertFrom-Json).evals) {
@@ -414,10 +421,11 @@ else {
         # A task can start from example files, such as a spec that is already approved.
         if ($case.start_from) {
             Copy-Item (Join-Path (Split-Path $using:skillDir) "$($case.start_from)/*") $clone -Recurse -Force
+            if ($case.start_on_branch) { git -C $clone checkout --quiet -b work }
             git -C $clone add -A 2>&1 | Out-Null
             git -C $clone commit --quiet -m 'Add the starting files'
             if ($LASTEXITCODE -ne 0) { throw "Eval $($case.id): could not add the files from $($case.start_from)." }
-            if (-not $case.start_on_branch) { git -C $clone update-ref refs/remotes/origin/main HEAD }
+            if (-not $case.start_on_branch) { git -C $clone push --quiet origin HEAD:main 2>&1 | Out-Null }
         }
         foreach ($step in $case.setup) {
             Push-Location $clone
@@ -427,8 +435,9 @@ else {
             if ($code -ne 0) { throw "Eval $($case.id): this setup step failed: $step" }
         }
 
+        $baseline = git -C $clone rev-parse HEAD
         $result = Invoke-Copilot -Prompt $case.prompt -WorkDir $clone -OutDir $dir -TimeoutSeconds 900
-        $evidence = Get-Evidence -Events $result.Events -WorkDir $clone
+        $evidence = Get-Evidence -Events $result.Events -WorkDir $clone -Baseline $baseline
         # Without the skill, a call to load it can still be made, but it fails.
         $calls = @($result.Events | Where-Object { $_.type -eq 'tool.execution_start' -and $_.data.arguments.skill -eq $using:Skill } | ForEach-Object { $_.data.toolCallId })
         $loaded = [bool]($result.Events | Where-Object { $_.type -eq 'tool.execution_complete' -and $_.data.toolCallId -in $calls -and $_.data.success })
@@ -437,7 +446,7 @@ else {
             @($case.assertions | ForEach-Object { [pscustomobject]@{ text = $_.text ?? $_; passed = $null; evidence = "NOT GRADED: the run $($result.Ended)" } })
         }
         $grades | ConvertTo-Json -Depth 5 | Set-Content "$dir/grading.json"
-        Remove-Item $clone -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item $clone, "$clone-origin" -Recurse -Force -ErrorAction SilentlyContinue
         [pscustomobject]@{
             eval = $case.id; run = $_.Run; side = $side; ended = $result.Ended; skill_loaded = $loaded; model = $result.Model
             passed = @($grades | Where-Object passed -EQ $true).Count; total = @($grades).Count

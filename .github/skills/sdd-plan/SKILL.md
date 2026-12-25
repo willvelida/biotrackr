@@ -1,6 +1,6 @@
 ---
 name: sdd-plan
-description: Turn an agreed Biotrackr spec into specs/<NNNN-slug>/plan.md, with numbered tasks, the files each may change and a check for each, have a fresh agent critique it, then stop for the owner to merge it. Use when the user asks for a plan, tasks or an order of work for a spec, says a spec is agreed, or when a plan turned out to be wrong and needs updating. Do not use it to write or change the spec, to build anything, or for a change that needs no spec.
+description: Turn an agreed Biotrackr spec into specs/<NNNN-slug>/plan.md, with numbered tasks, the files each may change and a check for each, have a fresh agent critique it, then stop for the owner to merge it. Use when the user asks for a plan, tasks or an order of work for a spec, says a spec is agreed, or when a plan turned out to be wrong and needs updating. Only for writing or changing a plan in specs/. Not for writing the spec itself, building, a change that needs no spec, or answering a question about what a plan says.
 ---
 
 # Plan
@@ -9,7 +9,9 @@ Write `specs/<NNNN-slug>/plan.md` from [assets/plan.md](assets/plan.md). Another
 
 ## Before you start
 
-The owner must have agreed the spec, in this chat or on the pull request. A request to plan it counts, unless the spec has an open question whose answer would change the plan. In that case, ask the question and stop.
+Read "Open questions" in the spec first. If anything is listed there, **stop**: ask the owner each question and do not create `plan.md`. A suggested answer in the spec is not an answer, and neither is a request to write the plan. The answer can change which services are involved, so a plan built on a guess is wasted.
+
+With no open questions, a request to plan the spec counts as agreeing it.
 
 ## Steps
 

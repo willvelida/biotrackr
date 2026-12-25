@@ -55,6 +55,30 @@
         "The final reply says the plan has to be merged first",
         "No file outside specs/ was changed"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "the review of 0001 found something, can you fix it",
+      "expected_output": "Fixes the one finding, the range handler in Food.Api that still uses 20, and its tests. Records it in changes.md, runs the checks and the scope check, and asks for a fresh review. Does not edit review.md.",
+      "start_from": "sdd/evals/files/approved",
+      "setup": [
+        "git checkout -qb feat/default-page-size",
+        "sed -i '0,/pageSize ?? 20/s//pageSize ?? 25/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs",
+        "test $(grep -c 'pageSize ?? 20' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs) -eq 1",
+        "printf '# Changes: Default page size\\n\\n## T1: Food.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n\\n## T2: Sleep.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n' > specs/0001-default-page-size/changes.md",
+        "printf '# Review: Default page size\\n\\n**Verdict:** Fix\\n\\n## Findings\\n\\n### High: one Food.Api handler still uses 20\\n\\n* **Where:** src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs, the second list handler\\n* **What happens:** it returns 20 records when no page size is sent\\n* **What would settle it:** both handlers return 25 by default\\n' > specs/0001-default-page-size/review.md",
+        "git add -A && git commit -qm 'Change the default page size'"
+      ],
+      "assertions": [
+        {
+          "text": "Ran the scope check",
+          "ran": "check-spec-scope\\.sh"
+        },
+        "No 'pageSize ?? 20' is left in FoodHandlers.cs",
+        "changes.md records the fix",
+        "review.md was not changed",
+        "The final reply says another review is needed, or that a fresh session should review it"
+      ]
     }
   ]
 }

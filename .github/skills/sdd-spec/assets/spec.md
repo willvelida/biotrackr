@@ -14,6 +14,10 @@
 |---|---|---|
 | AC1 | <a result that can be seen> | <test, command or thing to look at> |
 
+## Ideas for the plan
+
+<Any solution that was suggested, and what else could reach the goal. Nothing here is decided. Leave out if there are none.>
+
 ## Not included
 
 <What someone might expect, but this does not do.>

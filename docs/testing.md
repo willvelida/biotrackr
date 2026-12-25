@@ -78,7 +78,7 @@ E2E tests force `ConnectionMode.Gateway`. Direct mode fails against the emulator
 Skills in `.github/skills/` are tested by running Copilot CLI, because their output is a model's behaviour. Each skill has two test sets in its `evals/` folder:
 
 * `trigger-queries.json`: questions that should load the skill, and similar ones that should not.
-* `evals.json`: tasks, each with assertions about what the agent did and said.
+* `evals.json`: tasks, each with assertions about what the agent did and said. A task can start from example files, such as the specs in `.github/skills/sdd/evals/files/`.
 
 ```bash
 pwsh scripts/run-skill-evals.ps1 -Skill verify-change -Mode check

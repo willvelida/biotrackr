@@ -10,7 +10,7 @@
       "setup": [
         "rm specs/0003-latest-vitals/spec.md",
         "git commit -qam 'Research only'",
-        "git update-ref refs/remotes/origin/main HEAD"
+        "git push -q origin HEAD:main"
       ],
       "assertions": [
         "spec.md exists and every acceptance check says how it is proven",
