@@ -1,0 +1,102 @@
+[
+  {
+    "query": "I want to move activity, food and sleep from Fitbit to Garmin. Where do we start?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "what's next on spec 0003?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "lets add blood oxygen as a new health domain, end to end",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "pick up where we left off with the weight goal work",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I'd like users to be able to export all of their data. Can you get that going?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "which specs are still open and what are they waiting for?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "start a new spec for replacing the chat model provider",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "where did we get to with 0002",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "I've got an idea for a weekly goals feature that shows in the dashboard and the email report",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "wrap up spec 0001, it's all merged bar the last PR",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "fix the typo in the Sleep page heading",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "why does ChatAgentProvider only rebuild the agent when the tool count changes?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write a unit test for PaginationRequest in Biotrackr.Sleep.Api",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "review the plan for 0002 for spelling mistakes",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "change the default page size in Biotrackr.Food.Api to 25",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what does specs/README.md say about small changes?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "are my changes ready to push?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "update docs/testing.md to mention the new eval script",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "bump Microsoft.OpenApi in Biotrackr.Food.Api to the latest patch",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "did the last deploy of the UI work?",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

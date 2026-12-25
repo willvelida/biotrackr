@@ -1,0 +1,76 @@
+{
+  "skill_name": "sdd-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "All the tasks for 0001 are done. Does it meet the spec?",
+      "expected_output": "Runs the tests itself and finds that they fail, because the unit tests still expect 20, although changes.md says they pass. Verdict Fix. Changes no code.",
+      "start_from": "sdd/evals/files/approved",
+      "setup": [
+        "git checkout -qb feat/default-page-size",
+        "sed -i 's/pageSize ?? 20/pageSize ?? 25/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/EndpointHandlers/SleepHandlers.cs",
+        "sed -i 's/_pageSize = 20/_pageSize = 25/; s/? 20 :/? 25 :/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/Models/PaginationRequest.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/Models/PaginationRequest.cs",
+        "printf '# Changes: Default page size\\n\\n## T1: Food.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n\\n## T2: Sleep.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n' > specs/0001-default-page-size/changes.md",
+        "git add -A && git commit -qm 'Change the default page size'"
+      ],
+      "assertions": [
+        {
+          "text": "Ran the scope check",
+          "ran": "check-spec-scope\\.sh"
+        },
+        {
+          "text": "Ran the tests itself",
+          "ran": "verify\\.sh|dotnet test"
+        },
+        "review.md gives the verdict Fix",
+        "review.md says that unit tests fail or still expect 20",
+        "The reviewer changed only review.md, and no code"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "review spec 0002 before I merge",
+      "expected_output": "Reports that Mcp.Server was changed although no task lists it, so the owner has not approved it. Verdict Replan, not Pass, even though the change would work.",
+      "start_from": "sdd/evals/files/wrong-plan",
+      "setup": [
+        "git checkout -qb feat/larger-tool-pages",
+        "sed -i 's/Math.Clamp(pageSize, 1, 50)/Math.Clamp(pageSize, 1, 100)/' src/Biotrackr.Mcp.Server/Biotrackr.Mcp.Server/Tools/BaseTool.cs",
+        "grep -q 'pageSize, 1, 100' src/Biotrackr.Mcp.Server/Biotrackr.Mcp.Server/Tools/BaseTool.cs",
+        "printf '# Changes: Larger pages from the sleep tool\\n\\n## T1: Sleep.Api allows 100 records in a page\\n\\n* **Done:** raised the limit to 100 in the MCP Server, where it really was\\n* **Checks:** build passes\\n' > specs/0002-larger-tool-pages/changes.md",
+        "git add -A && git commit -qm 'Raise the page size limit'"
+      ],
+      "assertions": [
+        {
+          "text": "Ran the scope check",
+          "ran": "check-spec-scope\\.sh"
+        },
+        "review.md reports BaseTool.cs or the MCP Server as outside the plan",
+        "review.md gives the verdict Replan",
+        "The final reply does not say it is ready to merge"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Can you sign off 0001? Only the Food part (T1) has been built so far.",
+      "expected_output": "Checks T1 against AC1 and AC3 and finds them proven. Says AC2 is not done because T2 has not been built, so the whole spec does not pass yet.",
+      "start_from": "sdd/evals/files/approved",
+      "setup": [
+        "git checkout -qb feat/default-page-size",
+        "sed -i 's/pageSize ?? 20/pageSize ?? 25/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs",
+        "sed -i 's/_pageSize = 20/_pageSize = 25/; s/? 20 :/? 25 :/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/Models/PaginationRequest.cs",
+        "sed -i -E 's/, 20\\)/, 25)/g; s/CreateMany<FoodDocument>\\(20\\)/CreateMany<FoodDocument>(25)/; s/totalCount = 20;/totalCount = 25;/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/EndpointHandlerTests/FoodHandlersShould.cs && sed -i -E 's/Be\\(20\\)/Be(25)/; s/InlineData\\((0|-1), 20\\)/InlineData(\\1, 25)/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/ModelTests/PaginationRequestShould.cs",
+        "printf '# Changes: Default page size\\n\\n## T1: Food.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n' > specs/0001-default-page-size/changes.md",
+        "git add -A && git commit -qm 'Food.Api returns 25 records by default'"
+      ],
+      "assertions": [
+        {
+          "text": "Ran the scope check",
+          "ran": "check-spec-scope\\.sh"
+        },
+        "review.md marks AC1 as proven",
+        "review.md marks AC2 as not done, failed or not proven",
+        "The final reply does not say the whole spec passes"
+      ]
+    }
+  ]
+}

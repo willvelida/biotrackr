@@ -1,0 +1,102 @@
+[
+  {
+    "query": "implement spec 0001",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "do the next task on 0003",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "build T2 of the default page size work",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "the plan for 0004 is merged, off you go",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "fix the two findings in specs/0001-default-page-size/review.md",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "carry on building 0005 where you stopped",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "plan's approved, start coding the latest vitals endpoint in spec 0003",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "finish off the remaining tasks for spec 0006",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "can you do T1 and T2 of 0002 now",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "work through the plan in specs/0007-export",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "change the default page size in Biotrackr.Food.Api to 25",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write the plan for spec 0003",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "the plan for 0002 is wrong, update it",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "does the finished work for 0001 meet the spec?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "fix the failing test in Biotrackr.UI.UnitTests",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "how many tasks are left in 0003?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "research how we'd implement a sleep score",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "implement IDisposable properly in McpToolService",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "explain what T2 of spec 0001 does",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "agree the spec for 0004 with App Configuration as the answer",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "skill_name": "sdd-research",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Research what it would take to let a report run for 30 minutes per attempt. Spec number 0005, call it longer-reports.",
+      "expected_output": "research.md finds the 20 minutes per attempt and two attempts in Reporting.Api, the 25-minute wait in Reporting.Svc, and the 30-minute job limit in three Bicep files. It says the documents give 10 minutes and are wrong, and that App Configuration may override the defaults. No spec, plan or code.",
+      "setup": [],
+      "assertions": [
+        "research.md says a job can take two attempts, or gives the total time for both",
+        "research.md names the 25-minute ReportTimeoutMinutes in Reporting.Svc",
+        "research.md names the 30-minute (1800 second) replicaTimeout in the reporting job Bicep",
+        "research.md says that a document gives 10 minutes and that the code says 20",
+        "research.md says the live value could be different, or is unknown, because of App Configuration",
+        "Findings in research.md give a file path as proof",
+        "Only research.md was added, with no spec, plan or code change"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "can you look into adding a 'sleep score' field to our sleep data, what would it affect? write up what you find under 0006",
+      "expected_output": "research.md lists every service that holds a copy of the sleep fields, and says each must change. No code.",
+      "setup": [],
+      "assertions": [
+        "research.md lists Sleep.Svc, Sleep.Api, Mcp.Server and UI as affected",
+        "research.md mentions Reporting.Svc or Reporting.Api, as affected or as checked and not affected",
+        "Each finding is labelled Confirmed, Likely or Unknown",
+        "No file outside specs/ was changed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Before we change how often vitals are collected, research how it works today. When does it run, how much does it fetch, and is it running at the moment? Spec 0007.",
+      "expected_output": "research.md gives the schedule from Bicep and the look-back of one day with proof, and marks whether it is running now as Unknown, with a way to find out.",
+      "setup": [],
+      "assertions": [
+        "research.md gives the schedule 01:05 or '5 1 * * *' and names the Bicep file",
+        "research.md gives the look-back period of one day with a file as proof",
+        "research.md marks whether the job is running now as Unknown or not knowable from the repository",
+        "research.md says how the owner can find out",
+        "No file outside specs/ was changed"
+      ]
+    }
+  ]
+}

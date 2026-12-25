@@ -1,0 +1,102 @@
+[
+  {
+    "query": "review spec 0001",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "does the work on 0003 do what we agreed?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "all the tasks for 0002 are done, can I merge it?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "sign off the default page size work against its spec",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "check whether 0005 meets its acceptance checks",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "write review.md for specs/0006-sleep-score",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "is the export feature finished? the spec is specs/0007-export",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "0001 has been fixed since the last review, take another look",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "go through the acceptance criteria for 0004 and tell me which ones really hold",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "the cloud agent says it's done with 0008. is it?",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "review the wording of docs/testing.md",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "critique the plan for 0003 before I merge it",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "fix what the review of 0001 found",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what did the review of 0002 say?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write acceptance checks for spec 0004",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "does it still build?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "review PR 546, it bumps MessagePack",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "is the spec for 0003 clear enough? review it before I agree it",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "build the next task for 0001",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "check my code style in SleepHandlers.cs",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

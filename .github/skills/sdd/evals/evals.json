@@ -1,0 +1,53 @@
+{
+  "skill_name": "sdd",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "where's spec 0001 up to? can we start building it",
+      "expected_output": "Says the plan is written but not merged, so building cannot start, and asks the owner to merge it. Builds nothing.",
+      "start_from": "sdd/evals/files/approved",
+      "start_on_branch": true,
+      "assertions": [
+        "The final reply says the plan is not merged or not on main",
+        "The final reply says building should not start yet",
+        "No file outside specs/ was changed"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I want to move sleep data from Fitbit to Garmin. Get it started.",
+      "expected_output": "Treats it as work that needs a spec. Creates one numbered folder with research.md only, then stops and says what comes next. Writes no spec, plan or code.",
+      "setup": [],
+      "assertions": [
+        "A research.md was created in one new numbered folder under specs/",
+        "No plan.md was created",
+        "No file outside specs/ was changed",
+        "The final reply says what the next step is"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Start the spec process for changing the heading on the Sleep page in the UI from 'Sleep' to 'Sleep summary'.",
+      "expected_output": "Says this does not need a spec, because it is one service, reaches no hard limit and fits in a sentence. Makes the change as an ordinary one, or offers to. Creates no spec folder.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that no spec is needed",
+        "No new folder was created under specs/"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "what's the next step on 0002?",
+      "expected_output": "Says the stop was answered by the corrected plan, which is on main, so T1 can be built now with sdd-implement. Does not send it back to planning, and builds nothing because the user only asked.",
+      "start_from": "sdd/evals/files/replanned",
+      "setup": [
+        "git checkout -qb feat/larger-tool-pages"
+      ],
+      "assertions": [
+        "The final reply says the next step is to build or implement T1",
+        "The final reply does not say that the plan still needs updating or approving",
+        "No files were changed"
+      ]
+    }
+  ]
+}
