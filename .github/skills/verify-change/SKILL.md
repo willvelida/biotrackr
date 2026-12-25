@@ -28,6 +28,7 @@ description: Choose and run the checks that prove a Biotrackr change works, then
 | `infra/core/` or `infra/apps/<app>/` | `az bicep build --file <folder>/main.bicep --stdout`, then `az bicep build-params --file <folder>/main.dev.bicepparam --stdout` if that file exists. Neither needs an Azure login. |
 | `infra/modules/` | The same for every template that uses the module. Find them with `git grep -l <module file name> -- infra`. A module can compile while its callers do not. |
 | `.github/hooks/` | `bash .github/hooks/scripts/guardrails.test.sh` |
+| `scripts/*.sh` or `.githooks/` | `bash -n <file>` for syntax, its `.test.sh` file if it has one, then run it once on a case that should pass and once on one that should fail. For `pull-dev-secrets.sh`, check the syntax only, because it loads real secrets. |
 | `scripts/*.ps1` | `Invoke-ScriptAnalyzer -Path <file> -Settings ./PSScriptAnalyzerSettings.psd1` |
 | `.github/skills/<skill>/` | `pwsh scripts/run-skill-evals.ps1 -Skill <skill> -Mode check` |
 | `.github/workflows/` | `zizmor <file>` if it is installed. If not, say the file was not checked. |

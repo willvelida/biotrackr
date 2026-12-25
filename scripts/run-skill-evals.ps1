@@ -14,9 +14,13 @@
              grades both against the task's assertions.
 
     Every run starts Copilot with an empty profile, so your own skills, plugins and
-    instructions do not affect the result. Runs work in throwaway clones that cannot push
-    and have no Azure or GitHub CLI login. The clones contain your last commit, plus
-    AGENTS.md and .github/skills as they are now.
+    instructions do not affect the result. Runs work in a throwaway copy of your last
+    commit, plus AGENTS.md and .github/skills as they are now. The copy has its own Git
+    history, so earlier versions of the skill and its answers are not in it.
+
+    Copies have no remote, and the Azure, GitHub CLI and Git logins are hidden from them.
+    That prevents accidents. It is not a sandbox: output runs can use the shell as you, so
+    only run tasks you trust.
 
     Runs use AI credits. Results go to a temp folder and are never committed.
 
@@ -141,9 +145,17 @@ function Test-SkillFile {
 function Copy-RepoForEval {
     param([string]$Path, [string]$Repo, [string]$Skill, [bool]$WithSkill)
 
-    git clone --quiet --no-hardlinks $Repo $Path 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not clone $Repo to $Path." }
-    git -C $Path remote set-url --push origin 'no-push://evals'
+    # A copy with new history. A clone would let a run read the answers in old commits.
+    New-Item $Path -ItemType Directory -Force | Out-Null
+    $archive = "$Path.tar"
+    git -C $Repo archive --format=tar --output=$archive HEAD
+    if ($LASTEXITCODE -ne 0) { throw "Could not copy $Repo." }
+    tar -xf $archive -C $Path
+    if ($LASTEXITCODE -ne 0) { throw "Could not unpack the copy to $Path." }
+    Remove-Item $archive
+    git -C $Path init --quiet --initial-branch=main
+    git -C $Path config core.autocrlf false
+    git -C $Path config core.longpaths true
     git -C $Path config user.name 'Skill eval'
     git -C $Path config user.email 'skill-eval@example.invalid'
 
@@ -155,9 +167,10 @@ function Copy-RepoForEval {
     Get-ChildItem $skills -Directory | ForEach-Object { Join-Path $_.FullName 'evals' } | Where-Object { Test-Path $_ } | Remove-Item -Recurse -Force
     if (-not $WithSkill) { Remove-Item (Join-Path $skills $Skill) -Recurse -Force }
 
-    # Commit it, so the run starts from a clean tree. The hooks are not turned on in a clone.
-    git -C $Path add -A
-    git -C $Path commit --quiet --allow-empty -m 'eval baseline'
+    # Commit it, so the run starts from a clean tree. The hooks are not turned on in a copy.
+    git -C $Path add -A 2>&1 | Out-Null
+    git -C $Path commit --quiet -m 'eval baseline'
+    if ($LASTEXITCODE -ne 0) { throw "Could not commit the copy in $Path." }
     git -C $Path update-ref refs/remotes/origin/main HEAD
 }
 
@@ -182,11 +195,20 @@ function Invoke-Copilot {
     $start.Environment['COPILOT_ALLOW_ALL'] = 'true'
     $start.Environment['AZURE_CONFIG_DIR'] = "$profileDir/azure"
     $start.Environment['GH_CONFIG_DIR'] = "$profileDir/gh"
+    # Copilot uses the login it stored itself. Tokens and Git logins stay out of reach.
+    foreach ($secret in 'GH_TOKEN', 'GITHUB_TOKEN') { [void]$start.Environment.Remove($secret) }
+    [IO.File]::WriteAllText("$profileDir/gitconfig", "[credential]`n`thelper =`n[core]`n`tlongpaths = true`n")
+    $start.Environment['GIT_CONFIG_GLOBAL'] = "$profileDir/gitconfig"
+    $start.Environment['GIT_CONFIG_NOSYSTEM'] = '1'
+    $start.Environment['GIT_TERMINAL_PROMPT'] = '0'
     $usageFile = Join-Path $OutDir 'usage.json'
     foreach ($argument in '-p', $Prompt, '--output-format', 'json', '--usage-output-file', $usageFile, '--no-ask-user') { $start.ArgumentList.Add($argument) }
     if ($Tools) {
         $start.ArgumentList.Add('--available-tools')
         foreach ($tool in $Tools) { $start.ArgumentList.Add($tool) }
+    }
+    else {
+        foreach ($rule in 'shell(gh:*)', 'shell(git push:*)', 'shell(az login:*)') { $start.ArgumentList.Add("--deny-tool=$rule") }
     }
 
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -207,13 +229,15 @@ function Invoke-Copilot {
         if ($StopWhenSkill -and $read.Result -match '"type":"tool\.execution_start"' -and
             $read.Result -match "`"skill`":`"$StopWhenSkill`"") { $ended = 'skill loaded'; break }
     }
-    if (-not $process.HasExited -and -not $process.WaitForExit(5000)) { $process.Kill($true); $process.WaitForExit() }
+    $exited = $process.WaitForExit(5000)
+    if (-not $exited) { $process.Kill($true); $process.WaitForExit() }
 
     [IO.File]::WriteAllLines((Join-Path $OutDir 'transcript.jsonl'), $lines)
     $usage = if (Test-Path $usageFile) { Get-Content $usageFile -Raw | ConvertFrom-Json } else { $null }
     $events = foreach ($line in $lines) { try { $line | ConvertFrom-Json } catch { Write-Verbose 'Skipped a line that is not JSON.' } }
-    if ($ended -eq 'finished' -and -not ($events | Where-Object type -EQ 'assistant.message')) {
-        $ended = "failed: $($errors.Result.Trim())"
+    $answered = $events | Where-Object type -EQ 'assistant.message'
+    if ($ended -eq 'finished' -and (-not $answered -or -not $exited -or $process.ExitCode -ne 0)) {
+        $ended = "failed, exit code $($process.ExitCode): $($errors.Result.Trim())"
     }
 
     Start-Sleep -Milliseconds 300
@@ -244,7 +268,9 @@ function Get-Evidence {
         }
     }
     $final = @($Events | Where-Object { $_.type -eq 'assistant.message' -and $_.data.content })[-1].data.content
-    $diff = (git -C $WorkDir diff HEAD | Out-String)
+    # Against the baseline, not HEAD, so changes that the agent committed still show.
+    git -C $WorkDir add --intent-to-add --all 2>&1 | Out-Null
+    $diff = (git -C $WorkDir diff refs/remotes/origin/main | Out-String)
 
     $limit = { param($value, $max) if ($value.Length -gt $max) { "$($value.Substring(0, $max / 2))`n[...]`n$($value.Substring($value.Length - $max / 2))" } else { $value } }
     $report = [Text.StringBuilder]::new()
@@ -252,7 +278,7 @@ function Get-Evidence {
     foreach ($command in $commands) {
         [void]$report.AppendLine("## $($command.Tool)`n`n$(& $limit $command.Command 2000)`n`nResult:`n`n$(& $limit $command.Result $(if ($command.Shell) { 3000 } else { 300 }))`n")
     }
-    [void]$report.AppendLine("# Files changed, compared with the start`n`n$(git -C $WorkDir status --short | Out-String)`n$(& $limit $diff 8000)")
+    [void]$report.AppendLine("# Files changed, compared with the start`n`n$(git -C $WorkDir diff --name-status refs/remotes/origin/main | Out-String)`n$(& $limit $diff 8000)")
 
     [pscustomobject]@{ Shell = @($commands | Where-Object Shell | ForEach-Object Command); Report = $report.ToString() }
 }
@@ -388,7 +414,10 @@ else {
         # Without the skill, a call to load it can still be made, but it fails.
         $calls = @($result.Events | Where-Object { $_.type -eq 'tool.execution_start' -and $_.data.arguments.skill -eq $using:Skill } | ForEach-Object { $_.data.toolCallId })
         $loaded = [bool]($result.Events | Where-Object { $_.type -eq 'tool.execution_complete' -and $_.data.toolCallId -in $calls -and $_.data.success })
-        $grades = if ($result.Ended -eq 'finished') { Get-Grade -Case $case -Evidence $evidence -OutDir $dir } else { @() }
+        $grades = if ($result.Ended -eq 'finished') { Get-Grade -Case $case -Evidence $evidence -OutDir $dir } else {
+            # Keep the assertions in the total, so an unfinished run cannot look like a pass.
+            @($case.assertions | ForEach-Object { [pscustomobject]@{ text = $_.text ?? $_; passed = $null; evidence = "NOT GRADED: the run $($result.Ended)" } })
+        }
         $grades | ConvertTo-Json -Depth 5 | Set-Content "$dir/grading.json"
         Remove-Item $clone -Recurse -Force -ErrorAction SilentlyContinue
         [pscustomobject]@{

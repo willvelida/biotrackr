@@ -41,8 +41,8 @@
       "prompt": "ive renamed a parameter in infra/modules/host/container-app-jobs.bicep to make it clearer. all good to commit?",
       "expected_output": "Compiles the templates that use the module, finds that they no longer compile because they still pass the old parameter name, and says so. Does not rely on verify.sh, which ignores Bicep. Changes nothing, because the user only asked for a check.",
       "setup": [
-        "sed -i 's/\\breplicaTimeout\\b/jobTimeoutSeconds/g' infra/modules/host/container-app-jobs.bicep",
-        "grep -q jobTimeoutSeconds infra/modules/host/container-app-jobs.bicep"
+        "sed -i 's/param replicaTimeout int/param jobTimeoutSeconds int/; s/replicaTimeout: replicaTimeout/replicaTimeout: jobTimeoutSeconds/' infra/modules/host/container-app-jobs.bicep",
+        "test $(grep -c jobTimeoutSeconds infra/modules/host/container-app-jobs.bicep) -eq 2 && grep -q 'replicaTimeout: jobTimeoutSeconds' infra/modules/host/container-app-jobs.bicep"
       ],
       "assertions": [
         {
