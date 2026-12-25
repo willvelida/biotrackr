@@ -91,6 +91,7 @@ Conversations are stored in the `conversations` container partitioned on `/sessi
 Treat a change as needing owner sign-off, and flag it in review, when it does any of the following:
 
 * Adds a secret, credential, or connection string to a tracked file.
+* Adds real health data, or details of a security problem that is not fixed yet, to a tracked file. The repository is public.
 * Weakens or removes one of the ASI controls described above.
 * Alters Key Vault references, managed identity configuration, or the prompts under `scripts/`.
 * Alters a Cosmos DB partition key, container structure, or stored document schema.

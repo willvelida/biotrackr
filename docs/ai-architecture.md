@@ -21,7 +21,7 @@ Three middleware components run in a fixed order:
 2. `ConversationPersistenceMiddleware` reads and writes conversation state in Cosmos DB.
 3. `GracefulDegradationMiddleware` catches Claude API errors and returns a usable response.
 
-The order is load-bearing. Tool policy has to reject before persistence records anything, and graceful degradation has to sit outermost so it can catch failures from both of the others. Reordering them changes what gets persisted on a failed turn and whether a tool-limit breach is recorded as conversation history.
+The order is load-bearing. The first one added is the outermost, so tool policy wraps the other two and graceful degradation sits closest to Claude. When the tool limit is passed, tool policy ends the turn before persistence saves the reply. When Claude fails, graceful degradation turns the error into ordinary text, which persistence then saves as the reply. Reordering them changes what is saved after a failed turn.
 
 Changing this order is listed under Hard limits in `.github/copilot-instructions.md`.
 
