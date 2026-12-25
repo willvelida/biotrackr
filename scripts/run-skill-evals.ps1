@@ -22,6 +22,12 @@
     That prevents accidents. It is not a sandbox: output runs can use the shell as you, so
     only run tasks you trust.
 
+    A task in evals.json can also have these fields:
+
+    start_from       A folder in evals/files to copy over the repository first.
+    start_on_branch  true leaves those files off origin/main, so they are not approved.
+    setup            Bash commands to run before the task, such as an edit to check.
+
     Runs use AI credits. Results go to a temp folder and are never committed.
 
 .PARAMETER Skill
@@ -122,6 +128,9 @@ function Test-SkillFile {
         foreach ($case in $evals.evals) {
             if (-not $case.prompt -or -not $case.expected_output -or @($case.assertions).Count -eq 0) {
                 $problems.Add("Eval $($case.id) needs a prompt, an expected_output and assertions.")
+            }
+            if ($case.start_from -and -not (Test-Path (Join-Path $SkillDir "evals/files/$($case.start_from)"))) {
+                $problems.Add("Eval $($case.id) starts from evals/files/$($case.start_from), which does not exist.")
             }
         }
     }
@@ -401,6 +410,14 @@ else {
         Copy-RepoForEval -Path $clone -Repo $using:repo -Skill $using:Skill -WithSkill $_.With
 
         $bash = if ($IsWindows) { "$env:ProgramFiles\Git\bin\bash.exe" } else { 'bash' }
+        # A task can start from example files, such as a spec that is already approved.
+        if ($case.start_from) {
+            Copy-Item (Join-Path $using:skillDir "evals/files/$($case.start_from)/*") $clone -Recurse -Force
+            git -C $clone add -A 2>&1 | Out-Null
+            git -C $clone commit --quiet -m 'Add the starting files'
+            if ($LASTEXITCODE -ne 0) { throw "Eval $($case.id): could not add the files from $($case.start_from)." }
+            if (-not $case.start_on_branch) { git -C $clone update-ref refs/remotes/origin/main HEAD }
+        }
         foreach ($step in $case.setup) {
             Push-Location $clone
             & $bash -c $step 2>&1 | Out-Null
