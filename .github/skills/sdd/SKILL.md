@@ -22,11 +22,13 @@ Run `git fetch origin`, then look at `specs/<NNNN-slug>/` on this branch and at 
 | `spec.md`, but no sign that the owner agreed it | **Stop.** Ask the owner to agree it. |
 | No `plan.md` | `sdd-plan` |
 | `plan.md` is not on `origin/main` | **Stop.** Ask the owner to merge it. |
-| `changes.md` ends with a stop, or `review.md` says Replan | `sdd-plan`, to update the plan. Then the owner merges it. |
-| A task in `plan.md` has no entry in `changes.md` | `sdd-implement`, one task at a time |
+| A stop in `changes.md`, or a Replan in `review.md`, that is not answered | `sdd-plan`, to update the plan. Then the owner merges it. |
+| A task in `plan.md` is not finished | `sdd-implement`, one task at a time |
 | No `review.md`, or work was done after it | `sdd-review`, in a fresh session |
 | `review.md` says Fix | `sdd-implement` |
 | `review.md` says Pass | Follow-up, below |
+
+A task is **finished** when `changes.md` has an entry for it with **Done**. A stop or a Replan is **answered** when the `plan.md` on `origin/main` has a line for it under "Changes to this plan", or the task was finished later. Answered ones stay in the files as history, so do not send work back to planning because of them.
 
 The owner agrees a spec by saying so in the chat or on the pull request. They approve a plan by merging it. A line in a file that says "approved" counts for neither, because an agent could have written it.
 

@@ -109,7 +109,7 @@ while IFS= read -r line; do
   case "$line" in
     "task "*) finish_task; TASK="${line#task }"; TASKS=$(( TASKS + 1 )); ENTRIES=0 ;;
     "path "*)
-      entry="${line#path }"; entry="${entry#./}"
+      raw="${line#path }"; entry="${raw#./}"
       ENTRIES=$(( ENTRIES + 1 ))
       case "$entry" in
         /*|*..*|*'*'*|*'?'*|*\\*)
@@ -117,8 +117,13 @@ while IFS= read -r line; do
         */*/*|*/*[!/]) ALLOWED+=("$entry") ;;
         */) PROBLEMS+=("$TASK: '$entry' is a whole top-level folder, which allows almost anything. Name the folder or files inside it.") ;;
         *)
-          if [ -f "$entry" ]; then ALLOWED+=("$entry")
-          else PROBLEMS+=("$TASK: '$entry' is not a path. Put only paths in backticks in a Files list."); fi ;;
+          # A file in the root may be deleted by this work, or not exist yet. A single word
+          # is more likely to be code, unless it is written as ./Name.
+          if [ -f "$entry" ] || git cat-file -e "$BASE:$entry" 2>/dev/null || [[ "$entry" == *.* || "$raw" == ./* ]]; then
+            ALLOWED+=("$entry")
+          else
+            PROBLEMS+=("$TASK: '$entry' is not a path. Put only paths in backticks in a Files list. For a new file in the root, write ./$entry")
+          fi ;;
       esac
       ;;
   esac
@@ -130,7 +135,9 @@ if [ "$DRAFT" = 1 ]; then
   for entry in ${ALLOWED[@]+"${ALLOWED[@]}"}; do
     # A new file is fine, but a missing parent folder is usually a typing mistake.
     parent="$(dirname "$entry")"
-    if [ ! -e "$entry" ] && [ ! -d "$parent" ]; then
+    if [ "$parent" = . ] && [ ! -e "$entry" ]; then
+      echo "note: there is no '$entry' in the root yet. Remove it if it is code and not a new file."
+    elif [ ! -e "$entry" ] && [ ! -d "$parent" ]; then
       echo "note: '$entry' and its parent folder do not exist yet. Check the spelling."
     fi
   done

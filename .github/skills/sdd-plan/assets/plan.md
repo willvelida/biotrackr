@@ -38,4 +38,4 @@ Spec: [spec.md](spec.md)
 
 ## Changes to this plan
 
-<Date, what changed and why. "None" at first.>
+<"None" at first. Then a line each time, such as "2026-02-01, answers the T2 stop of 2026-01-31: what changed and why".>

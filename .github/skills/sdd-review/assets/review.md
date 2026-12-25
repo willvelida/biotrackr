@@ -1,6 +1,6 @@
 # Review: <short name>
 
-**Verdict:** <Pass, Fix or Replan>
+**Verdict:** <Pass, Fix or Replan>, <date>
 
 <One or two sentences: why.>
 

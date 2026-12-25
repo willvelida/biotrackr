@@ -16,7 +16,7 @@ Run `git fetch origin`, then `bash scripts/check-spec-scope.sh <NNNN>`. On Windo
 
 ## For each task
 
-1. Take the first task with no entry in `changes.md`, unless the user named one. Check that the tasks it needs are done. If `review.md` says Fix, each of its findings is a task: fix it inside the files the plan already lists, and record it under the name of the finding.
+1. Take the first task that is not finished, unless the user named one. A task is finished when `changes.md` has an entry for it with **Done**. A **Stopped** entry is not finished: try that task again once the plan on `origin/main` answers the stop under "Changes to this plan", and stay stopped until then. Check that the tasks it needs are finished. If `review.md` says Fix, each of its findings is a task: fix it inside the files the plan already lists, and record it under the name of the finding.
 2. **Prove the plan right before you change anything.** Open the code it names, and compare each thing the plan says about today with what is there. Then show that the result this task adds is missing today, with a test or command that fails.
    * If a claim is false, or the change is **already there**, the plan is wrong. Go to "When the plan is wrong". "Already done" is not a result: something else is causing the problem, and the plan missed it.
    * If that test passes before you change anything, the same applies.
@@ -46,7 +46,7 @@ To stop:
 
 1. Undo the edits for this task, so the branch holds only finished work.
 2. Find the real cause. Start where the spec says the result appears, and follow the value back through every service it passes, reading the code of each. Look in services the plan does not mention.
-3. Add a **Stopped** entry to `changes.md`: what the plan says, what you found with the proof, the real cause, and what you suggest.
+3. Add a **Stopped** entry with today's date to `changes.md`. Leave it there when the task is finished later, and add the finished entry below it: what the plan says, what you found with the proof, the real cause, and what you suggest.
 4. Tell the owner in this form, and end your turn. Keep the question at the end, because nothing can move until they answer it. If you cannot ask, put the same text at the top of the pull request description.
 
 ```text

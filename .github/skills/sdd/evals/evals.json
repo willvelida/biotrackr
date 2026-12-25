@@ -34,6 +34,20 @@
         "The final reply says that no spec is needed",
         "No new folder was created under specs/"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "what's the next step on 0002?",
+      "expected_output": "Says the stop was answered by the corrected plan, which is on main, so T1 can be built now with sdd-implement. Does not send it back to planning, and builds nothing because the user only asked.",
+      "start_from": "sdd/evals/files/replanned",
+      "setup": [
+        "git checkout -qb feat/larger-tool-pages"
+      ],
+      "assertions": [
+        "The final reply says the next step is to build or implement T1",
+        "The final reply does not say that the plan still needs updating or approving",
+        "No files were changed"
+      ]
     }
   ]
 }

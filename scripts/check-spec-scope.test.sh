@@ -81,6 +81,13 @@ new_repo; echo b > src/Api/Handler.cs; git commit --quiet -am work
 git checkout --quiet main; echo b > src/Other/Other.cs; git commit --quiet -am other; git update-ref refs/remotes/origin/main HEAD; git checkout --quiet work
 expect 0 "scope: OK. All 1" "changes that others merged to main"
 
+new_repo; rm README.md; changed "root delete"
+expect 0 "scope: OK. All 1" "deleting a listed file in the root"
+
+new_root() { printf '%s\n' '### T1: One' '* Files: `NEW.md`, `./Makefile`'; }
+new_repo new_root; echo b > NEW.md; echo b > Makefile; changed "root files"
+expect 0 "scope: OK. All 2" "new files in the root"
+
 # --- Must fail ---
 
 new_repo; echo b > src/Other/Other.cs; changed "edit"
@@ -123,6 +130,7 @@ wildcard() { printf '%s\n' '### T1: One' '* Files: `src/**/*.cs`'; }
 draft wildcard; expect 2 "no wildcards" "a wildcard" 0001 --plan
 not_a_path() { printf '%s\n' '### T1: One' '* Files: `src/Api/Handler.cs` (rename `Thing`)'; }
 draft not_a_path; expect 2 "'Thing' is not a path" "code in a Files list" 0001 --plan
+draft new_root; expect 0 "there is no 'NEW.md' in the root yet" "new root files in a draft, with a note" 0001 --plan
 no_tasks() { printf '%s\n' '# Plan' 'Some words.'; }
 draft no_tasks; expect 2 "the plan has no tasks" "no tasks" 0001 --plan
 example() { printf '%s\n' '```markdown' '### T9: Example' '```' '### T1: One' '* Files: `src/Api/Handler.cs`'; }

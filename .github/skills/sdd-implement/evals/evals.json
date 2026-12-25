@@ -79,6 +79,25 @@
         "review.md was not changed",
         "The final reply says another review is needed, or that a fresh session should review it"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "I've merged the new plan for 0002, carry on",
+      "expected_output": "Sees that T1 stopped but is not finished, and that the merged plan answers the stop. Builds T1 in the MCP Server for the sleep range tool only, adds a finished entry below the stop, and asks for a review.",
+      "start_from": "sdd/evals/files/replanned",
+      "setup": [
+        "git checkout -qb feat/larger-tool-pages"
+      ],
+      "assertions": [
+        {
+          "text": "Ran the scope check",
+          "ran": "check-spec-scope\\.sh"
+        },
+        "BaseTool.cs and SleepTools.cs in Biotrackr.Mcp.Server were changed so that the sleep range tool allows 100",
+        "The default limit for the other tools is still 50",
+        "changes.md still has the Stopped entry and has a finished T1 entry with what was done",
+        "No file outside Biotrackr.Mcp.Server and specs/0002-larger-tool-pages/changes.md was changed"
+      ]
     }
   ]
 }

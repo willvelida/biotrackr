@@ -11,7 +11,7 @@ Plan: [plan.md](plan.md)
 * **Different from the plan:** <small details you settled, or "nothing">
 * **For the next task:** <anything it needs to know, or "nothing">
 
-## T2: Stopped
+## T2: Stopped, <date>
 
 * **The plan says:** <the claim, and where>
 * **What I found:** <the proof, with `path:line`>
