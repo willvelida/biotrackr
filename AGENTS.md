@@ -6,7 +6,9 @@ If a service you are changing has its own `AGENTS.md`, read it before you start.
 
 ## Check your work
 
-Run these from the repository root:
+Before you say a change is done, load the `verify-change` skill and follow it. It picks the checks for what you changed, including Bicep, workflows and scripts, which `verify.sh` ignores.
+
+For code under `src/`, run these from the repository root:
 
 ```bash
 bash scripts/verify.sh                                        # after each change: build and unit test the services you touched
