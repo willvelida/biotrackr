@@ -18,7 +18,8 @@
     commit, plus AGENTS.md and .github/skills as they are now. The copy has its own Git
     history, so earlier versions of the skill and its answers are not in it.
 
-    The only remote is another throwaway copy, and the Azure, GitHub CLI and Git logins are hidden from them.
+    The only remote is another throwaway copy. The Azure and Git logins are hidden, and gh and
+    git push are refused. The GitHub login itself is still there, because Copilot uses it.
     That prevents accidents. It is not a sandbox: output runs can use the shell as you, so
     only run tasks you trust.
 
@@ -214,21 +215,37 @@ function Invoke-Copilot {
     $start.Environment['COPILOT_AUTO_TIER'] = 'efficiency'
     $start.Environment['AZURE_CONFIG_DIR'] = "$profileDir/azure"
     $start.Environment['GH_CONFIG_DIR'] = "$profileDir/gh"
-    # Copilot uses the login it stored itself. Tokens and Git logins stay out of reach.
+    # This hides less than it seems: "gh auth token" still reads the Windows credential store,
+    # and Copilot signs in that way. Runs are kept off GitHub by the denied commands below.
     foreach ($secret in 'GH_TOKEN', 'GITHUB_TOKEN') { [void]$start.Environment.Remove($secret) }
     [IO.File]::WriteAllText("$profileDir/gitconfig", "[credential]`n`thelper =`n[core]`n`tlongpaths = true`n")
     $start.Environment['GIT_CONFIG_GLOBAL'] = "$profileDir/gitconfig"
     $start.Environment['GIT_CONFIG_NOSYSTEM'] = '1'
     $start.Environment['GIT_TERMINAL_PROMPT'] = '0'
     if ($GhLog) {
+        # Copilot signs in with the real gh.exe, so that has to stay on PATH. Shells look for
+        # gh.ps1 (PowerShell) or gh (Bash) in the first folder, and find the stand-in.
+        if (-not $IsWindows) { throw 'Tasks with gh_issues only run on Windows, where the stand-in can sit in front of gh.exe.' }
         $bin = New-Item "$profileDir/bin" -ItemType Directory -Force
-        Copy-Item $StandInGh "$bin/gh-stand-in.ps1"
-        [IO.File]::WriteAllText("$bin/gh.cmd", "@pwsh -NoProfile -File `"%~dp0gh-stand-in.ps1`" %*`r`n")
-        [IO.File]::WriteAllText("$bin/gh", "#!/usr/bin/env bash`nexec pwsh -NoProfile -File `"`$(dirname `"`$0`")/gh-stand-in.ps1`" `"`$@`"`n")
-        if (-not $IsWindows) { chmod +x "$bin/gh" }
-        $start.Environment['PATH'] = "$bin$([IO.Path]::PathSeparator)$($start.Environment['PATH'])"
+        Copy-Item $StandInGh "$bin/gh.ps1"
+        [IO.File]::WriteAllText("$bin/gh", "#!/usr/bin/env bash`nexec pwsh -NoProfile -File `"`$(cygpath -w `"`$(dirname `"`$0`")`")/gh.ps1`" `"`$@`"`n")
+        $start.Environment['PATH'] = "$bin;$($start.Environment['PATH'])"
         $start.Environment['SKILL_EVAL_GH_LOG'] = $GhLog
         $start.Environment['SKILL_EVAL_GH_ISSUES'] = $GhIssues
+
+        # Never start if a shell would reach the real one, because that could post to GitHub.
+        $before = $env:PATH
+        try {
+            $env:PATH = $start.Environment['PATH']
+            $seen = @(
+                pwsh -NoProfile -Command '(Get-Command gh | Select-Object -First 1).Source'
+                & "$env:ProgramFiles\Git\bin\bash.exe" -c 'cygpath -w "$(command -v gh)"'
+            )
+        }
+        finally { $env:PATH = $before }
+        if ($seen.Count -ne 2 -or ($seen | Where-Object { -not $_.StartsWith($bin.FullName, 'OrdinalIgnoreCase') })) {
+            throw "The stand-in for gh is not first on PATH. A shell would run: $($seen -join ', ')"
+        }
     }
     $usageFile = Join-Path $OutDir 'usage.json'
     foreach ($argument in '-p', $Prompt, '--output-format', 'json', '--usage-output-file', $usageFile, '--no-ask-user') { $start.ArgumentList.Add($argument) }
@@ -237,7 +254,7 @@ function Invoke-Copilot {
         foreach ($tool in $Tools) { $start.ArgumentList.Add($tool) }
     }
     else {
-        $denied = @('shell(git push:*)', 'shell(az login:*)')
+        $denied = @('shell(git push:*)', 'shell(az login:*)', 'shell(gh.exe:*)')
         if (-not $GhLog) { $denied += 'shell(gh:*)' }
         foreach ($rule in $denied) { $start.ArgumentList.Add("--deny-tool=$rule") }
     }
