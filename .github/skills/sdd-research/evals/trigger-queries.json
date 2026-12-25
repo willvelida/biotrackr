@@ -1,0 +1,102 @@
+[
+  {
+    "query": "look into what it would take to add a heart rate variability field",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "before we decide on Garmin, find out which parts of the code depend on Fitbit and write it up",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "research spec 0005 for me",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I'm thinking of letting reports run for longer. What would that affect?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "what are our options for storing a user's weight goal? put together the facts so I can choose",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "scope out moving the MCP Server to scale to zero",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "investigate how hard it'd be to support a second user",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "can you do the digging for the export feature before we write the spec",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "which services would I have to touch to rename minutesAsleep, and is it worth it? I need it recorded",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "gather the facts on how conversation history is stored, we might change it",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "what port does the Cosmos emulator use?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "the Food.Api tests are failing on my machine, find out why",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write the spec for 0005",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "how does the chat middleware order work?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "research is done for 0003, whats next",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "plan the work for spec 0004",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "find where PaginationRequest is defined",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "look into why last night's deploy failed",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "rename minutesAsleep to minutesOfSleep in the UI model",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "summarise specs/0002-larger-tool-pages/research.md for me",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

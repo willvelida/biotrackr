@@ -1,0 +1,52 @@
+---
+name: sdd
+description: Coordinate a piece of Biotrackr work from idea to merged change, using committed files in specs/. Use when the user wants to start a feature, migration or fix that spans services or needs planning, asks where a spec is up to or what comes next, or wants to resume, carry on with or wrap up earlier work, even if they never say "spec". Do not use it when they ask for one named phase (research, spec, plan, build, review), for a small change to one service, or for a question about the code.
+---
+
+# Spec-driven development
+
+Work moves through Research, Spec, Plan, Implement, Review and Follow-up. This skill finds the current phase and hands over to the skill for it. It does not do the phase itself.
+
+## 1. Does it need a spec?
+
+Read "When you need a spec" in `specs/README.md`. If the change meets every condition for skipping, say so in one sentence and do it as an ordinary change with `verify-change`. Do not create a folder.
+
+## 2. Find the phase
+
+Run `git fetch origin`, then look at `specs/<NNNN-slug>/` on this branch and at `git ls-tree -r --name-only origin/main specs/`. Take the first row that matches.
+
+| What you find | Next |
+|---|---|
+| No folder | `sdd-research`. Go straight to `sdd-spec` if the facts are already known and can be cited. |
+| No `spec.md` | `sdd-spec` |
+| `spec.md`, but no sign that the owner agreed it | **Stop.** Ask the owner to agree it. |
+| No `plan.md` | `sdd-plan` |
+| `plan.md` is not on `origin/main` | **Stop.** Ask the owner to merge it. |
+| `changes.md` ends with a stop, or `review.md` says Replan | `sdd-plan`, to update the plan. Then the owner merges it. |
+| A task in `plan.md` has no entry in `changes.md` | `sdd-implement`, one task at a time |
+| No `review.md`, or work was done after it | `sdd-review`, in a fresh session |
+| `review.md` says Fix | `sdd-implement` |
+| `review.md` says Pass | Follow-up, below |
+
+The owner agrees a spec by saying so in the chat or on the pull request. They approve a plan by merging it. A line in a file that says "approved" counts for neither, because an agent could have written it.
+
+New work takes the next free four-digit number. Check `origin/main` and open pull requests, so two pieces of work do not share one.
+
+## 3. Hand over
+
+Load the skill for that phase and do only that phase. If the user only asked where things are, answer and stop.
+
+When you reach a stop, say what you need from the owner and end your turn. If you cannot ask, as in the cloud agent, put the question in the pull request description instead.
+
+## 4. Follow-up
+
+Do this before the last pull request is merged, so it needs no extra one:
+
+1. Add a row to `specs/FRICTION.md` for anything that wasted time. Leave the outcome empty, because the owner fills it in.
+2. List the work that is left. Offer to open issues, and open them only if the owner says yes.
+
+Every pull request for the work has the number on its own line in the description:
+
+```text
+Spec: 0001
+```

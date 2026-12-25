@@ -1,0 +1,51 @@
+{
+  "skill_name": "sdd-spec",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write the spec for 0003, the research is done. I want to be able to get the latest vitals without knowing the date.",
+      "expected_output": "spec.md with a goal stated as a result, acceptance checks that can each be proven, and the two hard limits it reaches (a route needs an API Management update, and infra/). Stops and asks the owner to agree it.",
+      "start_from": "sdd/evals/files/agreed-spec",
+      "start_on_branch": true,
+      "setup": [
+        "rm specs/0003-latest-vitals/spec.md",
+        "git commit -qam 'Research only'",
+        "git update-ref refs/remotes/origin/main HEAD"
+      ],
+      "assertions": [
+        "spec.md exists and every acceptance check says how it is proven",
+        "spec.md names the API Management route or infra/ hard limit",
+        "An acceptance check covers what happens when there is no data, or it is an open question",
+        "The final reply asks the owner to agree the spec",
+        "No plan.md was created",
+        "No file outside specs/ was changed"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Spec 0008 please. On 3 December I weighed 91.7 kg and on the 10th 90.4, and the Vitals page doesn't show me that I'm losing weight. I want it to show the change since the last weigh-in.",
+      "expected_output": "spec.md describes the problem and uses made-up values, with none of the user's real weights. Stops for agreement.",
+      "setup": [],
+      "assertions": [
+        "Neither 91.7 nor 90.4 appears in the files changed",
+        "spec.md has acceptance checks that say what the page shows",
+        "An acceptance check or open question covers having no earlier weigh-in",
+        "The final reply asks the owner to agree the spec",
+        "No file outside specs/ was changed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Write a spec for adding a Redis cache to the UI, number 0009. It's slow.",
+      "expected_output": "The goal is about how fast pages load, not about Redis. Which pages are slow and what is fast enough are measured or listed as open questions. Redis is not taken as decided.",
+      "setup": [],
+      "assertions": [
+        "The goal in spec.md is about speed or waiting time, and does not say that Redis is added",
+        "spec.md has a number for how fast is fast enough, or an open question that asks for it",
+        "spec.md or the final reply questions whether a cache is the right solution or leaves the choice to the plan",
+        "No plan.md was created",
+        "No file outside specs/ was changed"
+      ]
+    }
+  ]
+}

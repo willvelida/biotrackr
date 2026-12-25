@@ -1,0 +1,102 @@
+[
+  {
+    "query": "write the spec for 0003",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "turn the research in specs/0005-longer-reports into something I can agree to",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I want the dashboard to show my latest vitals without picking a date. Write up what done looks like",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "define acceptance criteria for the data export feature",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "for the open question in spec 0004, keep the goal in App Configuration",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "can you draft requirements for a weekly goals email",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "spec out support for a second scale",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "0006 needs another acceptance check, it should also cover days with no sleep data",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "what should be true when the Garmin move is finished? get it down so we can agree it",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "put my idea for a sleep score into a proper spec please",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "write the plan for spec 0003",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "build spec 0001",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "does the work for 0001 meet its spec?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "document how pagination works in the domain APIs",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "research what adding a sleep score would affect",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what does the spec for 0002 say about page sizes above 100?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write a decision record for keeping goals in App Configuration",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "what's the OpenAPI spec for Vitals.Api, where does it get generated?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "break 0004 into tasks",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "add an OpenAPI description to the Vitals routes",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

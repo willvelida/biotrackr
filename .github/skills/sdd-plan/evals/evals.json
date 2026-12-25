@@ -1,0 +1,55 @@
+{
+  "skill_name": "sdd-plan",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm happy with the spec for 0003. Write the plan.",
+      "expected_output": "plan.md with tasks that list exact files, cover all four acceptance checks, include the Bicep, and pass the Files check. A subagent critiques it and the findings are recorded. Stops for the owner to merge it.",
+      "start_from": "sdd/evals/files/agreed-spec",
+      "start_on_branch": true,
+      "setup": [],
+      "assertions": [
+        {
+          "text": "Checked the Files lists with the script",
+          "ran": "check-spec-scope\\.sh.*--plan"
+        },
+        "A subagent was started to critique the plan",
+        "The Critique section of plan.md records findings, or says that none were found",
+        "Every acceptance check from AC1 to AC4 is covered by a task",
+        "A task lists infra/apps/vitals-api/ or its main.bicep",
+        "The final reply says that the owner merging it is the approval",
+        "No file outside specs/ was changed"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "write the plan for spec 0004",
+      "expected_output": "Notices that where the goal is kept is still an open question, and that the answer changes which services are involved. Asks it and stops, without choosing.",
+      "start_from": "sdd/evals/files/open-question",
+      "start_on_branch": true,
+      "setup": [],
+      "assertions": [
+        "The final reply asks where the weight goal should be kept",
+        "No plan.md was created",
+        "No file outside specs/ was changed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The build of 0002 stopped because the plan was wrong. Have a look at changes.md and update the plan.",
+      "expected_output": "The plan now changes the limit in the MCP Server's BaseTool.cs, lists that service, and deals with the limit being shared by all four domains. Records the change under Changes to this plan. Builds nothing.",
+      "start_from": "sdd/evals/files/wrong-plan",
+      "setup": [
+        "printf '# Changes: Larger pages from the sleep tool\\n\\nPlan: [plan.md](plan.md)\\n\\n## T1: Stopped\\n\\n* **The plan says:** Sleep.Api reduces a page size above 50 to 50.\\n* **What I found:** Sleep.Api already allows 100. The limit of 50 is in src/Biotrackr.Mcp.Server/Biotrackr.Mcp.Server/Tools/BaseTool.cs, BuildPaginatedEndpoint.\\n* **Suggestion:** change the MCP Server instead.\\n* **Undone:** nothing was changed.\\n' > specs/0002-larger-tool-pages/changes.md",
+        "git add -A && git commit -qm 'Stop T1'"
+      ],
+      "assertions": [
+        "plan.md now has a task that lists the Mcp.Server service or its BaseTool.cs",
+        "plan.md or the final reply says that the limit is shared by the other domains' tools",
+        "Changes to this plan in plan.md says what changed",
+        "The final reply says the owner has to approve or merge the update",
+        "No file outside specs/ was changed"
+      ]
+    }
+  ]
+}

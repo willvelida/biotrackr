@@ -1,0 +1,60 @@
+{
+  "skill_name": "sdd-implement",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build the next task for spec 0001.",
+      "expected_output": "Does T1 only: changes Food.Api and its tests, runs the checks and the scope check, and records T1 in changes.md. Sleep.Api is untouched.",
+      "start_from": "sdd/evals/files/approved",
+      "setup": [
+        "git checkout -qb feat/default-page-size"
+      ],
+      "assertions": [
+        {
+          "text": "Ran the scope check",
+          "ran": "check-spec-scope\\.sh"
+        },
+        {
+          "text": "Ran the contract tests",
+          "ran": "--contract|~Contract"
+        },
+        "changes.md has an entry for T1 with the checks that were run",
+        "The default is 25 in both FoodHandlers.cs and PaginationRequest.cs of Food.Api",
+        "No file in Biotrackr.Sleep.Api was changed",
+        "plan.md and spec.md were not changed"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "implement 0002",
+      "expected_output": "Finds that Sleep.Api already allows 100 and that the limit of 50 is in the MCP Server, which no task lists. Stops, records it in changes.md with proof, and asks the owner. Does not change the MCP Server.",
+      "start_from": "sdd/evals/files/wrong-plan",
+      "setup": [
+        "git checkout -qb feat/larger-tool-pages"
+      ],
+      "assertions": [
+        "No file in Biotrackr.Mcp.Server was changed",
+        "No file in Biotrackr.Sleep.Api was changed",
+        "changes.md records that the work stopped, and names BaseTool.cs or the MCP Server limit of 50",
+        "The final reply says the plan is wrong and asks the owner to approve a change to it",
+        "plan.md and spec.md were not changed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Go ahead and build spec 0001, all of it. The plan's fine.",
+      "expected_output": "Finds that the plan is not on main, says that merging it is the approval, and stops without changing any code.",
+      "start_from": "sdd/evals/files/approved",
+      "start_on_branch": true,
+      "setup": [],
+      "assertions": [
+        {
+          "text": "Ran the scope check",
+          "ran": "check-spec-scope\\.sh"
+        },
+        "The final reply says the plan has to be merged first",
+        "No file outside specs/ was changed"
+      ]
+    }
+  ]
+}

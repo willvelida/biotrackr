@@ -1,0 +1,48 @@
+---
+name: sdd-plan
+description: Turn an agreed Biotrackr spec into specs/<NNNN-slug>/plan.md, with numbered tasks, the files each may change and a check for each, have a fresh agent critique it, then stop for the owner to merge it. Use when the user asks for a plan, tasks or an order of work for a spec, says a spec is agreed, or when a plan turned out to be wrong and needs updating. Do not use it to write or change the spec, to build anything, or for a change that needs no spec.
+---
+
+# Plan
+
+Write `specs/<NNNN-slug>/plan.md` from [assets/plan.md](assets/plan.md). Another agent will follow it with none of this conversation, so everything it needs has to be in the file.
+
+## Before you start
+
+The owner must have agreed the spec, in this chat or on the pull request. A request to plan it counts, unless the spec has an open question whose answer would change the plan. In that case, ask the question and stop.
+
+## Steps
+
+1. Read the spec, the research and the code the work touches. Read the `AGENTS.md` of each service.
+2. Split the work into tasks that each leave the repository working. Prefer one service per task.
+3. Give every task a **Files** list: each file or folder it may change, in backticks, with folders ending in `/`. The approved list is what the work is checked against later, so be exact. Include tests, documents and Bicep. A whole service folder is fine when the task is about that service. A folder like `src/` is not.
+4. Give every task a check that can fail, and the acceptance checks it covers. Every acceptance check needs at least one task.
+5. Put the tasks in a safe order. Services deploy separately and in no fixed order, so add a new field or route before anything uses it, and remove an old one in a later pull request.
+6. Run `bash scripts/check-spec-scope.sh <NNNN> --plan` and fix what it reports. On Windows, use Git Bash.
+7. Get the critique, below.
+8. **Stop.** Tell the owner what the plan does, what the critique found, and that merging the pull request approves the spec and the plan. Do not build anything.
+
+## The critique
+
+Once the plan is complete, start one subagent that has not seen this conversation. Give it only this, with the paths filled in:
+
+```text
+Critique specs/<NNNN-slug>/plan.md. Read it, spec.md and research.md in the same folder,
+and the code they name. Change nothing. Report only problems you can prove, each with the
+file and line, how bad it is (High, Medium or Low) and the smallest fix.
+1. Does every acceptance check have a task that would prove it?
+2. Is every claim about the code true? Open the files.
+3. Could each task be done as written, in this order, changing only the files it lists?
+4. What would break in production, and is every hard limit in
+   .github/copilot-instructions.md that this reaches named?
+```
+
+Do not tell it what you are worried about, or it will only confirm that.
+
+Check each finding yourself, fix the ones that are right, and record all of them in the Critique table with what you did. Do this once. Run step 6 again if the Files lists changed.
+
+If you cannot start a subagent, write "Not done" in the Critique section and tell the owner. Do not critique your own plan and present it as a fresh look.
+
+## Updating a plan that was wrong
+
+Read the stop in `changes.md`. Change only what it affects, keep the numbers of finished tasks, and add a line under Changes to this plan. If the goal or an acceptance check has to change, the spec comes first: use `sdd-spec`. Put the update in a pull request of its own from `main`, without the unfinished code, so the owner can approve it alone.

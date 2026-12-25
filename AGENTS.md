@@ -40,7 +40,7 @@ Do not add a project reference between services to avoid the copies. They are se
 
 ## Before you start
 
-[specs/README.md](specs/README.md) says which changes need an agreed spec first, and whether that process is in use yet.
+[specs/README.md](specs/README.md) says which changes need an agreed spec first. For those, load the `sdd` skill, which finds the next step.
 
 ## Boundaries
 

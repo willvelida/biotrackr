@@ -1,0 +1,102 @@
+[
+  {
+    "query": "I'm happy with the spec for 0003, go ahead and plan it",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "break spec 0005 into tasks",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "write plan.md for the weight goal work",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "T1 of 0002 stopped because the plan was wrong, can you sort the plan out",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "what order should we do the 0006 changes in? write it down properly",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "spec's agreed. next step please, for 0004",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "how should we split up the export feature? the spec is in specs/0007-export and I've agreed it",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "get a second opinion on the plan for 0003 and update it",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "plan 0008 so that Copilot's cloud agent can build it",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "the plan for 0005 misses the Bicep files, fix it",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "write the spec for 0003",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "start on T2 of spec 0001",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "add an acceptance check to spec 0003",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "review the finished work for 0001",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what does the plan for 0002 say about deployment?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "make a plan for my week",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "research what 0009 would affect",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "plan out the unit tests for PaginationRequest in Sleep.Api, then write them",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "delete the plan for 0002, we're not doing it",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "is the plan for 0001 merged yet?",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]
