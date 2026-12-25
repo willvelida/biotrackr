@@ -5,6 +5,8 @@ description: Find out what is true today before a piece of Biotrackr work is spe
 
 # Research
 
+If the user only wants a quick answer, or is chasing a failure, help with that and write no file.
+
 Write `specs/<NNNN-slug>/research.md` from [assets/research.md](assets/research.md). The spec will rest on it, so a wrong fact here sends the whole piece of work the wrong way.
 
 ## Steps

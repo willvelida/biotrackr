@@ -5,6 +5,8 @@ description: Write or revise the spec for a piece of Biotrackr work, specs/<NNNN
 
 # Spec
 
+If the user only asked a question about a spec, answer it from the file and change nothing.
+
 Write `specs/<NNNN-slug>/spec.md` from [assets/spec.md](assets/spec.md). The owner should be able to read it in two minutes and say yes or no, so keep it to about one page.
 
 ## Steps
