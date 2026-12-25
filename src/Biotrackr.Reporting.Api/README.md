@@ -34,7 +34,7 @@ Three SKILL.md files provide domain knowledge to the Copilot session:
 |-------|---------|
 | `chart-best-practices` | matplotlib Agg backend, seaborn themes, DPI/sizing, goal lines, annotations |
 | `health-data-analysis` | Biotrackr JSON schema, metric extraction, duration conversion, goal definitions |
-| `pdf-report-layout` | reportlab PLATYPUS patterns, page structure, table styling, disclaimer footer |
+| `report-template` | reportlab PLATYPUS patterns, page structure, table styling, disclaimer footer |
 
 Skills are baked into the sidecar Docker image at `/app/skills/` and loaded via `SessionConfig.SkillDirectories`.
 
@@ -70,6 +70,7 @@ Five hooks provide security and observability controls:
 | POST | `/api/reports/generate` | ChatApiAgent JWT | Start async report generation (returns 202) |
 | GET | `/api/reports` | ChatApiAgent JWT | List reports with optional filters |
 | GET | `/api/reports/{jobId}` | ChatApiAgent JWT | Get report metadata + SAS URLs |
+| PUT | `/api/reports/{jobId}/review` | ChatApiAgent JWT | Submit report review result |
 | POST | `/a2a/report` | ChatApiAgent JWT | A2A agent protocol endpoint |
 
 ## Configuration
@@ -79,10 +80,14 @@ All settings are loaded via Azure App Configuration with Key Vault references:
 | Setting | Description | Default |
 |---------|-------------|---------|
 | `CopilotCliUrl` | Sidecar URL | `http://localhost:4321` |
+| `ReportingBlobStorageEndpoint` | Azure Blob Storage endpoint | — |
+| `ChatApiUaiPrincipalId` | Chat API user-assigned identity principal ID | — |
+| `ChatApiAgentIdentityId` | Chat API agent identity ID | — |
+| `ReportingApiUrl` | Reporting API URL | — |
 | `ReportGeneratorSystemPrompt` | Orchestrator system prompt (Key Vault) | — |
 | `ReportGenerationEnabled` | Kill switch (ASI10) | `true` |
 | `MaxConcurrentJobs` | Concurrency limit (ASI08) | `3` |
-| `ReportGenerationTimeoutMinutes` | Job timeout (ASI08) | `15` |
+| `ReportGenerationTimeoutMinutes` | Per-attempt timeout; up to two attempts per job (up to 40 minutes total) (ASI08) | `20` |
 | `MaxArtifactSizeBytes` | Artifact size limit (ASI10) | `52428800` (50 MB) |
 
 ## Project Structure
@@ -91,31 +96,36 @@ All settings are loaded via Azure App Configuration with Key Vault references:
 src/Biotrackr.Reporting.Api/
 ├── Biotrackr.Reporting.Api/
 │   ├── Agents/
+│   │   ├── ReportAgentSession.cs           # MAF agent session state
 │   │   └── ReportGenerationAgent.cs        # MAF AIAgent with ContinuationToken polling
 │   ├── Configuration/
 │   │   └── Settings.cs                     # Service settings
 │   ├── Endpoints/
 │   │   ├── A2AEndpoints.cs                 # A2A protocol endpoint
 │   │   ├── GenerateEndpoints.cs            # POST /api/reports/generate
-│   │   └── ReportEndpoints.cs              # GET /api/reports, /api/reports/{jobId}
+│   │   ├── ReportEndpoints.cs              # GET /api/reports, /api/reports/{jobId}
+│   │   └── ReviewEndpoints.cs              # PUT /api/reports/{jobId}/review
 │   ├── Models/
 │   │   ├── A2AModels.cs                    # ReportJobResult
 │   │   ├── ReportJobContinuation.cs        # Continuation token
 │   │   └── ReportMetadata.cs               # Report status and metadata
 │   ├── Services/
 │   │   ├── BlobStorageService.cs           # Azure Blob Storage operations
+│   │   ├── IBlobStorageService.cs          # Blob Storage service contract
 │   │   ├── CopilotService.cs              # Copilot SDK wrapper (hooks, agents, skills, telemetry)
 │   │   └── ReportGenerationService.cs      # Report generation pipeline
+│   ├── Telemetry/
+│   │   └── ReportingTelemetry.cs           # OpenTelemetry metrics and tracing
 │   ├── Validation/
 │   │   ├── ReportRequestValidator.cs       # Input validation + injection detection
 │   │   └── SnapshotValidator.cs            # Source data snapshot validation
 │   └── Program.cs                          # Service registration and middleware
-├── Biotrackr.Reporting.Api.UnitTests/      # 165 unit tests
-├── Biotrackr.Reporting.Api.IntegrationTests/ # 17 contract tests
+├── Biotrackr.Reporting.Api.UnitTests/      # 180 unit tests
+├── Biotrackr.Reporting.Api.IntegrationTests/ # 29 contract tests
 ├── skills/                                  # Copilot SDK skill definitions
 │   ├── chart-best-practices/SKILL.md
 │   ├── health-data-analysis/SKILL.md
-│   └── pdf-report-layout/SKILL.md
+│   └── report-template/SKILL.md
 ├── Dockerfile                               # Main API container
 ├── Dockerfile.sidecar                       # Copilot CLI + Python sidecar
 └── Biotrackr.Reporting.Api.slnx             # Solution file
