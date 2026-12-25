@@ -6,13 +6,13 @@ A caller of the Food or Sleep list endpoints who does not send a page size gets 
 
 ## Why
 
-The dashboard's weekly view needs 25 records for its longest range, and makes a second request for the last five.
+Scripts that call these endpoints directly, without a page size, need 25 records and make a second request for the last five. The dashboard and the MCP Server always send a page size, so they are not affected.
 
 ## Acceptance checks
 
 | ID | What must be true | How it is proven |
 |---|---|---|
-| AC1 | Food.Api returns `pageSize` 25 when none is sent, on `/` and `/range/{startDate}/{endDate}` | Unit tests on both handlers |
+| AC1 | Food.Api asks for a page of 25 records when no page size is sent, on `/` and `/range/{startDate}/{endDate}` | Unit tests on both handlers |
 | AC2 | Sleep.Api does the same | Unit tests on both handlers |
 | AC3 | A page size that the caller sends is still used, up to 100 | Existing unit tests still pass |
 

@@ -7,9 +7,11 @@ description: Check finished Biotrackr code against its spec in specs/<NNNN-slug>
 
 Decide whether the work does what the owner agreed. Write `specs/<NNNN-slug>/review.md` from [assets/review.md](assets/review.md), and change nothing else.
 
+This is for work that has been built. To check a plan before it is built, load `sdd-plan` instead. If the user only asked what an earlier review said, read it to them.
+
 ## Fresh eyes
 
-If this conversation wrote any of the code, do not review it here. Start one subagent with only the spec number and this skill's name, or ask the user to open a new session.
+If this conversation did not write the code, you are the fresh eyes: do the review yourself, without a subagent. If it did, do not review it here. Start one subagent with only the spec number and this skill's name, or ask the user to open a new session.
 
 ## Steps
 
@@ -27,6 +29,8 @@ If this conversation wrote any of the code, do not review it here. Start one sub
 * **Pass:** every acceptance check is proven, and nothing is outside the plan.
 * **Fix:** the plan is right and the code is not. Goes back to `sdd-implement`.
 * **Replan:** the plan or the spec is wrong, or the work needs something the owner has not approved. Goes back to the owner.
+
+The verdict is about the whole spec. List every acceptance check, even when the user asked about one task. If some tasks are not built yet, mark their checks **Not built**, give the verdict **Fix**, and say that the built part is sound if it is.
 
 An acceptance check you could not run is **Not proven**, never a pass. If CI will prove it, say which check, and the verdict can be "Pass, once <check> is green".
 

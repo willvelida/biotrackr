@@ -5,7 +5,7 @@ description: Build the next task of a Biotrackr plan in specs/<NNNN-slug>/, chec
 
 # Implement
 
-Do one task from `specs/<NNNN-slug>/plan.md`, prove it, record it, then stop or take the next.
+Do one task from `specs/<NNNN-slug>/plan.md`, prove it, record it, then stop or take the next. If the user only asked a question about a plan or its progress, answer it from the files and change nothing.
 
 ## Before you start
 
@@ -29,7 +29,7 @@ Run `git fetch origin`, then `bash scripts/check-spec-scope.sh <NNNN>`. On Windo
 
 If the user asked for one task or "the next task", stop there. If they asked for the whole plan, carry on.
 
-When every task is done, say that the review comes next and needs a fresh session. Do not review your own work.
+When every task is done, or the findings of a review are fixed, end by saying: "This needs a review in a fresh session before you merge it." Do not review your own work.
 
 ## When the plan is wrong
 
@@ -58,6 +58,6 @@ To reach the goal: <the change needed>. No task covers it, so it needs your appr
 Shall I update the plan for you to merge?
 ```
 
-Never tell the owner that no change is needed. That is only true if every acceptance check already passes where the spec says to look, and then the spec needs their decision too.
+Never tell the owner that the plan is "already satisfied" or that no change is needed. Somebody saw a problem, and it is still there. It is only true if every acceptance check already passes where the spec says to look, and then the spec needs their decision too.
 
 Do not make the extra change "while you wait", even if it is one line. And do not finish the task to the letter when the goal will not be met: adding a test for behaviour that already existed is not building anything.

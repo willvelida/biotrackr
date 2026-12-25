@@ -8,7 +8,7 @@
 
 | ID | Result | Proof |
 |---|---|---|
-| AC1 | <Proven, Failed or Not proven> | <the command and what it printed, or what you saw> |
+| AC1 | <Proven, Failed, Not proven or Not built> | <the command and what it printed, or what you saw> |
 
 ## Findings
 

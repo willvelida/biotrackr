@@ -36,7 +36,7 @@ New work takes the next free four-digit number on `origin/main`. Check open pull
 
 Load the skill for that phase and do only that phase. If the user only asked where things are, answer and stop.
 
-When you reach a stop, say what you need from the owner and end your turn. If you cannot ask, as in the cloud agent, put the question in the pull request description instead.
+End every reply with one line that says the next step and who does it. When you reach a stop, that line is the question for the owner, and you end your turn there. If you cannot ask, as in the cloud agent, put the question in the pull request description instead.
 
 ## 4. Follow-up
 

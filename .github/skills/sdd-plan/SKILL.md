@@ -5,6 +5,8 @@ description: Turn an agreed Biotrackr spec into specs/<NNNN-slug>/plan.md, with 
 
 # Plan
 
+If the user only asked a question about a plan, answer it from the files and change nothing.
+
 Write `specs/<NNNN-slug>/plan.md` from [assets/plan.md](assets/plan.md). Another agent will follow it with none of this conversation, so everything it needs has to be in the file.
 
 ## Before you start
@@ -22,7 +24,14 @@ With no open questions, a request to plan the spec counts as agreeing it.
 5. Put the tasks in a safe order. Services deploy separately and in no fixed order, so add a new field or route before anything uses it, and remove an old one in a later pull request.
 6. Run `bash scripts/check-spec-scope.sh <NNNN> --plan` and fix what it reports. On Windows, use Git Bash.
 7. Get the critique, below.
-8. **Stop.** Tell the owner what the plan does, what the critique found, and that merging the pull request approves the spec and the plan. Do not build anything.
+8. **Stop.** Do not build anything. End with this, for an updated plan too:
+
+```text
+The plan: <what it does, in one or two sentences>
+The critique found: <the findings and what you did, or "nothing", or "not done" and why>
+Changed since you last approved it: <what changed in plan.md or spec.md, or "this is new">
+Nothing is built until you merge this. Merging it approves the spec and the plan.
+```
 
 ## The critique
 
@@ -47,4 +56,4 @@ If you cannot start a subagent, write "Not done" in the Critique section and tel
 
 ## Updating a plan that was wrong
 
-Read the stop in `changes.md`. Change only what it affects, keep the numbers of finished tasks, and add a line under Changes to this plan. If the goal or an acceptance check has to change, the spec comes first: use `sdd-spec`. Put the update in a pull request of its own from `main`, without the unfinished code, so the owner can approve it alone.
+Read the stop in `changes.md`. Change only what it affects, keep the numbers of finished tasks, and add a line under Changes to this plan. If the goal or an acceptance check has to change, the spec comes first: use `sdd-spec`. You may correct a fact in `spec.md`, such as the services affected, but say so in your reply, because the owner approved the old wording. Put the update in a pull request of its own from `main`, without the unfinished code, so the owner can approve it alone.
