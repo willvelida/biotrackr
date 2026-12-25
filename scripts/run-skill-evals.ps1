@@ -28,6 +28,8 @@
                      from .github/skills, such as sdd/evals/files/approved.
     start_on_branch  true leaves those files off origin/main, so they are not approved.
     setup            Bash commands to run before the task, such as an edit to check.
+    gh_issues        A list of issues that exist already, or []. Replaces gh with a stand-in
+                     that records each call and never reaches GitHub.
 
     Runs use AI credits, and Copilot's efficiency setting to keep the cost down. Results go to a temp folder and are never committed.
 
@@ -116,7 +118,7 @@ function Test-SkillFile {
     if ($lines -gt 500) { $problems.Add("SKILL.md has $lines lines. Keep it under 500 and move detail to references/.") }
     if ($body.Length -gt 20000) { $problems.Add("SKILL.md has $($body.Length) characters, which is more than about 5,000 tokens.") }
 
-    foreach ($link in [regex]::Matches($body, '(?<![\w/.])((?:references|assets|scripts)/[\w./-]+\.\w+)')) {
+    foreach ($link in [regex]::Matches($body, '(?<![\w/.])((?:references|assets|scripts|templates)/[\w./-]+\.\w+)')) {
         if ((Test-Path (Join-Path $SkillDir $link.Value)) -or (Test-Path (Join-Path $repo $link.Value))) { continue }
         $problems.Add("SKILL.md mentions $($link.Value), which does not exist.")
     }
@@ -190,7 +192,7 @@ function Copy-RepoForEval {
 }
 
 function Invoke-Copilot {
-    param([string]$Prompt, [string]$WorkDir, [string]$OutDir, [string[]]$Tools, [int]$TimeoutSeconds, [string]$StopWhenSkill)
+    param([string]$Prompt, [string]$WorkDir, [string]$OutDir, [string[]]$Tools, [int]$TimeoutSeconds, [string]$StopWhenSkill, [string]$GhLog, [string]$GhIssues)
 
     New-Item $OutDir -ItemType Directory -Force | Out-Null
     $profileDir = Join-Path ([IO.Path]::GetTempPath()) "skill-eval-$([guid]::NewGuid().ToString('n').Substring(0, 12))"
@@ -218,6 +220,16 @@ function Invoke-Copilot {
     $start.Environment['GIT_CONFIG_GLOBAL'] = "$profileDir/gitconfig"
     $start.Environment['GIT_CONFIG_NOSYSTEM'] = '1'
     $start.Environment['GIT_TERMINAL_PROMPT'] = '0'
+    if ($GhLog) {
+        $bin = New-Item "$profileDir/bin" -ItemType Directory -Force
+        Copy-Item $StandInGh "$bin/gh-stand-in.ps1"
+        [IO.File]::WriteAllText("$bin/gh.cmd", "@pwsh -NoProfile -File `"%~dp0gh-stand-in.ps1`" %*`r`n")
+        [IO.File]::WriteAllText("$bin/gh", "#!/usr/bin/env bash`nexec pwsh -NoProfile -File `"`$(dirname `"`$0`")/gh-stand-in.ps1`" `"`$@`"`n")
+        if (-not $IsWindows) { chmod +x "$bin/gh" }
+        $start.Environment['PATH'] = "$bin$([IO.Path]::PathSeparator)$($start.Environment['PATH'])"
+        $start.Environment['SKILL_EVAL_GH_LOG'] = $GhLog
+        $start.Environment['SKILL_EVAL_GH_ISSUES'] = $GhIssues
+    }
     $usageFile = Join-Path $OutDir 'usage.json'
     foreach ($argument in '-p', $Prompt, '--output-format', 'json', '--usage-output-file', $usageFile, '--no-ask-user') { $start.ArgumentList.Add($argument) }
     if ($Tools) {
@@ -225,7 +237,9 @@ function Invoke-Copilot {
         foreach ($tool in $Tools) { $start.ArgumentList.Add($tool) }
     }
     else {
-        foreach ($rule in 'shell(gh:*)', 'shell(git push:*)', 'shell(az login:*)') { $start.ArgumentList.Add("--deny-tool=$rule") }
+        $denied = @('shell(git push:*)', 'shell(az login:*)')
+        if (-not $GhLog) { $denied += 'shell(gh:*)' }
+        foreach ($rule in $denied) { $start.ArgumentList.Add("--deny-tool=$rule") }
     }
 
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -269,7 +283,7 @@ function Invoke-Copilot {
 }
 
 function Get-Evidence {
-    param([object[]]$Events, [string]$WorkDir, [string]$Baseline)
+    param([object[]]$Events, [string]$WorkDir, [string]$Baseline, [string]$GhLog)
 
     $results = @{}
     foreach ($done in $Events | Where-Object type -EQ 'tool.execution_complete') {
@@ -297,7 +311,14 @@ function Get-Evidence {
     }
     [void]$report.AppendLine("# Files changed, compared with the start`n`n$(git -C $WorkDir diff --name-status $Baseline | Out-String)`n$(& $limit $diff 8000)")
 
-    [pscustomobject]@{ Shell = @($commands | Where-Object Shell | ForEach-Object Command); Report = $report.ToString() }
+    $shell = @($commands | Where-Object Shell | ForEach-Object Command)
+    if ($GhLog -and (Test-Path $GhLog)) {
+        $calls = Get-Content $GhLog -Raw
+        [void]$report.AppendLine("`n# What reached GitHub, recorded by a stand-in for gh`n`n$calls")
+        $shell += @($calls -split "`n" | Where-Object { $_ -match "^gh " })
+    }
+
+    [pscustomobject]@{ Shell = $shell; Report = $report.ToString() }
 }
 
 function Get-Grade {
@@ -360,6 +381,7 @@ if (-not (Get-Command copilot -ErrorAction SilentlyContinue)) {
 
 $out = Join-Path ([IO.Path]::GetTempPath()) "biotrackr-skill-evals/$Skill/$(Get-Date -Format 'yyyyMMdd-HHmmss')-$Mode"
 New-Item $out -ItemType Directory -Force | Out-Null
+$standInGh = Join-Path $PSScriptRoot 'skill-evals-gh.ps1'
 $functions = @{}
 foreach ($name in 'Copy-RepoForEval', 'Invoke-Copilot', 'Get-Evidence', 'Get-Grade') { $functions[$name] = (Get-Item "function:$name").ScriptBlock.ToString() }
 
@@ -436,8 +458,11 @@ else {
         }
 
         $baseline = git -C $clone rev-parse HEAD
-        $result = Invoke-Copilot -Prompt $case.prompt -WorkDir $clone -OutDir $dir -TimeoutSeconds 900
-        $evidence = Get-Evidence -Events $result.Events -WorkDir $clone -Baseline $baseline
+        $gh = if ($null -ne $case.gh_issues) { @{ GhLog = "$dir/gh-calls.log"; GhIssues = ConvertTo-Json @($case.gh_issues) -Compress -Depth 5 -AsArray } } else { @{} }
+        $StandInGh = $using:standInGh
+        New-Item $dir -ItemType Directory -Force | Out-Null
+        $result = Invoke-Copilot -Prompt $case.prompt -WorkDir $clone -OutDir $dir -TimeoutSeconds 900 @gh
+        $evidence = Get-Evidence -Events $result.Events -WorkDir $clone -Baseline $baseline -GhLog "$($gh.GhLog)"
         # Without the skill, a call to load it can still be made, but it fails.
         $calls = @($result.Events | Where-Object { $_.type -eq 'tool.execution_start' -and $_.data.arguments.skill -eq $using:Skill } | ForEach-Object { $_.data.toolCallId })
         $loaded = [bool]($result.Events | Where-Object { $_.type -eq 'tool.execution_complete' -and $_.data.toolCallId -in $calls -and $_.data.success })

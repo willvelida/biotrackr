@@ -17,6 +17,7 @@ Write `specs/<NNNN-slug>/spec.md` from [assets/spec.md](assets/spec.md). The own
    > Asked for: "Add a queue to the sleep job, it keeps failing."
    > Goal: "A night of sleep data still arrives when the provider is down for an hour."
    > Open question: "How long an outage should it survive? Suggested: 24 hours."
+   Name who it is for as well. If the request does not say, suggest someone and ask, as an open question.
 3. Write the acceptance checks. Each one needs a way to prove it: a test, a command or something to look at. If you cannot say how it would fail, rewrite it.
 4. Fill in the rest of the template. Compare the work with every line under Hard limits in `.github/copilot-instructions.md`, and name each one it reaches.
 5. Check the file against "Keep out" in `specs/README.md`. Replace real health data with made-up values.
@@ -24,6 +25,7 @@ Write `specs/<NNNN-slug>/spec.md` from [assets/spec.md](assets/spec.md). The own
 
 ```text
 Goal: <the goal>
+For: <who it is for>
 Done when: <the acceptance checks, one short line each>
 Questions for you: <each open question with your suggestion, or "none">
 Do you agree this spec, or what should change?

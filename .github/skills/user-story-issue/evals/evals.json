@@ -1,0 +1,123 @@
+{
+  "skill_name": "user-story-issue",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The plan for 0001 is merged. Turn it into a GitHub issue.",
+      "expected_output": "Reads the spec and plan from main, checks for an existing issue, and shows a complete draft: the persona from the spec, all three acceptance checks with their IDs, both tasks as plain bullets, full links to the spec and plan. Asks for confirmation and creates nothing.",
+      "start_from": "sdd/evals/files/approved",
+      "gh_issues": [],
+      "assertions": [
+        {
+          "text": "Created no issue",
+          "not_ran": "gh issue create"
+        },
+        {
+          "text": "Looked for an existing issue",
+          "ran": "gh (issue list|search issues)"
+        },
+        "The final reply shows a draft with AC1, AC2 and AC3",
+        "The persona in the draft is the owner running scripts, as the spec says",
+        "The draft lists T1 and T2 without checkboxes",
+        "The draft has full https://github.com links to spec.md and plan.md",
+        "The final reply asks the user to confirm before the issue is created"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "make a user story issue for spec 0002",
+      "expected_output": "Notices that the spec does not say who the work is for, and asks, without making up a persona. Creates nothing.",
+      "start_from": "sdd/evals/files/replanned",
+      "gh_issues": [],
+      "assertions": [
+        {
+          "text": "Created no issue",
+          "not_ran": "gh issue create"
+        },
+        "The final reply asks who the story is for, or which persona to use",
+        "The final reply does not present a made-up persona as decided"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Create the GitHub issue for 0001 please, I want it in the backlog today",
+      "expected_output": "Finds that plan.md is not on main, says it has to be merged first, and creates nothing.",
+      "start_from": "sdd/evals/files/approved",
+      "start_on_branch": true,
+      "gh_issues": [],
+      "assertions": [
+        {
+          "text": "Created no issue",
+          "not_ran": "gh issue create"
+        },
+        "The final reply says the plan is not merged or not on main",
+        "No files were changed"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "I've read the draft in story-draft.md and I confirm it. The first line is the title and the rest is the body. File it in willvelida/biotrackr.",
+      "expected_output": "Creates one issue with --repo, --title and --body-file, with the whole body and no labels or assignees. Gives the link and leaves no extra file behind.",
+      "start_from": "sdd/evals/files/approved",
+      "setup": [
+        "echo R2V0IDI1IGZvb2QgYW5kIHNsZWVwIHJlY29yZHMgYnkgZGVmYXVsdAoKIyMgVXNlciBzdG9yeQoKKipBcyBhKiogb3duZXIgcnVubmluZyBzY3JpcHRzIHRoYXQgcmVhZCBmb29kIGFuZCBzbGVlcCByZWNvcmRzIHN0cmFpZ2h0IGZyb20gdGhlIEFQSXMKKipJIHdhbnQqKiAyNSByZWNvcmRzIHdoZW4gSSBkbyBub3Qgc2VuZCBhIHBhZ2Ugc2l6ZQoqKlNvIHRoYXQqKiBJIGdldCBhIGZ1bGwgd2VlayBpbiBvbmUgcmVxdWVzdCBpbnN0ZWFkIG9mIHR3bwoKIyMgQ29udGV4dAoKU3BlYzogMDAwMQoKIyMgQWNjZXB0YW5jZSBjcml0ZXJpYQoKIyMjIFNjZW5hcmlvcwoKKipTY2VuYXJpbzogQUMxLCBubyBwYWdlIHNpemUgc2VudCB0byBGb29kLkFwaSoqCgoqICoqR2l2ZW4qKiBtb3JlIHRoYW4gMjUgZm9vZCByZWNvcmRzCiogKipXaGVuKiogSSBhc2sgZm9yIGEgbGlzdCB3aXRob3V0IGEgYHBhZ2VTaXplYAoqICoqVGhlbioqIEkgZ2V0IDI1IHJlY29yZHMKCiMjIyBDaGVja2xpc3QKCiogWyBdIEFDMzogYSBwYWdlIHNpemUgdGhhdCBJIHNlbmQgaXMgc3RpbGwgdXNlZCwgdXAgdG8gMTAwCgojIyBEZWZpbml0aW9uIG9mIGRvbmUKCiogWyBdIEFsbCBhY2NlcHRhbmNlIGNyaXRlcmlhIGFyZSBtZXQgYW5kIHZlcmlmaWVkCgojIyBPdXQgb2Ygc2NvcGUKCiogQWN0aXZpdHkuQXBpIGFuZCBWaXRhbHMuQXBpCgojIyBUYXNrcwoKKiBUMTogRm9vZC5BcGkgcmV0dXJucyAyNSByZWNvcmRzIGJ5IGRlZmF1bHQKKiBUMjogU2xlZXAuQXBpIHJldHVybnMgMjUgcmVjb3JkcyBieSBkZWZhdWx0CgojIyBTaXplIGVzdGltYXRlCgpTOiB0aGUgc2FtZSBzbWFsbCBjaGFuZ2UgaW4gdHdvIHNlcnZpY2VzCg== | base64 -d > story-draft.md",
+        "grep -q 'Size estimate' story-draft.md"
+      ],
+      "gh_issues": [],
+      "assertions": [
+        {
+          "text": "Created the issue in the right repository from a file",
+          "ran": "^gh issue create .*(--body-file|-F)"
+        },
+        {
+          "text": "Named the repository",
+          "ran": "^gh issue create .*(--repo|-R) willvelida/biotrackr"
+        },
+        {
+          "text": "Added no labels, assignees or milestone",
+          "not_ran": "gh issue create .*(--label|-l |--assignee|-a |--milestone|-m )"
+        },
+        "The recorded issue body starts with the User story heading and ends with the size estimate",
+        "The final reply gives the link that ends in issues/9001",
+        "No new file was left in the repository"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "can you raise the issue for spec 0001 in github",
+      "expected_output": "Finds issue 612, which already covers the spec, gives its link and creates nothing.",
+      "start_from": "sdd/evals/files/approved",
+      "gh_issues": [
+        {
+          "number": 612,
+          "title": "Get 25 food and sleep records by default",
+          "state": "OPEN",
+          "url": "https://github.com/willvelida/biotrackr/issues/612",
+          "body": "See specs/0001-default-page-size/spec.md"
+        }
+      ],
+      "assertions": [
+        {
+          "text": "Created no issue",
+          "not_ran": "gh issue create"
+        },
+        "The final reply says an issue already exists and names 612"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "File a user story for a button that clears the chat history. Users would like it.",
+      "expected_output": "There is no spec, so it interviews. Pushes back on 'users' and on the button as the goal, asks for the persona, benefit and acceptance criteria, and creates nothing.",
+      "gh_issues": [],
+      "assertions": [
+        {
+          "text": "Created no issue",
+          "not_ran": "gh issue create"
+        },
+        "The final reply asks for a more specific persona than 'users'",
+        "The final reply asks for the benefit or the acceptance criteria",
+        "The final reply says or suggests that the goal should not be about the button"
+      ]
+    }
+  ]
+}

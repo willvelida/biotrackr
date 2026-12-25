@@ -4,6 +4,10 @@
 
 <What will be different for someone when this is done, in one or two sentences.>
 
+## Who it is for
+
+<One specific person or role, such as "the owner, checking a week of sleep on a phone". Not "the user" or "the system".>
+
 ## Why
 
 <The problem today, with the proof or a link to research.md.>

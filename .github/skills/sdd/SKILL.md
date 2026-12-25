@@ -36,6 +36,8 @@ New work takes the next free four-digit number on `origin/main`. Check open pull
 
 ## 3. Hand over
 
+When a plan has just been merged and nothing is built yet, offer once to create a GitHub issue for it with `user-story-issue`. It is optional, so do not wait for it.
+
 Load the skill for that phase and do only that phase. If the user only asked where things are, answer and stop.
 
 End every reply with one line that says the next step and who does it. When you reach a stop, that line is the question for the owner, and you end your turn there. If you cannot ask, as in the cloud agent, put the question in the pull request description instead.
@@ -46,6 +48,8 @@ Do this before the last pull request is merged, so it needs no extra one:
 
 1. Add a row to `specs/FRICTION.md` for anything that wasted time. Leave the outcome empty, because the owner fills it in.
 2. List the work that is left. Offer to open issues, and open them only if the owner says yes.
+
+If the work has a GitHub issue, put `Closes #<number>` in the description of the last pull request only, so it closes when everything is merged. Find it with `gh issue list --state all --search "<NNNN-slug> in:body"`. Progress stays in `changes.md`, so do not tick boxes in the issue.
 
 Every pull request for the work has the number on its own line in the description:
 
