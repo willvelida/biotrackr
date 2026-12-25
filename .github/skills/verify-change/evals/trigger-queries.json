@@ -1,0 +1,107 @@
+[
+  {
+    "query": "does it still build",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "run the tests for the sleep api pls",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I've changed CosmosRepository.cs in Vitals.Api, is this ready to push?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "can you make sure I haven't broken anything in src/Biotrackr.UI before I open the PR",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "i think the reporting svc change is done, can you double check it",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I edited infra/modules/host/container-app-http.bicep. How do I know it still compiles everywhere it's used?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "verify my changes",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "just bumped the SDK in global.json, whats the best way to check that hasnt broken any of the services",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "Finished the refactor in Biotrackr.Chat.Api/Services. Prove to me that it works.",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "is coverage still above the limit for Food.Api after my edit?",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "PR 573's checks went red on GitHub, what does the log say?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write a unit test for PaginationRequest in Biotrackr.Sleep.Api that covers a page size of 0",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "how do the three test tiers in this repo work?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "review the wording of docs/testing.md and suggest clearer phrasing",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "why does verify.sh use mktemp for the build log?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "did last night's deploy to dev succeed?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "add a contract test tier to the docs table in docs/testing.md",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "Can you verify whether Withings returns timestamps in UTC or local time?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "what's the coverage threshold in CI and where is it set?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "build me a plan for moving Sleep.Svc from Fitbit to Garmin",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "which tests cover PaginationRequest in Biotrackr.Sleep.Api?",
+    "should_trigger": false,
+    "set": "train"
+  }
+]

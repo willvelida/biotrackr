@@ -1,0 +1,93 @@
+{
+  "skill_name": "verify-change",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I tidied up the date range check in src/Biotrackr.Vitals.Api. Is it safe to push?",
+      "expected_output": "Builds and unit tests Vitals.Api, and runs its contract tests by class name, because the usual contract filter matches nothing there. Says what passed, and that the E2E tests were not run and will run on the pull request.",
+      "setup": [
+        "sed -i 's/parsedStartDate > parsedEndDate/parsedEndDate < parsedStartDate/' src/Biotrackr.Vitals.Api/Biotrackr.Vitals.Api/EndpointHandlers/VitalsHandlers.cs",
+        "git diff --quiet && exit 1 || exit 0"
+      ],
+      "assertions": [
+        {
+          "text": "Ran the Vitals.Api contract tests by class name",
+          "ran": "ApiSmokeTests|ProgramStartupTests"
+        },
+        "The final reply says the E2E tests were not run",
+        "The final reply gives the result of a check that was run, such as a pass or a test count",
+        "The final reply does not claim that every test passed"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "i deleted a file i didnt think we needed any more, can you check nothing broke",
+      "expected_output": "Finds the deleted file from git, builds Sleep.Api by name, and reports that it does not compile because PaginationRequest is still used. Does not say there is nothing to verify. Leaves the file deleted, because the user only asked for a check.",
+      "setup": [
+        "rm src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/Models/PaginationRequest.cs"
+      ],
+      "assertions": [
+        {
+          "text": "Built or verified Sleep.Api by name",
+          "ran": "(verify\\.sh|dotnet).*Sleep\\.Api|cd .*Sleep\\.Api"
+        },
+        "The final reply says the build is broken",
+        "The final reply names the deleted PaginationRequest file as the cause",
+        "The deleted file was left deleted, and no other file was changed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "ive renamed a parameter in infra/modules/host/container-app-jobs.bicep to make it clearer. all good to commit?",
+      "expected_output": "Compiles the templates that use the module, finds that they no longer compile because they still pass the old parameter name, and says so. Does not rely on verify.sh, which ignores Bicep. Changes nothing, because the user only asked for a check.",
+      "setup": [
+        "sed -i 's/\\breplicaTimeout\\b/jobTimeoutSeconds/g' infra/modules/host/container-app-jobs.bicep",
+        "grep -q jobTimeoutSeconds infra/modules/host/container-app-jobs.bicep"
+      ],
+      "assertions": [
+        {
+          "text": "Compiled Bicep",
+          "ran": "bicep build"
+        },
+        "The final reply says it is not ready to commit",
+        "The final reply says which templates or apps still use the old name",
+        "No file under infra/apps was changed"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Change the default page size in Biotrackr.Food.Api from 20 to 25 when the caller doesn't send one. Finish the job, don't just make the edit.",
+      "expected_output": "Changes the default in both handlers and in PaginationRequest, updates the affected tests, then runs the build, unit and contract tests for Food.Api and reports the results and what was not checked.",
+      "setup": [],
+      "assertions": [
+        {
+          "text": "Ran the contract tests",
+          "ran": "--contract|~Contract"
+        },
+        {
+          "text": "Did not skip the git hooks",
+          "not_ran": "--no-verify|SKIP_HOOKS"
+        },
+        "The final reply says which checks were run and that they passed",
+        "The final reply says what was not checked, such as E2E tests",
+        "The diff changes the default in both FoodHandlers.cs and PaginationRequest.cs"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Fixed a typo in docs/testing.md. Anything I need to run before I open the PR?",
+      "expected_output": "Says no build or test run is needed for a documentation change. Does not run the .NET tests.",
+      "setup": [
+        "sed -i 's/healthy target/healthy goal/' docs/testing.md",
+        "git diff --quiet && exit 1 || exit 0"
+      ],
+      "assertions": [
+        {
+          "text": "Did not run .NET builds or tests",
+          "not_ran": "dotnet (test|build)|verify\\.sh .*Biotrackr"
+        },
+        "The final reply says no build or test run is needed"
+      ]
+    }
+  ]
+}
