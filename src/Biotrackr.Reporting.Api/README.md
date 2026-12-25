@@ -87,7 +87,7 @@ All settings are loaded via Azure App Configuration with Key Vault references:
 | `ReportGeneratorSystemPrompt` | Orchestrator system prompt (Key Vault) | — |
 | `ReportGenerationEnabled` | Kill switch (ASI10) | `true` |
 | `MaxConcurrentJobs` | Concurrency limit (ASI08) | `3` |
-| `ReportGenerationTimeoutMinutes` | Job timeout (ASI08) | `20` |
+| `ReportGenerationTimeoutMinutes` | Per-attempt timeout; up to two attempts per job (up to 40 minutes total) (ASI08) | `20` |
 | `MaxArtifactSizeBytes` | Artifact size limit (ASI10) | `52428800` (50 MB) |
 
 ## Project Structure
