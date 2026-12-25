@@ -73,6 +73,22 @@ Contract tests cover three things: the app starts and serves health and OpenAPI,
 
 E2E tests force `ConnectionMode.Gateway`. Direct mode fails against the emulator over TCP and TLS, and the resulting error does not mention connection mode.
 
+## Copilot skills
+
+Skills in `.github/skills/` are tested by running Copilot CLI, because their output is a model's behaviour. Each skill has two test sets in its `evals/` folder:
+
+* `trigger-queries.json`: questions that should load the skill, and similar ones that should not.
+* `evals.json`: tasks, each with assertions about what the agent did and said.
+
+```bash
+pwsh scripts/run-skill-evals.ps1 -Skill verify-change -Mode check
+pwsh scripts/run-skill-evals.ps1 -Skill verify-change -Mode trigger -Runs 3
+pwsh scripts/run-skill-evals.ps1 -Skill verify-change -Mode output -Runs 3
+```
+
+`check` is free and tests the files themselves. The other two use AI credits. `output` does every task with and without the skill, so it shows whether the skill helps. CI does not run any of them.
+
+Answers vary, so use one run while you are changing a skill, and three for the final check. Read the transcripts too: a skill can pass its assertions and still do something the user did not ask for. When you change a description, look only at failures in the `train` set, and keep the `validation` set as a fair test.
 ## Before you push
 
 Run the affected service's unit tests and check coverage locally. CI rejects pull requests below 70%, and a coverage regression discovered in CI costs a full pipeline run to confirm.
