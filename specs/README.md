@@ -1,15 +1,15 @@
 ---
 title: Specs
 description: How work is specified, approved, and recorded in this folder, and what must stay out of it
-ms.date: 2026-12-23
+ms.date: 2026-12-25
 ---
 
 Each piece of work that needs a plan gets a folder here. The files are committed so that every agent, including Copilot's cloud agent, can read what was agreed.
 
-The reasons are in [the decision record](../docs/decision-records/2026-12-23-spec-driven-workflow.md).
+The reasons are in [the decision record](../docs/decision-records/2026-12-25-sdd-research-and-critique.md).
 
 > [!NOTE]
-> This workflow starts once the `sdd` skill exists in `.github/skills/`. Until then, setting up the agents, skills, and checks does not need specs.
+> This workflow starts once the `sdd` skills exist in `.github/skills/`. Until then, setting up the agents, skills, and checks does not need specs.
 
 ## When you need a spec
 
@@ -25,23 +25,27 @@ Dependabot updates never need a spec. Everything else does.
 
 Use the next free four-digit number and a short name, such as `specs/0001-verify-deletes/`.
 
-| File         | Answers                                                       | Written when                    |
-|--------------|---------------------------------------------------------------|---------------------------------|
-| `spec.md`    | What must be true when this is done, and why?                 | First                           |
-| `plan.md`    | Which tasks, in what order, and how is each one checked?      | After the owner agrees the spec |
-| `changes.md` | What changed, what did the check say, and what is left to do? | After each task                 |
-| `review.md`  | Does the change meet the spec?                                | Before the final merge          |
+| File          | Answers                                                       | Written when                    |
+|---------------|---------------------------------------------------------------|---------------------------------|
+| `research.md` | What is true today, and how do we know?                       | First, unless already known     |
+| `spec.md`     | What must be true when this is done, and why?                 | After the research              |
+| `plan.md`     | Which tasks, in what order, and how is each one checked?      | After the owner agrees the spec |
+| `changes.md`  | What changed, what did the check say, and what is left to do? | After each task                 |
+| `review.md`   | Does the change meet the spec?                                | Before the final merge          |
 
 ## Steps and approvals
 
-1. Write `spec.md`. **Stop until the owner agrees it.**
-2. Write `plan.md` in the same pull request. **The owner merges it, which approves both.**
-3. Build one task at a time on a new branch, and update `changes.md` after each.
-4. Review the change against the spec in a fresh session, and write `review.md`.
-5. Open the pull request. **The owner merges it, then approves the deployment to `dev`.**
-6. Add anything that slowed you down to [FRICTION.md](FRICTION.md).
+1. Write `research.md`. Give the file or command that proves each fact. Skip this if the facts are already known, and cite them in the spec instead.
+2. Write `spec.md`. **Stop until the owner agrees it.**
+3. Write `plan.md` in the same pull request. An agent that did not write it checks it once, and the findings go in the same file. **The owner merges the pull request, which approves the spec and the plan.**
+4. Build one task at a time on a new branch, and update `changes.md` after each.
+5. Review the change against the spec in a fresh session, and write `review.md`.
+6. Open the pull request. **The owner merges it, then approves the deployment to `dev`.**
+7. Follow up. Open an issue for work that is left, and add anything that slowed you down to [FRICTION.md](FRICTION.md).
 
 Do not build anything whose spec and plan are not on `main`.
+
+If the plan turns out to be wrong, settle small details yourself and note them in `changes.md`. Stop and go back to the owner if the goal, the acceptance checks or the services affected would change, or if the work reaches something under Hard limits that the plan does not cover.
 
 Put the spec number in the description of every pull request for it, on its own line:
 
