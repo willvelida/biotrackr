@@ -32,7 +32,7 @@ A suggestion has to leave less to read or look after. Do not suggest new layers,
 
 ## 3. Prove that it can go
 
-Search all of `src/`, `infra/` and `scripts/` for each candidate, not only its own service. Something can look unused and still be needed:
+Search the whole repository for each candidate with `git grep`, not only its own service. Other searches can skip hidden folders, and `.github/` and `.githooks/` run many of the scripts. Something can look unused and still be needed:
 
 * **JSON fields.** Services copy names instead of sharing code, so the UI, Chat.Api or MCP Server may read a property that its own service never uses.
 * **Names used as text:** settings from App Configuration, Bicep, Razor, and MCP tools, which are found by reflection.
@@ -65,9 +65,9 @@ If nothing is worth removing, say "Nothing worth removing" and what you checked,
 
 ## 5. When the user has picked
 
-* **Not merged yet, and inside the files the plan lists:** make it with `sdd-implement`. If `review.md` exists, the work needs a new review afterwards.
-* **Already merged, and small enough to skip a spec** under "When you need a spec" in `specs/README.md`: an ordinary change, with `verify-change`.
+Do only what they picked. Their choice covers the removal, as long as the goal and every acceptance check stay the same.
+
+* **It has a spec, is not merged, and the change stays inside the files the plan lists:** make it here and follow `verify-change`. Add an entry to `changes.md` called "Refine: <what>", with what was removed and what the checks said. Do not change the plan or the spec. End by saying: "This needs a review in a fresh session before you merge it."
+* **It has no spec, or is already merged, and is small enough to skip one** under "When you need a spec" in `specs/README.md`: an ordinary change, with `verify-change`.
 * **Anything larger, or that reaches a hard limit:** a new spec.
 * **Not now:** offer to open an issue.
-
-Do only what they picked.
