@@ -54,7 +54,7 @@ Use this when the request names a spec or plan. It replaces step 1 of the workfl
 
    | Section | Comes from |
    |---------|------------|
-   | As a | "Who it is for" in the spec. If the spec has no such section, stop and ask. Do not work it out from the goal or the code. |
+   | As a | "Who it is for" in the spec. If the spec has no such section, end your turn with the question "Who is this story for?" and one or two suggestions. Do not pick one yourself. |
    | I want | The goal, reworded as what that person wants |
    | So that | "Why" in the spec |
    | Context | Full links to `spec.md` and `plan.md` on `main`, and the line `Spec: <NNNN>` |
