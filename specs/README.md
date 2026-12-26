@@ -37,6 +37,7 @@ Use the next free four-digit number and a short name, such as `specs/0001-verify
 1. Write `research.md`. Give the file or command that proves each fact. Skip this if the facts are already known, and cite them in the spec instead.
 2. Write `spec.md`. **Stop until the owner agrees it.**
 3. Write `plan.md` in the same pull request. An agent that did not write it checks it once, and the findings go in the same file. **The owner merges the pull request, which approves the spec and the plan.** Each task lists the files it may change.
+   If you want the work to show up in GitHub Issues, ask for an issue once the plan is merged. It is one user story that links to the plan.
 4. Build one task at a time on a new branch, and update `changes.md` after each.
 5. Review the change against the spec in a fresh session, and write `review.md`.
 6. Open the pull request. **The owner merges it, then approves the deployment to `dev`.**

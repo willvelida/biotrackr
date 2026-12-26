@@ -4,6 +4,10 @@
 
 A caller of the Food or Sleep list endpoints who does not send a page size gets 25 records instead of 20.
 
+## Who it is for
+
+The owner, running scripts that read food and sleep records straight from the APIs
+
 ## Why
 
 Scripts that call these endpoints directly, without a page size, need 25 records and make a second request for the last five. The dashboard and the MCP Server always send a page size, so they are not affected.

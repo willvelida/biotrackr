@@ -1,0 +1,102 @@
+[
+  {
+    "query": "turn the plan for 0003 into a github issue",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "draft a user story for exporting my health data",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "open an issue for spec 0001 so I can track it",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I want this in the backlog: compare two weeks of sleep side by side",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "write up the weekly goals idea as a story and file it",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "the plan's merged, can we get it on GitHub Issues?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "file a feature request for blood oxygen tracking",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "make a backlog item out of specs/0004-weight-goal",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "create a story issue for the cloud agent to pick up from 0002",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "this epic is too big, split the Garmin move into user stories in GitHub",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "write the spec for 0003",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "file a bug: the Sleep page shows the wrong total",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "close issue 533, it's fixed",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what does issue 520 say?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "break spec 0005 into tasks",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "add the security label to issue 514",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "implement the user story in issue 316",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "which open issues are about the auth service?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "write acceptance criteria for spec 0004",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "comment on issue 359 that this is blocked",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

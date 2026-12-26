@@ -9,7 +9,8 @@
 
     check    Checks the skill's files against the size, naming and test-set rules. Free.
     trigger  Asks each question in evals/trigger-queries.json, and records whether Copilot
-             loaded the skill. Copilot can only read files.
+             loaded the skill. Copilot sees its usual tools, but is refused if it tries to
+             run a command or change a file.
     output   Does each task in evals/evals.json twice, with and without the skill, then
              grades both against the task's assertions.
 
@@ -18,7 +19,8 @@
     commit, plus AGENTS.md and .github/skills as they are now. The copy has its own Git
     history, so earlier versions of the skill and its answers are not in it.
 
-    The only remote is another throwaway copy, and the Azure, GitHub CLI and Git logins are hidden from them.
+    The only remote is another throwaway copy. The Azure and Git logins are hidden, and gh and
+    git push are refused. The GitHub login itself is still there, because Copilot uses it.
     That prevents accidents. It is not a sandbox: output runs can use the shell as you, so
     only run tasks you trust.
 
@@ -28,6 +30,8 @@
                      from .github/skills, such as sdd/evals/files/approved.
     start_on_branch  true leaves those files off origin/main, so they are not approved.
     setup            Bash commands to run before the task, such as an edit to check.
+    gh_issues        A list of issues that exist already, or []. Replaces gh with a stand-in
+                     that records each call and never reaches GitHub.
 
     Runs use AI credits, and Copilot's efficiency setting to keep the cost down. Results go to a temp folder and are never committed.
 
@@ -116,7 +120,7 @@ function Test-SkillFile {
     if ($lines -gt 500) { $problems.Add("SKILL.md has $lines lines. Keep it under 500 and move detail to references/.") }
     if ($body.Length -gt 20000) { $problems.Add("SKILL.md has $($body.Length) characters, which is more than about 5,000 tokens.") }
 
-    foreach ($link in [regex]::Matches($body, '(?<![\w/.])((?:references|assets|scripts)/[\w./-]+\.\w+)')) {
+    foreach ($link in [regex]::Matches($body, '(?<![\w/.])((?:references|assets|scripts|templates)/[\w./-]+\.\w+)')) {
         if ((Test-Path (Join-Path $SkillDir $link.Value)) -or (Test-Path (Join-Path $repo $link.Value))) { continue }
         $problems.Add("SKILL.md mentions $($link.Value), which does not exist.")
     }
@@ -190,7 +194,7 @@ function Copy-RepoForEval {
 }
 
 function Invoke-Copilot {
-    param([string]$Prompt, [string]$WorkDir, [string]$OutDir, [string[]]$Tools, [int]$TimeoutSeconds, [string]$StopWhenSkill)
+    param([string]$Prompt, [string]$WorkDir, [string]$OutDir, [string[]]$Tools, [int]$TimeoutSeconds, [string]$StopWhenSkill, [string]$GhLog, [string]$GhIssues, [switch]$ReadOnly)
 
     New-Item $OutDir -ItemType Directory -Force | Out-Null
     $profileDir = Join-Path ([IO.Path]::GetTempPath()) "skill-eval-$([guid]::NewGuid().ToString('n').Substring(0, 12))"
@@ -212,12 +216,52 @@ function Invoke-Copilot {
     $start.Environment['COPILOT_AUTO_TIER'] = 'efficiency'
     $start.Environment['AZURE_CONFIG_DIR'] = "$profileDir/azure"
     $start.Environment['GH_CONFIG_DIR'] = "$profileDir/gh"
-    # Copilot uses the login it stored itself. Tokens and Git logins stay out of reach.
+    # This hides less than it seems: "gh auth token" still reads the Windows credential store,
+    # and Copilot signs in that way. Runs are kept off GitHub by the denied commands below.
     foreach ($secret in 'GH_TOKEN', 'GITHUB_TOKEN') { [void]$start.Environment.Remove($secret) }
     [IO.File]::WriteAllText("$profileDir/gitconfig", "[credential]`n`thelper =`n[core]`n`tlongpaths = true`n")
     $start.Environment['GIT_CONFIG_GLOBAL'] = "$profileDir/gitconfig"
     $start.Environment['GIT_CONFIG_NOSYSTEM'] = '1'
     $start.Environment['GIT_TERMINAL_PROMPT'] = '0'
+    if ($GhLog) {
+        # Copilot signs in with the real gh.exe, so that has to stay on PATH. Shells look for
+        # gh.ps1 (PowerShell) or gh (Bash) in the first folder, and find the stand-in.
+        if (-not $IsWindows) { throw 'Tasks with gh_issues only run on Windows, where the stand-in can sit in front of gh.exe.' }
+        $bin = New-Item "$profileDir/bin" -ItemType Directory -Force
+        Copy-Item $StandInGh "$bin/gh.ps1"
+        # Splits --name=value in two, because "pwsh -File" cuts such a word at the first colon.
+        [IO.File]::WriteAllText("$bin/gh", (@(
+                    '#!/usr/bin/env bash'
+                    'words=()'
+                    'for word in "$@"; do'
+                    '  if [[ $word == --*=* ]]; then words+=("${word%%=*}" "${word#*=}"); else words+=("$word"); fi'
+                    'done'
+                    'exec pwsh -NoProfile -File "$(cygpath -w "$(dirname "$0")")/gh.ps1" "${words[@]}"'
+                ) -join "`n") + "`n")
+        $start.Environment['PATH'] = "$bin;$($start.Environment['PATH'])"
+        $start.Environment['SKILL_EVAL_GH_LOG'] = $GhLog
+        $start.Environment['SKILL_EVAL_GH_ISSUES'] = $GhIssues
+
+        # Never start if a shell would reach the real one, because that could post to GitHub.
+        # Each check gets its own process: runs share this one, so its PATH cannot be changed.
+        $seen = foreach ($shell in @(
+                , @((Get-Process -Id $PID).Path, '-NoProfile', '-Command', '(Get-Command gh | Select-Object -First 1).Source')
+                , @("$env:ProgramFiles\Git\bin\bash.exe", '-c', 'cygpath -w "$(command -v gh)"')
+            )) {
+            $check = [Diagnostics.ProcessStartInfo]::new($shell[0])
+            $check.RedirectStandardOutput = $true
+            $check.UseShellExecute = $false
+            $check.Environment['PATH'] = $start.Environment['PATH']
+            foreach ($argument in $shell | Select-Object -Skip 1) { $check.ArgumentList.Add($argument) }
+            $checking = [Diagnostics.Process]::Start($check)
+            $checking.StandardOutput.ReadToEnd().Trim()
+            $checking.WaitForExit()
+        }
+        $seen = @($seen)
+        if ($seen.Count -ne 2 -or ($seen | Where-Object { -not $_.StartsWith($bin.FullName, 'OrdinalIgnoreCase') })) {
+            throw "The stand-in for gh is not first on PATH. A shell would run: $($seen -join ', ')"
+        }
+    }
     $usageFile = Join-Path $OutDir 'usage.json'
     foreach ($argument in '-p', $Prompt, '--output-format', 'json', '--usage-output-file', $usageFile, '--no-ask-user') { $start.ArgumentList.Add($argument) }
     if ($Tools) {
@@ -225,7 +269,11 @@ function Invoke-Copilot {
         foreach ($tool in $Tools) { $start.ArgumentList.Add($tool) }
     }
     else {
-        foreach ($rule in 'shell(gh:*)', 'shell(git push:*)', 'shell(az login:*)') { $start.ArgumentList.Add("--deny-tool=$rule") }
+        $denied = @('shell(git push:*)', 'shell(az login:*)', 'shell(gh.exe:*)')
+        if (-not $GhLog) { $denied += 'shell(gh:*)' }
+        # Refused, not hidden. Without a shell in sight, Copilot loads any skill that sounds close.
+        if ($ReadOnly) { $denied += 'shell', 'write' }
+        foreach ($rule in $denied) { $start.ArgumentList.Add("--deny-tool=$rule") }
     }
 
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -269,7 +317,7 @@ function Invoke-Copilot {
 }
 
 function Get-Evidence {
-    param([object[]]$Events, [string]$WorkDir, [string]$Baseline)
+    param([object[]]$Events, [string]$WorkDir, [string]$Baseline, [string]$GhLog)
 
     $results = @{}
     foreach ($done in $Events | Where-Object type -EQ 'tool.execution_complete') {
@@ -297,7 +345,14 @@ function Get-Evidence {
     }
     [void]$report.AppendLine("# Files changed, compared with the start`n`n$(git -C $WorkDir diff --name-status $Baseline | Out-String)`n$(& $limit $diff 8000)")
 
-    [pscustomobject]@{ Shell = @($commands | Where-Object Shell | ForEach-Object Command); Report = $report.ToString() }
+    $shell = @($commands | Where-Object Shell | ForEach-Object Command)
+    if ($GhLog -and (Test-Path $GhLog)) {
+        $calls = Get-Content $GhLog -Raw
+        [void]$report.AppendLine("`n# What reached GitHub, recorded by a stand-in for gh`n`n$calls")
+        $shell += @($calls -split "`n" | Where-Object { $_ -match "^gh " })
+    }
+
+    [pscustomobject]@{ Shell = $shell; Report = $report.ToString() }
 }
 
 function Get-Grade {
@@ -360,6 +415,7 @@ if (-not (Get-Command copilot -ErrorAction SilentlyContinue)) {
 
 $out = Join-Path ([IO.Path]::GetTempPath()) "biotrackr-skill-evals/$Skill/$(Get-Date -Format 'yyyyMMdd-HHmmss')-$Mode"
 New-Item $out -ItemType Directory -Force | Out-Null
+$standInGh = Join-Path $PSScriptRoot 'skill-evals-gh.ps1'
 $functions = @{}
 foreach ($name in 'Copy-RepoForEval', 'Invoke-Copilot', 'Get-Evidence', 'Get-Grade') { $functions[$name] = (Get-Item "function:$name").ScriptBlock.ToString() }
 
@@ -380,7 +436,7 @@ if ($Mode -eq 'trigger') {
     $answers = $queries | ForEach-Object -ThrottleLimit $Throttle -Parallel {
         ($using:functions).GetEnumerator() | ForEach-Object { Set-Item "function:$($_.Key)" ([scriptblock]::Create($_.Value)) }
         $result = Invoke-Copilot -Prompt $_.Query.query -WorkDir $using:clone -OutDir (Join-Path $using:out "$($_.Number)-$($_.Run)") `
-            -Tools 'skill', 'view', 'grep', 'glob' -TimeoutSeconds 180 -StopWhenSkill $using:Skill
+            -ReadOnly -TimeoutSeconds 180 -StopWhenSkill $using:Skill
         [pscustomobject]@{ Number = $_.Number; Query = $_.Query; Ended = $result.Ended; Seconds = $result.Seconds; Credits = $result.Credits; Model = $result.Model }
     }
 
@@ -436,8 +492,11 @@ else {
         }
 
         $baseline = git -C $clone rev-parse HEAD
-        $result = Invoke-Copilot -Prompt $case.prompt -WorkDir $clone -OutDir $dir -TimeoutSeconds 900
-        $evidence = Get-Evidence -Events $result.Events -WorkDir $clone -Baseline $baseline
+        $gh = if ($null -ne $case.gh_issues) { @{ GhLog = "$dir/gh-calls.log"; GhIssues = ConvertTo-Json @($case.gh_issues) -Compress -Depth 5 } } else { @{} }
+        $StandInGh = $using:standInGh
+        New-Item $dir -ItemType Directory -Force | Out-Null
+        $result = Invoke-Copilot -Prompt $case.prompt -WorkDir $clone -OutDir $dir -TimeoutSeconds 900 @gh
+        $evidence = Get-Evidence -Events $result.Events -WorkDir $clone -Baseline $baseline -GhLog "$($gh.GhLog)"
         # Without the skill, a call to load it can still be made, but it fails.
         $calls = @($result.Events | Where-Object { $_.type -eq 'tool.execution_start' -and $_.data.arguments.skill -eq $using:Skill } | ForEach-Object { $_.data.toolCallId })
         $loaded = [bool]($result.Events | Where-Object { $_.type -eq 'tool.execution_complete' -and $_.data.toolCallId -in $calls -and $_.data.success })
