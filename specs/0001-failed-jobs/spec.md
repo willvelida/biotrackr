@@ -45,18 +45,22 @@ The jobs are the Withings login, Vitals, and the weekly, monthly and yearly repo
 * `src/Biotrackr.Vitals.Svc/`
 * `src/Biotrackr.Reporting.Svc/`
 * `infra/`: the retry limit for the three report jobs, and the alert
+* `.github/workflows/deploy-core-infra.yml`: passes the owner's email address to the deployment that creates the alert
 
 ## Hard limits reached
 
-Touches `infra/`, which deploys after merge. It needs review and a `what-if` preview.
+* Touches `infra/`, which deploys after merge. It needs review and a `what-if` preview.
+* Touches `.github/workflows/`, to pass an existing secret to the core deployment.
 
 ## Risks
 
-* **A short outage now needs a person.** With no retry, the owner has to start a failed report again by hand. Each report works out its dates from the day it runs, so a weekly one has to be started again before the next Sunday (UTC), and a monthly one in the same month.
+* **A short outage now needs a person.** Azure maintenance can also stop a report partway. With no retry, the owner has to start a failed report again by hand. Each report works out its dates from the day it runs, so a weekly one has to be started again before the next Sunday (UTC), and a monthly one in the same month.
 * **The alert may not work and nobody would know.** AC5 is there to prove it once with a real failure.
 * **A new alert may add a small monthly charge.** The plan should give the figure.
 
 ## Open questions
 
-* The Withings login runs every two hours, so a long outage could send up to 12 emails a day. Is one email for each failed run acceptable? Suggested: yes, because it is simple, and a login that stays broken needs attention.
-* Is 15 minutes soon enough for the email? Suggested: yes, because nothing here runs more often than every two hours.
+None. The owner answered these on 2026-12-26:
+
+* One email for each failed run is fine, even if a long outage of the Withings login sends up to 12 a day.
+* 15 minutes is soon enough for the email.

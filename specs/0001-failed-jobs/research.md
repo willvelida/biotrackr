@@ -72,7 +72,7 @@ All seven workers in the six job services exit with code 0 when they fail, so Az
 ### An alert on failed runs is possible
 
 * **Status:** Likely
-* **Proof:** Azure Monitor has a [Job Executions metric](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/supported-metrics/microsoft-app-jobs-metrics) for `Microsoft.App/jobs`, sampled every minute, with `state` as a dimension. An email group already exists, but it belongs to the Chat API's Bicep (`infra/modules/monitoring/agent-alerts.bicep:31`, called from `infra/apps/chat-api/main.bicep:472`). Missing: the exact name of the failed state, and a test in this subscription.
+* **Proof:** Azure Monitor has a [Job Executions metric](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/supported-metrics/microsoft-app-jobs-metrics) for `Microsoft.App/jobs`, sampled every minute, with `state` as a dimension. An email group already exists, but it belongs to the Chat API's Bicep (`infra/modules/monitoring/agent-alerts.bicep:31`, called from `infra/apps/chat-api/main.bicep:472`). Missing: the exact name of the failed state, and a test in this subscription. Azure also writes a log entry when a run fails, with the reason `BackoffLimitExceeded` or `DeadlineExceeded`, according to its [support engineers](https://azureossd.github.io/2023/10/30/Troubleshooting-failed-job-executions-on-Container-App-Jobs/).
 * **Why it matters:** the alert needs no new code in the jobs, but the plan has to settle where it lives and which email group it uses.
 ### A report with missing data still counts as a success
 
