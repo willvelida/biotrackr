@@ -59,9 +59,9 @@ Not sure: <each one, and what would settle it, or leave this line out>
 Which of these do you want? I have not changed anything.
 ```
 
-The last line of the reply is always that question, even for one suggestion, and even if the user told you to go ahead. Without it, they cannot tell that you are waiting for them.
+If you suggest anything, the last line of the reply is always that question, even for one suggestion, and even if the user told you to go ahead. Without it, they cannot tell that you are waiting for them.
 
-If nothing is worth removing, say "Nothing worth removing" and what you checked, then stop. That is a good result. Do not fill the list with small things to look useful.
+If nothing is worth removing, say "Nothing worth removing" and what you checked, then stop without the question. That is a good result. Do not fill the list with small things to look useful.
 
 ## 5. When the user has picked
 
