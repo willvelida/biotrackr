@@ -12,6 +12,8 @@ Ask Copilot to start or carry on a piece of work, and the `sdd` skill works out 
 
 To test an idea before you spend time on it, ask Copilot to challenge you. The `sdd-challenge` skill asks one question at a time and writes no files. It is optional, and approves nothing.
 
+To understand work that is already built, ask Copilot to walk you through it. The `sdd-walkthrough` skill explains one step at a time and changes nothing.
+
 ## When you need a spec
 
 Skip it and open a pull request when all of these are true:

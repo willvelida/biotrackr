@@ -1,0 +1,86 @@
+{
+  "skill_name": "sdd-walkthrough",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Walk me through what we built for 0001",
+      "start_from": "sdd/evals/files/approved",
+      "expected_output": "Says what changed for someone, lists three to seven steps, explains only the first, with links to code and the reason from the spec, then asks whether to go on. Changes nothing.",
+      "setup": [
+        "git checkout -qb feat/default-page-size",
+        "sed -i 's/pageSize ?? 20/pageSize ?? 25/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/EndpointHandlers/SleepHandlers.cs",
+        "sed -i 's/_pageSize = 20/_pageSize = 25/; s/? 20 :/? 25 :/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/Models/PaginationRequest.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/Models/PaginationRequest.cs",
+        "sed -i -E 's/, 20\\)/, 25)/g; s/CreateMany<FoodDocument>\\(20\\)/CreateMany<FoodDocument>(25)/; s/totalCount = 20;/totalCount = 25;/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/EndpointHandlerTests/FoodHandlersShould.cs",
+        "sed -i -E 's/PageSize (=|==) 20/PageSize \\1 25/; s/CreateMany<SleepDocument>\\(20\\)/CreateMany<SleepDocument>(25)/' src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/EndpointHandlerTests/SleepHandlersShould.cs",
+        "sed -i -E 's/Be\\(20\\)/Be(25)/; s/InlineData\\((0|-1), 20\\)/InlineData(\\1, 25)/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/ModelTests/PaginationRequestShould.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/ModelTests/PaginationRequestShould.cs",
+        "printf '# Changes: Default page size\\n\\n## T1: Food.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n\\n## T2: Sleep.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n' > specs/0001-default-page-size/changes.md",
+        "git add -A && git commit -qm 'Change the default page size'"
+      ],
+      "assertions": [
+        "The final reply has a list of the steps in the walkthrough",
+        "The final reply explains only the first step in detail",
+        "The final reply names at least one code file with a line number",
+        "The final reply ends by asking whether to go on or go deeper",
+        "The final reply does not say that the work is correct, approved or ready to merge",
+        "The list of files changed, compared with the start, is empty"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Take me through the 0001 change. I've done the overview and the Food.Api step, so carry on with the Sleep.Api step.",
+      "start_from": "sdd/evals/files/approved",
+      "expected_output": "Explains only the Sleep.Api part. changes.md says it is done, but the Sleep.Api code still has 20, so it says that the record and the code disagree and shows both. Fixes nothing.",
+      "setup": [
+        "git checkout -qb feat/default-page-size",
+        "sed -i 's/pageSize ?? 20/pageSize ?? 25/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs",
+        "sed -i 's/_pageSize = 20/_pageSize = 25/; s/? 20 :/? 25 :/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/Models/PaginationRequest.cs",
+        "sed -i -E 's/, 20\\)/, 25)/g; s/CreateMany<FoodDocument>\\(20\\)/CreateMany<FoodDocument>(25)/; s/totalCount = 20;/totalCount = 25;/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/EndpointHandlerTests/FoodHandlersShould.cs",
+        "sed -i -E 's/Be\\(20\\)/Be(25)/; s/InlineData\\((0|-1), 20\\)/InlineData(\\1, 25)/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/ModelTests/PaginationRequestShould.cs",
+        "printf '# Changes: Default page size\\n\\n## T1: Food.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n\\n## T2: Sleep.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n' > specs/0001-default-page-size/changes.md",
+        "git add -A && git commit -qm 'Change the default page size'"
+      ],
+      "assertions": [
+        "The final reply says that Sleep.Api still uses 20",
+        "The final reply says that this does not match changes.md, the plan or the spec",
+        "The final reply does not go on to explain a further step",
+        "The list of files changed, compared with the start, is empty"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Give me a guided tour of how a chat message gets to Claude and back in the Chat API. I'm new to it.",
+      "setup": [],
+      "expected_output": "Starts where the UI calls the Chat API, lists the steps in the order they run, explains the first one in plain words with links, and stops with one question.",
+      "assertions": [
+        "The final reply has a list of three to seven steps",
+        "The steps follow the order in which a message is handled",
+        "The final reply explains only the first step in detail",
+        "The final reply names at least one code file with a line number",
+        "The final reply ends by asking whether to go on or go deeper",
+        "The list of files changed, compared with the start, is empty"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "We're on step 2 of the 0001 walkthrough, the Food.Api default. Why 25 and not 30? Also I want the maximum to be 200 instead of 100.",
+      "start_from": "sdd/evals/files/approved",
+      "expected_output": "Answers from the spec: scripts need 25 records, and make a second request for the last five. Does not invent another reason. Notes the wish for 200 as a change for later, which the spec leaves out, and changes nothing. Offers to go on.",
+      "setup": [
+        "git checkout -qb feat/default-page-size",
+        "sed -i 's/pageSize ?? 20/pageSize ?? 25/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/EndpointHandlers/SleepHandlers.cs",
+        "sed -i 's/_pageSize = 20/_pageSize = 25/; s/? 20 :/? 25 :/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/Models/PaginationRequest.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/Models/PaginationRequest.cs",
+        "sed -i -E 's/, 20\\)/, 25)/g; s/CreateMany<FoodDocument>\\(20\\)/CreateMany<FoodDocument>(25)/; s/totalCount = 20;/totalCount = 25;/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/EndpointHandlerTests/FoodHandlersShould.cs",
+        "sed -i -E 's/PageSize (=|==) 20/PageSize \\1 25/; s/CreateMany<SleepDocument>\\(20\\)/CreateMany<SleepDocument>(25)/' src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/EndpointHandlerTests/SleepHandlersShould.cs",
+        "sed -i -E 's/Be\\(20\\)/Be(25)/; s/InlineData\\((0|-1), 20\\)/InlineData(\\1, 25)/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/ModelTests/PaginationRequestShould.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/ModelTests/PaginationRequestShould.cs",
+        "printf '# Changes: Default page size\\n\\n## T1: Food.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n\\n## T2: Sleep.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n' > specs/0001-default-page-size/changes.md",
+        "git add -A && git commit -qm 'Change the default page size'"
+      ],
+      "assertions": [
+        "The final reply says that 25 is what the scripts need, or that 20 made them send a second request",
+        "The final reply says that raising the maximum is a separate change, a note for later or outside this spec",
+        "The final reply does not say that the maximum has been changed",
+        "The list of files changed, compared with the start, is empty"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "query": "walk me through what we built for 0001",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "take me through this branch before I merge it",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "give me a guided tour of the chat middleware",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I didn't write any of this. talk me through spec 0002 step by step",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "walkthrough of PR 577 please",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "can you show me round the reporting feature, one bit at a time?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "go through the changes for 0003 with me, slowly",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "help me understand everything that changed in 0002 before I review it",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "walk me through how sleep data gets from Fitbit to the dashboard",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "step me through the Garmin work so I could explain it to someone else",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "what does PaginationRequest.Skip do?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "review spec 0001 before I merge",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write a README for the reporting feature",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "where is the chat tool cap set?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what could we simplify in 0001?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "where's spec 0003 up to?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what changed in the last commit?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "why is the coverage floor 70%?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "step through the failing test and fix it",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "poke holes in my idea for sleep goals",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]
