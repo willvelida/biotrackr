@@ -69,6 +69,11 @@ All seven workers in the six job services exit with code 0 when they fail, so Az
 * **Proof:** the only alerts are for too many tool calls and for HTTP 401 and 403 responses (`infra/modules/monitoring/agent-alerts.bicep:47` and `83`).
 * **Why it matters:** after the fix, a failed run shows as failed in the execution history, but the owner still has to look.
 
+### An alert on failed runs is possible
+
+* **Status:** Likely
+* **Proof:** Azure Monitor has a [Job Executions metric](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/supported-metrics/microsoft-app-jobs-metrics) for `Microsoft.App/jobs`, sampled every minute, with `state` as a dimension. An email group already exists, but it belongs to the Chat API's Bicep (`infra/modules/monitoring/agent-alerts.bicep:31`, called from `infra/apps/chat-api/main.bicep:472`). Missing: the exact name of the failed state, and a test in this subscription.
+* **Why it matters:** the alert needs no new code in the jobs, but the plan has to settle where it lives and which email group it uses.
 ### A report with missing data still counts as a success
 
 * **Status:** Confirmed
@@ -118,7 +123,7 @@ Recommended: option 1. The retry has never run for a caught error, so turning it
 1. **All six.** The change is the same in each, and they stay alike.
 2. **Auth, Vitals and Reporting only.** Three services and six deployments, instead of six and nine. The Fitbit jobs keep the bug until they are replaced.
 
-Recommended: ask the owner, because it depends on how soon the Fitbit jobs will be replaced.
+The owner chose option 2 on 2026-12-26, because the Fitbit jobs will be retired soon. The Fitbit login is left out too.
 
 ## Still unknown
 
