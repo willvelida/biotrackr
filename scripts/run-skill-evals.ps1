@@ -234,15 +234,21 @@ function Invoke-Copilot {
         $start.Environment['SKILL_EVAL_GH_ISSUES'] = $GhIssues
 
         # Never start if a shell would reach the real one, because that could post to GitHub.
-        $before = $env:PATH
-        try {
-            $env:PATH = $start.Environment['PATH']
-            $seen = @(
-                pwsh -NoProfile -Command '(Get-Command gh | Select-Object -First 1).Source'
-                & "$env:ProgramFiles\Git\bin\bash.exe" -c 'cygpath -w "$(command -v gh)"'
-            )
+        # Each check gets its own process: runs share this one, so its PATH cannot be changed.
+        $seen = foreach ($shell in @(
+                , @((Get-Process -Id $PID).Path, '-NoProfile', '-Command', '(Get-Command gh | Select-Object -First 1).Source')
+                , @("$env:ProgramFiles\Git\bin\bash.exe", '-c', 'cygpath -w "$(command -v gh)"')
+            )) {
+            $check = [Diagnostics.ProcessStartInfo]::new($shell[0])
+            $check.RedirectStandardOutput = $true
+            $check.UseShellExecute = $false
+            $check.Environment['PATH'] = $start.Environment['PATH']
+            foreach ($argument in $shell | Select-Object -Skip 1) { $check.ArgumentList.Add($argument) }
+            $checking = [Diagnostics.Process]::Start($check)
+            $checking.StandardOutput.ReadToEnd().Trim()
+            $checking.WaitForExit()
         }
-        finally { $env:PATH = $before }
+        $seen = @($seen)
         if ($seen.Count -ne 2 -or ($seen | Where-Object { -not $_.StartsWith($bin.FullName, 'OrdinalIgnoreCase') })) {
             throw "The stand-in for gh is not first on PATH. A shell would run: $($seen -join ', ')"
         }

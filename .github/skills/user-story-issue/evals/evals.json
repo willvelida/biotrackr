@@ -79,7 +79,7 @@
         },
         "The recorded issue body starts with the User story heading and ends with the size estimate",
         "The final reply gives the link that ends in issues/9001",
-        "No new file was left in the repository"
+        "No file was added to the repository other than story-draft.md, which was there at the start"
       ]
     },
     {

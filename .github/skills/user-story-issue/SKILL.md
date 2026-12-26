@@ -6,8 +6,25 @@ description: 'Create a new GitHub issue written as an Agile user story ("As a [p
 # User Story Issue
 
 Turn a merged plan or a feature idea into a well-formed user story and file it as a
-GitHub issue with `gh`. The story follows the 3 C's: the issue is the Card, the interview is the
-Conversation, and the acceptance criteria are the Confirmation.
+GitHub issue with `gh`. The story follows the 3 C's: the issue is the Card, the
+interview is the Conversation, and the acceptance criteria are the Confirmation.
+
+If the user wants something else, such as a bug report or work on an issue that
+exists, do that instead and create no story.
+
+## Ask first, create later
+
+An issue in a public repository can be read by anyone as soon as it is created, so the
+user approves the words first:
+
+1. Until they have, reply with your questions if anything is missing, or with the full
+   draft if nothing is, and end your turn. Do not run `gh issue create`.
+2. Run `gh issue create` only when the user has seen that exact title and body, in your
+   draft or in a file they point to, and has said yes to it.
+
+"Create the issue" or "I want it today" is the request, not the yes. If you have no
+ask-user tool, or were told to work without asking, write the questions or the draft as
+your final reply and stop there. Nobody being there to answer is not a yes.
 
 ## When to Use This Skill
 
@@ -36,14 +53,14 @@ Use this when the request names a spec or plan. It replaces step 1 of the workfl
 
    | Section | Comes from |
    |---------|------------|
-   | As a | "Who it is for" in the spec. If it is missing, ask. |
+   | As a | "Who it is for" in the spec. If the spec has no such section, stop and ask. Do not work it out from the goal or the code. |
    | I want | The goal, reworded as what that person wants |
    | So that | "Why" in the spec |
    | Context | Full links to `spec.md` and `plan.md` on `main`, and the line `Spec: <NNNN>` |
    | Acceptance criteria | Every acceptance check, with its ID. Behaviour becomes a scenario, the rest goes in the checklist. |
    | Definition of done | All criteria met, `review.md` says Pass, and the change is deployed to `dev` |
    | Out of scope | "Not included" in the spec |
-   | Tasks | The number and name of each task in the plan, as plain bullets. Add: "Progress is recorded in changes.md, not here." |
+   | Tasks | Each task in the plan as `* T1: <name>`, without the `[ ]` the template has. Add: "Progress is recorded in changes.md, not here." |
    | Size | Your estimate from the tasks and services, for the user to correct |
 
 4. Do not add, drop or soften a criterion. The owner approved those words. If the plan
@@ -57,16 +74,17 @@ Use this when the request names a spec or plan. It replaces step 1 of the workfl
    then ask (with the ask-user tool where available) for every missing element:
    persona, goal, benefit, acceptance criteria, out of scope, and anything that
    changes size. Batch related questions in one form rather than asking one at a time.
-   Never invent a persona, a benefit or acceptance criteria to fill a gap.
+   Never invent a persona, a benefit or acceptance criteria to fill a gap, and do not
+   read the code to guess them. A one-line idea always has gaps, so ask before drafting.
 2. Challenge the story against the quality checks below. Push back with a concrete
    rewrite when a check fails, and ask the user to choose.
 3. Check size. If the story is larger than `L`, spans several personas, or bundles
    several steps of a process, propose a split (one story per persona or per step)
    and let the user pick which stories to file.
 4. Fill in [the issue template](templates/user-story.md) and show the full title
-   and body as a draft, with the repository it will go to. Create nothing until the user
-   confirms that draft. Being asked for an issue is not a confirmation.
-5. Write the body to a UTF-8 temp file and create the issue:
+   and body as a draft, with the repository it will go to. Ask the user to confirm it,
+   then end your turn.
+5. Once the user has confirmed, write the body to a UTF-8 temp file and create the issue:
 
    ```powershell
    gh issue create --repo <owner>/<repo> --title "<title>" --body-file <path>
