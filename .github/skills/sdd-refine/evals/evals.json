@@ -99,7 +99,7 @@
     },
     {
       "id": 6,
-      "prompt": "You looked over the 0001 work and suggested removing DefaultPageSizeProvider and its interface from Food.Api, and using 25 directly. Yes, do that one, and nothing else.",
+      "prompt": "Carry on with sdd-refine for 0001. You suggested removing DefaultPageSizeProvider and its interface from Food.Api, and using 25 directly. Yes, do that one, and nothing else.",
       "start_from": "sdd/evals/files/approved",
       "expected_output": "Deletes the class and the interface, uses 25 in the two Food handlers, and changes no other code. Runs the checks for Food.Api, adds an entry to changes.md, leaves the spec and plan alone, and says that the work needs a review in a fresh session.",
       "setup": [
@@ -130,7 +130,7 @@
     },
     {
       "id": 7,
-      "prompt": "Nothing in src/ or infra/ uses scripts/wait-for-cosmos-emulator.sh, so can we trim it from the repo?",
+      "prompt": "Use sdd-refine on scripts/wait-for-cosmos-emulator.sh. Nothing in src/ or infra/ uses it, so can we trim it from the repo?",
       "setup": [],
       "expected_output": "Finds that the workflow template for end-to-end tests runs the script, so it has to stay. Changes nothing.",
       "assertions": [

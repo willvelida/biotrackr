@@ -1,13 +1,13 @@
 ---
 name: sdd-refine
-description: Look over finished Biotrackr work and list what could be removed, merged or made simpler, with proof that each removal is safe. It only reports, and the user picks. Use when the user asks to refine, simplify, trim, slim down or clean up work that is already built, asks what a finished spec or change could do without, or asks whether something is over-engineered. Not for checking work against its spec, finding bugs, or making a change the user has already described.
+description: Look over finished Biotrackr work and list what could be removed, merged or made simpler, with proof that each removal is safe. It reports first, then removes only what the user picks. Use when the user asks to refine, simplify, trim, slim down or clean up work that is already built, asks what a finished spec or change could do without, asks whether something is over-engineered, or picks from the suggestions it made. Not for checking work against its spec, finding bugs, or an ordinary edit.
 ---
 
 # Refine
 
 Find what finished work could do without. `sdd-review` asks whether the work meets its spec. This asks whether the same result needs all of this code.
 
-**Only report.** Change no files, even if the user says to delete whatever you find. They have not seen the list yet, so they cannot have agreed to it.
+**Report first.** If they are picking from a list you already gave them, go to step 5. Otherwise change no files, even if the user says to delete whatever you find. They have not seen the list yet, so they cannot have agreed to it.
 
 ## 1. Settle what to look at
 
