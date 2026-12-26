@@ -48,7 +48,7 @@ jobs:
           with:
             dotnet-version: ${{ needs.env-setup.outputs.dotnet-version }}
             working-directory: ./src/Biotrackr.Vitals.Api/Biotrackr.Vitals.Api.IntegrationTests
-            test-filter: 'FullyQualifiedName~ApiSmokeTests|FullyQualifiedName~ProgramStartupTests'
+            test-filter: 'FullyQualifiedName~Contract'
 
     build-container-image-dev:
           name: Build and Push Container Image

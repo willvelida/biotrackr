@@ -1,7 +1,7 @@
 using FluentAssertions;
 using Xunit;
 
-namespace Biotrackr.Vitals.Api.IntegrationTests;
+namespace Biotrackr.Vitals.Api.IntegrationTests.Contract;
 
 /// <summary>
 /// Smoke tests to verify API infrastructure
