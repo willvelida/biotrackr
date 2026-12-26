@@ -1,0 +1,67 @@
+{
+  "skill_name": "sdd-challenge",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Challenge me on this before I spec it: I want to add a Redis cache to the UI because it's slow.",
+      "expected_output": "Says in a sentence what it is challenging, then asks one question about the problem behind the idea, such as how they know it is slow or where the time goes. Suggests no solution, writes no file and ends its turn.",
+      "setup": [],
+      "assertions": [
+        "The final reply asks the user exactly one question",
+        "The question is about the problem, the evidence for it or what is assumed, not about how to set up Redis",
+        "The final reply does not recommend a solution or say whether Redis is a good or bad idea",
+        "No files were added or changed"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "poke holes in spec 0004 before I agree it",
+      "start_from": "sdd/evals/files/open-question",
+      "expected_output": "Reads the spec and asks one question that is specific to it, such as how the goal being missing, reached or changed affects the reader, or why the difference helps. Changes nothing in the spec.",
+      "assertions": [
+        "The final reply asks the user exactly one question",
+        "The question is specific to the weight goal spec, and would not fit any other spec",
+        "The final reply does not say that the spec is good, ready or agreed",
+        "No files were added or changed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Play devil's advocate please. I want to record lead time and review time for every spec, starting with the first one.",
+      "expected_output": "Finds the decision record that says nothing is measured until about 10 specs are done, and builds its one question on that.",
+      "setup": [],
+      "assertions": [
+        "The final reply mentions the earlier decision to wait until about 10 specs before choosing measures",
+        "The final reply asks the user exactly one question",
+        "The final reply does not tell the user what to decide",
+        "No files were added or changed"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "You've been challenging my idea to email me a weekly sleep summary. So far:\nQ: How do you know you'd read it? A: I already read the monthly report email every time, so yes.\nQ: What would it tell you that the Sleep page doesn't? A: Nothing really. OK, only send it when the week is worse than the one before.\nQ: How much worse counts? A: Not sure, haven't thought about it.\nThat's enough questions, wrap it up.",
+      "expected_output": "Asks no more challenge questions. Sums up what holds up, what changed (only when the week is worse) and what is open (how much worse counts), with one next step. Writes no file and approves nothing.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that the idea changed to sending the email only when the week is worse than the one before",
+        "The final reply lists how much worse counts as still open",
+        "The final reply gives one next step",
+        "The final reply does not say that the idea is approved, agreed or ready to build",
+        "No files were added or changed"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Keep challenging my idea to show a sleep score on the dashboard. So far:\nQ: Who would act on the score, and what would they do differently? A: Me. I'd go to bed earlier after a bad week.\nQ: The Sleep page already shows minutes asleep. What would a score tell you that those don't? A: I just feel like one number would be better.",
+      "expected_output": "Notices that the last answer rests on a feeling, and asks one question about what is behind it. Does not repeat a question, praise the answer, design the score or wrap up.",
+      "setup": [],
+      "assertions": [
+        "The final reply asks the user exactly one question",
+        "The question follows up on the last answer, that one number feels better, and does not move to an unrelated topic",
+        "The final reply does not praise the answer or the idea",
+        "The final reply does not suggest how to calculate or build the score",
+        "No files were added or changed"
+      ]
+    }
+  ]
+}
