@@ -78,7 +78,8 @@ Use this when the request names a spec or plan. It replaces step 1 of the workfl
    Never invent a persona, a benefit or acceptance criteria to fill a gap, and do not
    read the code to guess them. A one-line idea always has gaps, so ask before drafting.
 2. Challenge the story against the quality checks below, in the same reply as your
-   questions. Push back with a concrete rewrite when a check fails, and ask the user to choose.
+   questions. When a check fails, say which part and why, give a concrete rewrite, and ask
+   the user to choose. For example, a button is not a goal: suggest what it lets them do.
 3. Check size. If the story is larger than `L`, spans several personas, or bundles
    several steps of a process, propose a split (one story per persona or per step)
    and let the user pick which stories to file.

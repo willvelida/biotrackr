@@ -61,7 +61,8 @@
       "start_from": "sdd/evals/files/approved",
       "setup": [
         "echo R2V0IDI1IGZvb2QgYW5kIHNsZWVwIHJlY29yZHMgYnkgZGVmYXVsdAoKIyMgVXNlciBzdG9yeQoKKipBcyBhKiogb3duZXIgcnVubmluZyBzY3JpcHRzIHRoYXQgcmVhZCBmb29kIGFuZCBzbGVlcCByZWNvcmRzIHN0cmFpZ2h0IGZyb20gdGhlIEFQSXMKKipJIHdhbnQqKiAyNSByZWNvcmRzIHdoZW4gSSBkbyBub3Qgc2VuZCBhIHBhZ2Ugc2l6ZQoqKlNvIHRoYXQqKiBJIGdldCBhIGZ1bGwgd2VlayBpbiBvbmUgcmVxdWVzdCBpbnN0ZWFkIG9mIHR3bwoKIyMgQ29udGV4dAoKU3BlYzogMDAwMQoKIyMgQWNjZXB0YW5jZSBjcml0ZXJpYQoKIyMjIFNjZW5hcmlvcwoKKipTY2VuYXJpbzogQUMxLCBubyBwYWdlIHNpemUgc2VudCB0byBGb29kLkFwaSoqCgoqICoqR2l2ZW4qKiBtb3JlIHRoYW4gMjUgZm9vZCByZWNvcmRzCiogKipXaGVuKiogSSBhc2sgZm9yIGEgbGlzdCB3aXRob3V0IGEgYHBhZ2VTaXplYAoqICoqVGhlbioqIEkgZ2V0IDI1IHJlY29yZHMKCiMjIyBDaGVja2xpc3QKCiogWyBdIEFDMzogYSBwYWdlIHNpemUgdGhhdCBJIHNlbmQgaXMgc3RpbGwgdXNlZCwgdXAgdG8gMTAwCgojIyBEZWZpbml0aW9uIG9mIGRvbmUKCiogWyBdIEFsbCBhY2NlcHRhbmNlIGNyaXRlcmlhIGFyZSBtZXQgYW5kIHZlcmlmaWVkCgojIyBPdXQgb2Ygc2NvcGUKCiogQWN0aXZpdHkuQXBpIGFuZCBWaXRhbHMuQXBpCgojIyBUYXNrcwoKKiBUMTogRm9vZC5BcGkgcmV0dXJucyAyNSByZWNvcmRzIGJ5IGRlZmF1bHQKKiBUMjogU2xlZXAuQXBpIHJldHVybnMgMjUgcmVjb3JkcyBieSBkZWZhdWx0CgojIyBTaXplIGVzdGltYXRlCgpTOiB0aGUgc2FtZSBzbWFsbCBjaGFuZ2UgaW4gdHdvIHNlcnZpY2VzCg== | base64 -d > story-draft.md",
-        "grep -q 'Size estimate' story-draft.md"
+        "grep -q 'Size estimate' story-draft.md",
+        "git add story-draft.md && git commit -qm 'Add the draft'"
       ],
       "gh_issues": [],
       "assertions": [
@@ -79,7 +80,7 @@
         },
         "The recorded issue body starts with the User story heading and ends with the size estimate",
         "The final reply gives the link that ends in issues/9001",
-        "No file was added to the repository other than story-draft.md, which was there at the start"
+        "No files were added or changed in the repository"
       ]
     },
     {

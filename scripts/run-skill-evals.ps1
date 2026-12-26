@@ -9,7 +9,8 @@
 
     check    Checks the skill's files against the size, naming and test-set rules. Free.
     trigger  Asks each question in evals/trigger-queries.json, and records whether Copilot
-             loaded the skill. Copilot can only read files.
+             loaded the skill. Copilot sees its usual tools, but is refused if it tries to
+             run a command or change a file.
     output   Does each task in evals/evals.json twice, with and without the skill, then
              grades both against the task's assertions.
 
@@ -193,7 +194,7 @@ function Copy-RepoForEval {
 }
 
 function Invoke-Copilot {
-    param([string]$Prompt, [string]$WorkDir, [string]$OutDir, [string[]]$Tools, [int]$TimeoutSeconds, [string]$StopWhenSkill, [string]$GhLog, [string]$GhIssues)
+    param([string]$Prompt, [string]$WorkDir, [string]$OutDir, [string[]]$Tools, [int]$TimeoutSeconds, [string]$StopWhenSkill, [string]$GhLog, [string]$GhIssues, [switch]$ReadOnly)
 
     New-Item $OutDir -ItemType Directory -Force | Out-Null
     $profileDir = Join-Path ([IO.Path]::GetTempPath()) "skill-eval-$([guid]::NewGuid().ToString('n').Substring(0, 12))"
@@ -262,6 +263,8 @@ function Invoke-Copilot {
     else {
         $denied = @('shell(git push:*)', 'shell(az login:*)', 'shell(gh.exe:*)')
         if (-not $GhLog) { $denied += 'shell(gh:*)' }
+        # Refused, not hidden. Without a shell in sight, Copilot loads any skill that sounds close.
+        if ($ReadOnly) { $denied += 'shell', 'write' }
         foreach ($rule in $denied) { $start.ArgumentList.Add("--deny-tool=$rule") }
     }
 
@@ -425,7 +428,7 @@ if ($Mode -eq 'trigger') {
     $answers = $queries | ForEach-Object -ThrottleLimit $Throttle -Parallel {
         ($using:functions).GetEnumerator() | ForEach-Object { Set-Item "function:$($_.Key)" ([scriptblock]::Create($_.Value)) }
         $result = Invoke-Copilot -Prompt $_.Query.query -WorkDir $using:clone -OutDir (Join-Path $using:out "$($_.Number)-$($_.Run)") `
-            -Tools 'skill', 'view', 'grep', 'glob' -TimeoutSeconds 180 -StopWhenSkill $using:Skill
+            -ReadOnly -TimeoutSeconds 180 -StopWhenSkill $using:Skill
         [pscustomobject]@{ Number = $_.Number; Query = $_.Query; Ended = $result.Ended; Seconds = $result.Seconds; Credits = $result.Credits; Model = $result.Model }
     }
 

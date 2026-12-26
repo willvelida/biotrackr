@@ -11,7 +11,7 @@ Write `specs/<NNNN-slug>/spec.md` from [assets/spec.md](assets/spec.md). The own
 
 ## Steps
 
-For new work, first read "When you need a spec" in `specs/README.md`. If the change meets every condition for skipping, say that no spec is needed and offer to make it as an ordinary change. Create no folder unless the user still wants one.
+If the request already says exactly what to change and leaves nothing to decide, such as new wording for a heading, and it meets every condition for skipping in `specs/README.md`, say that no spec is needed and offer to make the change. Create no folder. Otherwise write the spec: the user asked for one, so a small change is not a reason to refuse.
 
 1. Read `research.md` if there is one. If the spec depends on a fact nobody has checked, load `sdd-research` first, or list it as an open question.
 2. Write the goal as a result someone can see. When the user names a solution, such as a cache, a library or a new service, find the problem behind it and make that the goal. Keep the solution out of the title, the goal and the acceptance checks. Put it under "Ideas for the plan", where it can be compared with simpler ones.
