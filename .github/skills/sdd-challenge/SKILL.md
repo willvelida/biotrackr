@@ -11,7 +11,7 @@ This looks for gaps in what the user believes. To check a written plan against t
 
 ## Before the first question
 
-1. Find out what is being challenged. If they gave a spec number, read its folder. If you cannot tell, ask that and nothing else.
+1. Find out what is being challenged. If they gave a spec number, find its folder with `git ls-files --cached --others --exclude-standard specs/`, because a file search can miss it, and read what is there. If you cannot tell, ask that and nothing else.
 2. Look up what the repository can answer: the code involved, `docs/decision-records/`, and Hard limits in `.github/copilot-instructions.md`. Do not ask the user something you could have looked up. Something you found that clashes with the idea is often the best first question.
 
 ## Each turn
@@ -40,7 +40,7 @@ Then follow the answer:
 
 ## What goes wrong
 
-* **Several questions in one.** "Who is it for, and how will you measure it?" gets half an answer. Ask the first.
+* **Several questions in one.** "Who is it for, and how will you measure it?" gets half an answer. Before you send, look for a second question mark, or an "and what" or "and who" that starts another question. Keep the one that matters most.
 * **An answer dressed as a question.** "Would App Configuration not be simpler?" is a suggestion. Ask what made them choose the other way.
 * **Praise, or agreeing to be polite.** Skip "great point" and go to the next question.
 * **Arguing.** Once they have heard the point and decided, it is their decision.
