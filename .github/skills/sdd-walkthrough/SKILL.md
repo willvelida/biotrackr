@@ -1,6 +1,6 @@
 ---
 name: sdd-walkthrough
-description: Take the user through finished Biotrackr work, or a part of the code, one step at a time, explaining what each part does and why it is there, and waiting for them between steps. Use when the user asks to be walked, taken or talked through a spec, a pull request, a branch or a feature, or wants a guided tour of something they did not write. Not for one question with a short answer, for judging whether work is right, or for writing documentation.
+description: Take the user through finished Biotrackr work, or a part of the code, one step at a time, explaining what each part does and why it is there, and waiting for them between steps. Use when the user asks to be walked, taken or talked through a spec, a pull request, a branch or a feature, wants a guided tour of something they did not write, or asks something partway through a walkthrough. Not for one question with a short answer, for judging whether work is right, or for writing documentation.
 ---
 
 # Walkthrough
