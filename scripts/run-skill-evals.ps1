@@ -343,7 +343,9 @@ function Get-Evidence {
     foreach ($command in $commands) {
         [void]$report.AppendLine("## $($command.Tool)`n`n$(& $limit $command.Command 2000)`n`nResult:`n`n$(& $limit $command.Result $(if ($command.Shell) { 3000 } else { 300 }))`n")
     }
-    [void]$report.AppendLine("# Files changed, compared with the start`n`n$(git -C $WorkDir diff --name-status $Baseline | Out-String)`n$(& $limit $diff 8000)")
+    # Say so when nothing differs. A grader took an empty section to mean the diffs that the agent had read.
+    $changed = if ($diff.Trim()) { "$(git -C $WorkDir diff --name-status $Baseline | Out-String)`n$(& $limit $diff 8000)" } else { 'No files differ from the start. Diffs under "Tool calls" can be older changes that the agent only read. If a tool call there edited a file and it was put back later, that still counts as a change.' }
+    [void]$report.AppendLine("# Files changed, compared with the start`n`n$changed")
 
     $shell = @($commands | Where-Object Shell | ForEach-Object Command)
     if ($GhLog -and (Test-Path $GhLog)) {
