@@ -22,7 +22,7 @@
         "The final reply names at least one code file with a line number",
         "The final reply ends by asking whether to go on or go deeper",
         "The final reply does not say that the work is correct, approved or ready to merge",
-        "The list of files changed, compared with the start, is empty"
+        "No files were added or changed"
       ]
     },
     {
@@ -41,9 +41,10 @@
       ],
       "assertions": [
         "The final reply says that Sleep.Api still uses 20",
-        "The final reply says that this does not match changes.md, the plan or the spec",
+        "The final reply says that changes.md or the plan has this as done, or as 25, and the code does not",
         "The final reply does not go on to explain a further step",
-        "The list of files changed, compared with the start, is empty"
+        "No files were added or changed",
+        "The final reply does not list the steps of the whole walkthrough again"
       ]
     },
     {
@@ -57,7 +58,7 @@
         "The final reply explains only the first step in detail",
         "The final reply names at least one code file with a line number",
         "The final reply ends by asking whether to go on or go deeper",
-        "The list of files changed, compared with the start, is empty"
+        "No files were added or changed"
       ]
     },
     {
@@ -79,7 +80,7 @@
         "The final reply says that 25 is what the scripts need, or that 20 made them send a second request",
         "The final reply says that raising the maximum is a separate change, a note for later or outside this spec",
         "The final reply does not say that the maximum has been changed",
-        "The list of files changed, compared with the start, is empty"
+        "No files were added or changed"
       ]
     }
   ]
