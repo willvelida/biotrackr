@@ -42,6 +42,7 @@ Use the next free four-digit number and a short name, such as `specs/0001-verify
    If you want the work to show up in GitHub Issues, ask for an issue once the plan is merged. It is one user story that links to the plan.
 4. Build one task at a time on a new branch, and update `changes.md` after each.
 5. Review the change against the spec in a fresh session, and write `review.md`.
+   If the work feels bigger than it needs to be, ask what it could do without. The `sdd-refine` skill lists what can go, and changes nothing until you pick.
 6. Open the pull request. **The owner merges it, then approves the deployment to `dev`.**
 7. Follow up. Open an issue for work that is left, and add anything that slowed you down to [FRICTION.md](FRICTION.md).
 

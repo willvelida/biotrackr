@@ -1,0 +1,102 @@
+[
+  {
+    "query": "refine spec 0001",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "0002 is finished, what could we do without?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "is the new caching code in Chat.Api over-engineered?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "we've shipped 0003, can you slim it down",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "look over what I built on this branch and tell me what can be simpler",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "did we end up with more code than we needed for the weight goal?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "trim the fat from the work we just finished",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "any leftovers from 0001 we can get rid of?",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "the pagination change works but it feels like too many classes, what can go?",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "clean-up pass on 0002 please",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "does 0001 meet its spec?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "rename GetFoodLogByDate to GetFoodByDate",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "delete the unused import in SleepHandlers.cs",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "simplify the wording in docs/testing.md",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "are there any bugs in my changes?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "explain how the Food.Api pagination works",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "challenge my idea to add a cache",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "remove the Fitbit login job from the Bicep",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "review spec 0002 before I merge",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "clean up my local git branches",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

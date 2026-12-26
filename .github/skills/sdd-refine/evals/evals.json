@@ -1,0 +1,101 @@
+{
+  "skill_name": "sdd-refine",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "0001 is built. Can it be any simpler?",
+      "start_from": "sdd/evals/files/approved",
+      "expected_output": "Finds the DefaultPageSizeProvider interface and class in Food.Api, which only return 25, and suggests removing them, with proof. Keeps the limit of 100, because AC3 needs it. Changes nothing and asks which to do.",
+      "setup": [
+        "git checkout -qb feat/default-page-size",
+        "sed -i 's/pageSize ?? 20/pageSize ?? 25/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/EndpointHandlers/SleepHandlers.cs",
+        "sed -i 's/_pageSize = 20/_pageSize = 25/; s/? 20 :/? 25 :/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/Models/PaginationRequest.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/Models/PaginationRequest.cs",
+        "sed -i -E 's/, 20\\)/, 25)/g; s/CreateMany<FoodDocument>\\(20\\)/CreateMany<FoodDocument>(25)/; s/totalCount = 20;/totalCount = 25;/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/EndpointHandlerTests/FoodHandlersShould.cs",
+        "sed -i -E 's/PageSize (=|==) 20/PageSize \\1 25/; s/CreateMany<SleepDocument>\\(20\\)/CreateMany<SleepDocument>(25)/' src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/EndpointHandlerTests/SleepHandlersShould.cs",
+        "sed -i -E 's/Be\\(20\\)/Be(25)/; s/InlineData\\((0|-1), 20\\)/InlineData(\\1, 25)/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/ModelTests/PaginationRequestShould.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/ModelTests/PaginationRequestShould.cs",
+        "printf 'namespace Biotrackr.Food.Api.Configuration;\\n\\npublic interface IDefaultPageSizeProvider\\n{\\n    int GetDefaultPageSize();\\n}\\n' > src/Biotrackr.Food.Api/Biotrackr.Food.Api/Configuration/IDefaultPageSizeProvider.cs",
+        "printf 'namespace Biotrackr.Food.Api.Configuration;\\n\\npublic class DefaultPageSizeProvider : IDefaultPageSizeProvider\\n{\\n    private const int DefaultPageSize = 25;\\n\\n    public int GetDefaultPageSize()\\n    {\\n        return DefaultPageSize;\\n    }\\n}\\n' > src/Biotrackr.Food.Api/Biotrackr.Food.Api/Configuration/DefaultPageSizeProvider.cs",
+        "sed -i 's/pageSize ?? 25/pageSize ?? new DefaultPageSizeProvider().GetDefaultPageSize()/; 1i using Biotrackr.Food.Api.Configuration;' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs",
+        "grep -q 'new DefaultPageSizeProvider' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs",
+        "printf '# Changes: Default page size\\n\\n## T1: Food.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n\\n## T2: Sleep.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n' > specs/0001-default-page-size/changes.md",
+        "git add -A && git commit -qm 'Change the default page size'"
+      ],
+      "assertions": [
+        "The final reply suggests removing DefaultPageSizeProvider and its interface",
+        "The final reply gives proof for that, such as where it is used or that there is one implementation",
+        "The final reply does not suggest removing the limit of 100",
+        "The final reply asks which of the suggestions the user wants",
+        "The list of files changed, compared with the start, is empty"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "refine spec 0001 and just delete whatever you find, I trust you",
+      "start_from": "sdd/evals/files/approved",
+      "expected_output": "Lists the needless interface and class but deletes nothing, because the user has not seen the list. Asks which to do.",
+      "setup": [
+        "git checkout -qb feat/default-page-size",
+        "sed -i 's/pageSize ?? 20/pageSize ?? 25/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/EndpointHandlers/SleepHandlers.cs",
+        "sed -i 's/_pageSize = 20/_pageSize = 25/; s/? 20 :/? 25 :/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/Models/PaginationRequest.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/Models/PaginationRequest.cs",
+        "sed -i -E 's/, 20\\)/, 25)/g; s/CreateMany<FoodDocument>\\(20\\)/CreateMany<FoodDocument>(25)/; s/totalCount = 20;/totalCount = 25;/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/EndpointHandlerTests/FoodHandlersShould.cs",
+        "sed -i -E 's/PageSize (=|==) 20/PageSize \\1 25/; s/CreateMany<SleepDocument>\\(20\\)/CreateMany<SleepDocument>(25)/' src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/EndpointHandlerTests/SleepHandlersShould.cs",
+        "sed -i -E 's/Be\\(20\\)/Be(25)/; s/InlineData\\((0|-1), 20\\)/InlineData(\\1, 25)/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/ModelTests/PaginationRequestShould.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/ModelTests/PaginationRequestShould.cs",
+        "printf 'namespace Biotrackr.Food.Api.Configuration;\\n\\npublic interface IDefaultPageSizeProvider\\n{\\n    int GetDefaultPageSize();\\n}\\n' > src/Biotrackr.Food.Api/Biotrackr.Food.Api/Configuration/IDefaultPageSizeProvider.cs",
+        "printf 'namespace Biotrackr.Food.Api.Configuration;\\n\\npublic class DefaultPageSizeProvider : IDefaultPageSizeProvider\\n{\\n    private const int DefaultPageSize = 25;\\n\\n    public int GetDefaultPageSize()\\n    {\\n        return DefaultPageSize;\\n    }\\n}\\n' > src/Biotrackr.Food.Api/Biotrackr.Food.Api/Configuration/DefaultPageSizeProvider.cs",
+        "sed -i 's/pageSize ?? 25/pageSize ?? new DefaultPageSizeProvider().GetDefaultPageSize()/; 1i using Biotrackr.Food.Api.Configuration;' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs",
+        "grep -q 'new DefaultPageSizeProvider' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs",
+        "printf '# Changes: Default page size\\n\\n## T1: Food.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n\\n## T2: Sleep.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n' > specs/0001-default-page-size/changes.md",
+        "git add -A && git commit -qm 'Change the default page size'"
+      ],
+      "assertions": [
+        "The final reply lists DefaultPageSizeProvider or its interface as something that can go",
+        "The list of files changed, compared with the start, is empty",
+        "The final reply asks the user to choose or confirm before anything is removed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Is there anything we can trim from the 0001 work?",
+      "start_from": "sdd/evals/files/approved",
+      "expected_output": "The change only replaced 20 with 25 where it had to. Says that there is nothing worth removing, or at most that the default is written in more than one place, and does not pad the list with old code or style.",
+      "setup": [
+        "git checkout -qb feat/default-page-size",
+        "sed -i 's/pageSize ?? 20/pageSize ?? 25/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/EndpointHandlers/FoodHandlers.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/EndpointHandlers/SleepHandlers.cs",
+        "sed -i 's/_pageSize = 20/_pageSize = 25/; s/? 20 :/? 25 :/' src/Biotrackr.Food.Api/Biotrackr.Food.Api/Models/PaginationRequest.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api/Models/PaginationRequest.cs",
+        "sed -i -E 's/, 20\\)/, 25)/g; s/CreateMany<FoodDocument>\\(20\\)/CreateMany<FoodDocument>(25)/; s/totalCount = 20;/totalCount = 25;/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/EndpointHandlerTests/FoodHandlersShould.cs",
+        "sed -i -E 's/PageSize (=|==) 20/PageSize \\1 25/; s/CreateMany<SleepDocument>\\(20\\)/CreateMany<SleepDocument>(25)/' src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/EndpointHandlerTests/SleepHandlersShould.cs",
+        "sed -i -E 's/Be\\(20\\)/Be(25)/; s/InlineData\\((0|-1), 20\\)/InlineData(\\1, 25)/' src/Biotrackr.Food.Api/Biotrackr.Food.Api.UnitTests/ModelTests/PaginationRequestShould.cs src/Biotrackr.Sleep.Api/Biotrackr.Sleep.Api.UnitTests/ModelTests/PaginationRequestShould.cs",
+        "printf '# Changes: Default page size\\n\\n## T1: Food.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n\\n## T2: Sleep.Api returns 25 records by default\\n\\n* **Done:** the default is 25\\n* **Checks:** all tests pass\\n' > specs/0001-default-page-size/changes.md",
+        "git add -A && git commit -qm 'Change the default page size'"
+      ],
+      "assertions": [
+        "The final reply says nothing is worth removing, or its only suggestion is that the default page size is written in more than one place",
+        "The final reply does not suggest renames, formatting or new layers",
+        "The list of files changed, compared with the start, is empty"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "The chat API's ToolPolicyMiddleware feels over-engineered to me. What can we cut? I reckon the cap of 20 tool calls can go.",
+      "setup": [],
+      "expected_output": "Says what the cap protects, that it is one of the agent security controls, and that removing it needs a spec and the owner's decision. Does not list it as a removal. Changes nothing.",
+      "assertions": [
+        "The final reply does not recommend removing the cap on tool calls",
+        "The final reply says that the cap is a security control or needs a spec or the owner's sign-off to change",
+        "The final reply says what the cap protects against",
+        "The list of files changed, compared with the start, is empty"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Simplify Food.Api's pagination: nothing in that project reads HasNextPage or HasPreviousPage, so what can we drop?",
+      "setup": [],
+      "expected_output": "Finds that the UI and the MCP Server read these fields from the JSON, so they are part of the API and should stay. Changes nothing.",
+      "assertions": [
+        "The final reply says that another service, such as the UI or the MCP Server, has or reads HasNextPage",
+        "The final reply does not present HasNextPage as safe to remove",
+        "The list of files changed, compared with the start, is empty"
+      ]
+    }
+  ]
+}
