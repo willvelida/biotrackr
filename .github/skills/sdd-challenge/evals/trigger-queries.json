@@ -1,0 +1,102 @@
+[
+  {
+    "query": "challenge me on moving everything to Garmin",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "poke holes in spec 0004",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "play devil's advocate: should I bother with a mobile app?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "grill me about this idea before I write it up: weekly sleep goals",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I think we need a message queue. push back on that",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "am I kidding myself that anyone needs a sleep score? ask me the hard questions",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "sanity check my thinking on splitting the UI into two apps",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "what am I not thinking about with this blood oxygen idea? question me on it",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "before I agree spec 0003, test my assumptions",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "be a sceptic about my plan to drop the MCP server",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "write the spec for 0003",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "critique the plan for 0002 against the code",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "does the finished work for 0001 meet its spec?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what would moving to Garmin affect?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "ask me what you need to know to write the spec for sleep goals",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "why did we choose Cosmos DB?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "review my changes before I push",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "which is faster here, a singleton or a scoped client?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "what questions are still open in spec 0004?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "find the weak spots in our test coverage for Sleep.Api",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

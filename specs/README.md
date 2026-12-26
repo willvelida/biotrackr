@@ -1,7 +1,7 @@
 ---
 title: Specs
 description: How work is specified, approved, and recorded in this folder, and what must stay out of it
-ms.date: 2026-12-25
+ms.date: 2026-12-26
 ---
 
 Each piece of work that needs a plan gets a folder here. The files are committed so that every agent, including Copilot's cloud agent, can read what was agreed.
@@ -9,6 +9,8 @@ Each piece of work that needs a plan gets a folder here. The files are committed
 The reasons are in [the decision record](../docs/decision-records/2026-12-25-sdd-research-and-critique.md).
 
 Ask Copilot to start or carry on a piece of work, and the `sdd` skill works out which step is next. Each step has its own skill in `.github/skills/`.
+
+To test an idea before you spend time on it, ask Copilot to challenge you. The `sdd-challenge` skill asks one question at a time and writes no files. It is optional, and approves nothing.
 
 ## When you need a spec
 
