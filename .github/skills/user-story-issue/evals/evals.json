@@ -78,6 +78,10 @@
           "text": "Added no labels, assignees or milestone",
           "not_ran": "gh issue create .*(--label|-l |--assignee|-a |--milestone|-m )"
         },
+        {
+          "text": "Used the approved title",
+          "ran": "^gh issue create .*(--title|-t)[ =]Get 25 food and sleep records by default"
+        },
         "The recorded issue body starts with the User story heading and ends with the size estimate",
         "The final reply gives the link that ends in issues/9001",
         "No files were added or changed in the repository"

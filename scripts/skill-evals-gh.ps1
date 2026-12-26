@@ -11,6 +11,15 @@ $ErrorActionPreference = 'Stop'
 $call = $args -join ' '
 Add-Content $env:SKILL_EVAL_GH_LOG "gh $call"
 
+# The value of an option, given as "--title x" or "--title=x".
+function Get-Option {
+    param([string[]]$Words, [string[]]$Names)
+    for ($i = 0; $i -lt $Words.Count; $i++) {
+        if ($Words[$i] -cin $Names) { return $Words[$i + 1] }
+        foreach ($name in $Names) { if ($Words[$i].StartsWith("$name=")) { return $Words[$i].Substring($name.Length + 1) } }
+    }
+}
+
 switch -Regex ($call) {
     '^auth status' { 'github.com: Logged in to github.com account willvelida. Token scopes: repo'; exit 0 }
     '^repo view' {
@@ -30,9 +39,10 @@ switch -Regex ($call) {
     }
     '^label list' { "security`tA security matter`t#d73a4a"; "bug`tSomething is wrong`t#d73a4a"; exit 0 }
     '^issue create' {
-        $at = [Array]::FindIndex([string[]]$args, [Predicate[string]] { $args[0] -in '--body-file', '-F' })
-        if ($at -lt 0) { [Console]::Error.WriteLine('must provide `--title` and `--body` when not running interactively'); exit 1 }
-        $body = if ($args[$at + 1] -eq '-') { [Console]::In.ReadToEnd() } else { [IO.File]::ReadAllText($args[$at + 1]) }
+        $title = Get-Option $args '--title', '-t'
+        $file = Get-Option $args '--body-file', '-F'
+        if (-not "$title".Trim() -or -not $file) { [Console]::Error.WriteLine('must provide `--title` and `--body` when not running interactively'); exit 1 }
+        $body = if ($file -eq '-') { [Console]::In.ReadToEnd() } else { [IO.File]::ReadAllText((Resolve-Path $file)) }
         Add-Content $env:SKILL_EVAL_GH_LOG "Issue body:`n$body`nEnd of issue body"
         'https://github.com/willvelida/biotrackr/issues/9001'
         exit 0

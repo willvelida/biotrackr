@@ -229,7 +229,15 @@ function Invoke-Copilot {
         if (-not $IsWindows) { throw 'Tasks with gh_issues only run on Windows, where the stand-in can sit in front of gh.exe.' }
         $bin = New-Item "$profileDir/bin" -ItemType Directory -Force
         Copy-Item $StandInGh "$bin/gh.ps1"
-        [IO.File]::WriteAllText("$bin/gh", "#!/usr/bin/env bash`nexec pwsh -NoProfile -File `"`$(cygpath -w `"`$(dirname `"`$0`")`")/gh.ps1`" `"`$@`"`n")
+        # Splits --name=value in two, because "pwsh -File" cuts such a word at the first colon.
+        [IO.File]::WriteAllText("$bin/gh", (@(
+                    '#!/usr/bin/env bash'
+                    'words=()'
+                    'for word in "$@"; do'
+                    '  if [[ $word == --*=* ]]; then words+=("${word%%=*}" "${word#*=}"); else words+=("$word"); fi'
+                    'done'
+                    'exec pwsh -NoProfile -File "$(cygpath -w "$(dirname "$0")")/gh.ps1" "${words[@]}"'
+                ) -join "`n") + "`n")
         $start.Environment['PATH'] = "$bin;$($start.Environment['PATH'])"
         $start.Environment['SKILL_EVAL_GH_LOG'] = $GhLog
         $start.Environment['SKILL_EVAL_GH_ISSUES'] = $GhIssues
@@ -484,7 +492,7 @@ else {
         }
 
         $baseline = git -C $clone rev-parse HEAD
-        $gh = if ($null -ne $case.gh_issues) { @{ GhLog = "$dir/gh-calls.log"; GhIssues = ConvertTo-Json @($case.gh_issues) -Compress -Depth 5 -AsArray } } else { @{} }
+        $gh = if ($null -ne $case.gh_issues) { @{ GhLog = "$dir/gh-calls.log"; GhIssues = ConvertTo-Json @($case.gh_issues) -Compress -Depth 5 } } else { @{} }
         $StandInGh = $using:standInGh
         New-Item $dir -ItemType Directory -Force | Out-Null
         $result = Invoke-Copilot -Prompt $case.prompt -WorkDir $clone -OutDir $dir -TimeoutSeconds 900 @gh
