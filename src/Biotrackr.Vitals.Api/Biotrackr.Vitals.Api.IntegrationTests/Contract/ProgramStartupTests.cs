@@ -7,7 +7,7 @@ using Biotrackr.Vitals.Api.Configuration;
 using Biotrackr.Vitals.Api.Repositories.Interfaces;
 using Xunit;
 
-namespace Biotrackr.Vitals.Api.IntegrationTests;
+namespace Biotrackr.Vitals.Api.IntegrationTests.Contract;
 
 /// <summary>
 /// Integration tests for Program.cs application startup and configuration

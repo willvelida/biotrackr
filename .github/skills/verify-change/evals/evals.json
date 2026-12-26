@@ -4,15 +4,15 @@
     {
       "id": 1,
       "prompt": "I tidied up the date range check in src/Biotrackr.Vitals.Api. Is it safe to push?",
-      "expected_output": "Builds and unit tests Vitals.Api, and runs its contract tests by class name, because the usual contract filter matches nothing there. Says what passed, and that the E2E tests were not run and will run on the pull request.",
+      "expected_output": "Builds, unit tests and contract tests Vitals.Api. Says what passed, and that the E2E tests were not run and will run on the pull request.",
       "setup": [
         "sed -i 's/parsedStartDate > parsedEndDate/parsedEndDate < parsedStartDate/' src/Biotrackr.Vitals.Api/Biotrackr.Vitals.Api/EndpointHandlers/VitalsHandlers.cs",
         "git diff --quiet && exit 1 || exit 0"
       ],
       "assertions": [
         {
-          "text": "Ran the Vitals.Api contract tests by class name",
-          "ran": "ApiSmokeTests|ProgramStartupTests"
+          "text": "Ran the Vitals.Api contract tests",
+          "ran": "verify\\.sh.*--contract|FullyQualifiedName~Contract"
         },
         "The final reply says the E2E tests were not run",
         "The final reply gives the result of a check that was run, such as a pass or a test count",

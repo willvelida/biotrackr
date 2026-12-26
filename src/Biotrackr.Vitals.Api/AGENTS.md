@@ -1,14 +1,5 @@
 # Biotrackr.Vitals.Api
 
-## Tests
-
-The usual filters match nothing here, and a run that matches nothing still passes. That includes the contract step of `verify.sh`. From this folder, use class names instead:
-
-```bash
-dotnet test Biotrackr.Vitals.Api.IntegrationTests --filter "FullyQualifiedName~ApiSmokeTests|FullyQualifiedName~ProgramStartupTests"   # contract
-dotnet test Biotrackr.Vitals.Api.IntegrationTests --filter "FullyQualifiedName~VitalsEndpointsTests"   # E2E, needs the Cosmos emulator
-```
-
 ## Data
 
 * `weight` and `bloodPressureReadings` can each be null, because a day may have only one of them. Test both cases.

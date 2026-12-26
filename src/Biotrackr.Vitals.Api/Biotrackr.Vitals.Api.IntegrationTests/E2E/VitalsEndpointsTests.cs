@@ -6,7 +6,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Xunit;
 
-namespace Biotrackr.Vitals.Api.IntegrationTests;
+namespace Biotrackr.Vitals.Api.IntegrationTests.E2E;
 
 /// <summary>
 /// End-to-end integration tests for Vitals API endpoints

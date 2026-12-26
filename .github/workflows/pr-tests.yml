@@ -165,14 +165,12 @@ jobs:
                 fail_below_min: ${{ matrix.service != 'Biotrackr.Activity.Svc' }}
                 thresholds: '70 80'
 
-            # Vitals.Api contract tests are not in a "Contract" namespace, so they are
-            # matched by class name.
             - name: Run contract tests
               if: hashFiles(format('src/{0}/{0}.IntegrationTests/*.csproj', matrix.service)) != ''
               working-directory: src/${{ matrix.service }}/${{ matrix.service }}.IntegrationTests
               run: |
                 dotnet test \
-                  --filter "FullyQualifiedName~Contract|FullyQualifiedName~ApiSmokeTests|FullyQualifiedName~ProgramStartupTests" \
+                  --filter "FullyQualifiedName~Contract" \
                   -- RunConfiguration.TreatNoTestsAsError=true
 
     e2e:
@@ -223,13 +221,11 @@ jobs:
                 sudo cp emulatorcert.crt /usr/local/share/ca-certificates/
                 sudo update-ca-certificates
 
-            # Vitals.Api E2E tests are not in an "E2E" namespace, so they are matched by
-            # class name.
             - name: Run E2E tests
               working-directory: src/${{ matrix.service }}/${{ matrix.service }}.IntegrationTests
               run: |
                 dotnet test \
-                  --filter "FullyQualifiedName~E2E|FullyQualifiedName~VitalsEndpointsTests" \
+                  --filter "FullyQualifiedName~E2E" \
                   -- RunConfiguration.TreatNoTestsAsError=true
 
     # Uses the same tools and limits as the deploy workflows, so an image that passes
