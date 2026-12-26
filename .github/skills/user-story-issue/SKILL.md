@@ -36,8 +36,9 @@ your final reply and stop there. Nobody being there to answer is not a yes.
 ## Prerequisites
 
 * GitHub CLI authenticated with issue write access: `gh auth status`
-* A target repository. Default to the current repository (`gh repo view --json nameWithOwner`)
-  and confirm it with the user before creating anything.
+* A target repository. Default to the current repository, and confirm it with the user
+  before creating anything. Look it up with `gh repo view --json nameWithOwner`, because
+  the folder name can be wrong.
 
 ## Starting from a merged plan
 
@@ -76,8 +77,8 @@ Use this when the request names a spec or plan. It replaces step 1 of the workfl
    changes size. Batch related questions in one form rather than asking one at a time.
    Never invent a persona, a benefit or acceptance criteria to fill a gap, and do not
    read the code to guess them. A one-line idea always has gaps, so ask before drafting.
-2. Challenge the story against the quality checks below. Push back with a concrete
-   rewrite when a check fails, and ask the user to choose.
+2. Challenge the story against the quality checks below, in the same reply as your
+   questions. Push back with a concrete rewrite when a check fails, and ask the user to choose.
 3. Check size. If the story is larger than `L`, spans several personas, or bundles
    several steps of a process, propose a split (one story per persona or per step)
    and let the user pick which stories to file.
