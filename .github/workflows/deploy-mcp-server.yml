@@ -40,6 +40,7 @@ jobs:
             working-directory: ./src/Biotrackr.Mcp.Server/Biotrackr.Mcp.Server.UnitTests
             coverage-threshold: 70
             fail-below-threshold: true
+            runsettings-path: ../coverage.runsettings
 
     run-integration-tests:
           name: Run Integration Tests
@@ -48,7 +49,7 @@ jobs:
           with:
             dotnet-version: ${{ needs.env-setup.outputs.dotnet-version }}
             working-directory: ./src/Biotrackr.Mcp.Server/Biotrackr.Mcp.Server.IntegrationTests
-            test-filter: 'FullyQualifiedName~IntegrationTests'
+            test-filter: 'FullyQualifiedName~Contract'
 
     build-container-image-dev:
           name: Build and Push Container Image

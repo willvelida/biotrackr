@@ -39,6 +39,7 @@ jobs:
       working-directory: ./src/Biotrackr.UI/Biotrackr.UI.UnitTests
       coverage-threshold: 70
       fail-below-threshold: true
+      runsettings-path: ../coverage.runsettings
 
   build-container-image-dev:
     name: Build and Push Container Image
