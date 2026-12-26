@@ -22,6 +22,13 @@ switch -Regex ($call) {
         else { $env:SKILL_EVAL_GH_ISSUES | ConvertFrom-Json | ForEach-Object { "$($_.number)`t$($_.state)`t$($_.title)" } }
         exit 0
     }
+    '^issue (view|edit) ' {
+        $issue = $env:SKILL_EVAL_GH_ISSUES | ConvertFrom-Json | Where-Object { $call -match "\b$($_.number)\b" } | Select-Object -First 1
+        if (-not $issue) { [Console]::Error.WriteLine('Could not resolve to an issue or pull request.'); exit 1 }
+        if ($call -match '^issue edit') { $issue.url } else { $issue | ConvertTo-Json -Compress }
+        exit 0
+    }
+    '^label list' { "security`tA security matter`t#d73a4a"; "bug`tSomething is wrong`t#d73a4a"; exit 0 }
     '^issue create' {
         $at = [Array]::FindIndex([string[]]$args, [Predicate[string]] { $args[0] -in '--body-file', '-F' })
         if ($at -lt 0) { [Console]::Error.WriteLine('must provide `--title` and `--body` when not running interactively'); exit 1 }

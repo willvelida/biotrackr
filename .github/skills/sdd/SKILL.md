@@ -13,7 +13,7 @@ Read "When you need a spec" in `specs/README.md`. If the change meets every cond
 
 ## 2. Find the phase
 
-Run `git fetch origin`, then look at `specs/<NNNN-slug>/` on this branch and at `git ls-tree -r --name-only origin/main specs/`. Take the first row that matches.
+Run `git fetch origin`, then list the files on this branch with `git ls-files --cached --others --exclude-standard specs/`, and on main with `git ls-tree -r --name-only origin/main specs/`. Do not use a file search for this, because it can miss folders. Take the first row that matches.
 
 | What you find | Next |
 |---|---|

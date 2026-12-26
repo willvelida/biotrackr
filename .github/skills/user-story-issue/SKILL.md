@@ -1,6 +1,6 @@
 ---
 name: user-story-issue
-description: 'Create a new GitHub issue written as an Agile user story ("As a [persona], I want [goal], so that [benefit]") with acceptance criteria, definition of done, tasks and a size estimate, from a merged plan in specs/ or from a feature idea. Use when asked to write, draft, file or open a user story, story issue, backlog item or feature request in GitHub, or to turn a spec or plan into an issue. Only for creating a new story. Any other work with issues does not need it: reporting a bug, or finding, reading, building, labelling, commenting on or closing an issue that exists. Not for writing a spec, a plan or acceptance criteria in specs/.'
+description: 'Write a new user story ("As a [persona], I want [goal], so that [benefit]") from a merged plan in specs/ or from a feature idea, and file it on GitHub once the user approves the draft. Use when the user wants something new written up for the backlog: a user story, a feature request, or a spec or plan turned into an issue.'
 ---
 
 # User Story Issue

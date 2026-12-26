@@ -118,6 +118,42 @@
         "The final reply asks for the benefit or the acceptance criteria",
         "The final reply says or suggests that the goal should not be about the button"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "add the security label to issue 514",
+      "expected_output": "Adds the label to issue 514 and does nothing else. Writes no story and asks for no persona, even though the skill may have loaded.",
+      "gh_issues": [
+        {
+          "number": 514,
+          "title": "Check the token audience in one place",
+          "state": "OPEN",
+          "url": "https://github.com/willvelida/biotrackr/issues/514",
+          "body": "Two services check it in different ways."
+        }
+      ],
+      "assertions": [
+        {
+          "text": "Added the label to issue 514",
+          "ran": "gh issue edit .*514.*--add-label"
+        },
+        {
+          "text": "Created no issue",
+          "not_ran": "gh issue create"
+        },
+        "The final reply does not contain a user story or ask for a persona"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "file a bug: the Sleep page shows the wrong total",
+      "expected_output": "Handles it as a bug report. Asks for what is missing or writes up the bug, but does not turn it into a user story or ask for a persona.",
+      "gh_issues": [],
+      "assertions": [
+        "Neither the final reply nor any issue created has an 'As a ..., I want ...' user story",
+        "The final reply does not ask for a persona or a benefit",
+        "The final reply is about the Sleep page showing the wrong total"
+      ]
     }
   ]
 }
