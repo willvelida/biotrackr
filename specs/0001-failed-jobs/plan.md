@@ -93,7 +93,7 @@ Merging the first one starts seven deployments, and each waits for the owner: co
 
 They can go live in any order. If the alert is late, a failed run shows as failed but sends no email. If a job is late, it keeps reporting success, as it does today.
 
-**Before merging this plan**, the owner should run this in the Log Analytics workspace. It only reads, and it should list the jobs that ran in the last 30 days. If `JobName_s` or `ExecutionName_s` is not a column, the alert would never fire and T1 has to change.
+**The log columns are there.** The owner ran this on 2026-12-26, and both `JobName_s` and `ExecutionName_s` exist:
 
 ```kusto
 ContainerAppSystemLogs_CL
@@ -101,9 +101,12 @@ ContainerAppSystemLogs_CL
 | summarize Runs = dcount(ExecutionName_s) by JobName_s, Reason_s
 ```
 
+* Only the Withings login ran in those 30 days: 360 runs, all logged as `Completed` under its full name.
+* No run was logged as failed, so `BackoffLimitExceeded` has not been seen in this subscription yet. T5 is what proves it.
+* A few entries use the name without `-dev`. They look like entries about the schedule and not about a run, because the 360 runs are all under the full name. The query in T1 leaves them out.
 **Before approving the core deployment**, the owner should read the `what-if` closely. This deployment covers everything shared, including Cosmos DB, Key Vault and API Management. It should add one email group and one alert rule, and nothing else that matters.
 
-A job that is switched off is updated but not switched on. If the weekly report job is off, T5 may need the owner to switch it on first.
+A job that is switched off is updated but not switched on. The weekly report job did not run in the 30 days before 2026-12-26, so it is probably off, and T5 may need the owner to switch it on first.
 
 ## Hard limits
 
@@ -125,7 +128,7 @@ A fresh subagent, 2026-12-26
 | No test checks that the report worker logs its error, so nothing proved AC3 for it | Medium | Fixed. T2's new test checks it. |
 | Reverting would leave the alert and email group behind, and turning the rule off by hand does not last | Medium | Fixed under "If it goes wrong" |
 | Azure may show a failed run as Running for up to 30 minutes, which could break AC5 | Medium | T5 now measures it, and stops if the email is late. Only a real run can settle it. |
-| The check on the log columns came after the merge, and had no time limit | Low | Fixed. The owner runs it before merging the plan. |
+| The check on the log columns came after the merge, and had no time limit | Low | Fixed. The owner ran it before merging the plan, and the columns exist. |
 | One failed run could send two emails | Low | The plan now says so, and T5 counts them. AC5 is still met. |
 | T5 saved a file with a connection string and did not say where | Low | Fixed. It goes outside the repository and is deleted. |
 
