@@ -2,7 +2,7 @@
 #Requires -Version 7.4
 <#
 .SYNOPSIS
-    Tests a skill in .github/skills with Copilot CLI.
+    Tests a skill in .github/skills, or an agent in .github/agents, with Copilot CLI.
 
 .DESCRIPTION
     Follows https://agentskills.io/skill-creation/evaluating-skills. There are three modes:
@@ -14,9 +14,14 @@
     output   Does each task in evals/evals.json twice, with and without the skill, then
              grades both against the task's assertions.
 
+    With -Agent, check and output work the same way for .github/agents/<name>.agent.md. Its tasks
+    are in .github/agents/evals/<name>.json, and each one runs with that agent and with none.
+    There is no trigger mode for agents, because the user picks them.
+
     Every run starts Copilot with an empty profile, so your own skills, plugins and
     instructions do not affect the result. Runs work in a throwaway copy of your last
-    commit, plus AGENTS.md and .github/skills as they are now. The copy has its own Git
+    commit, without the numbered specs, plus AGENTS.md, .github/skills, .github/agents and
+    .github/hooks as they are now. The copy has its own Git
     history, so earlier versions of the skill and its answers are not in it.
 
     The only remote is another throwaway copy. The Azure and Git logins are hidden, and gh and
@@ -33,10 +38,22 @@
     gh_issues        A list of issues that exist already, or []. Replaces gh with a stand-in
                      that records each call and never reaches GitHub.
 
+    An assertion is a sentence that a model grades, or an object that is checked by code. Prefer
+    code, because a model sometimes gets it wrong. The object has "text" and one of these:
+
+    ran, not_ran     A pattern that a shell command must match, or must not.
+    called           A pattern that a tool call must match, such as "^task .*wearables-expert".
+    only_changed     A pattern for the only files that may differ. "^$" means none may.
+    check            A Bash command to run in the copy afterwards. It must exit 0. $SKILLS is the
+                     real skills folder, because a run without the skill has no copy of its scripts.
+
     Runs use AI credits, and Copilot's efficiency setting to keep the cost down. Results go to a temp folder and are never committed.
 
 .PARAMETER Skill
     Folder name under .github/skills.
+
+.PARAMETER Agent
+    File name under .github/agents, without .agent.md.
 
 .PARAMETER Mode
     check, trigger or output.
@@ -63,13 +80,20 @@
 
 .EXAMPLE
     pwsh scripts/run-skill-evals.ps1 -Skill verify-change -Mode output -Id 1,3
+
+.EXAMPLE
+    pwsh scripts/run-skill-evals.ps1 -Agent security-engineer -Mode output -Runs 3
 #>
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)]
+    [Parameter(Mandatory, ParameterSetName = 'Skill')]
     [ValidatePattern('^[a-z0-9]+(-[a-z0-9]+)*$')]
     [string]$Skill,
+
+    [Parameter(Mandatory, ParameterSetName = 'Agent')]
+    [ValidatePattern('^[a-z0-9]+(-[a-z0-9]+)*$')]
+    [string]$Agent,
 
     [Parameter(Mandatory)]
     [ValidateSet('check', 'trigger', 'output')]
@@ -90,11 +114,66 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
-$skillDir = Join-Path $repo ".github/skills/$Skill"
+$skillsRoot = Join-Path $repo '.github/skills'
+$skillDir = Join-Path $skillsRoot $Skill
+$name = if ($Agent) { $Agent } else { $Skill }
+$evalFile = if ($Agent) { Join-Path $repo ".github/agents/evals/$Agent.json" } else { Join-Path $skillDir 'evals/evals.json' }
 # pwsh -File passes 1,3 as text, and a cast to int[] would read it as 13.
 $only = @($Id -split ',' | Where-Object { $_ } | ForEach-Object { [int]$_ })
 
 #region Functions
+
+function Test-EvalFile {
+    param([string]$Path, [string]$Name, [string]$SkillsRoot)
+
+    if (-not (Test-Path $Path)) { return "$(Split-Path $Path -Leaf) with the tasks is missing. It should be at $Path." }
+    $evals = Get-Content $Path -Raw | ConvertFrom-Json
+    $for = $evals.skill_name ?? $evals.agent_name
+    if ($for -ne $Name) { "$(Split-Path $Path -Leaf) is for '$for'." }
+    if (@($evals.evals).Count -lt 3) { "$(Split-Path $Path -Leaf) needs at least 3 tasks." }
+    foreach ($case in $evals.evals) {
+        if (-not $case.prompt -or -not $case.expected_output -or @($case.assertions).Count -eq 0) {
+            "Eval $($case.id) needs a prompt, an expected_output and assertions."
+        }
+        foreach ($assertion in $case.assertions | Where-Object { $_ -isnot [string] }) {
+            $kinds = @($assertion.PSObject.Properties.Name | Where-Object { $_ -ne 'text' })
+            if (-not $assertion.text -or $kinds.Count -ne 1 -or $kinds[0] -notin 'ran', 'not_ran', 'called', 'only_changed', 'check') {
+                "Eval $($case.id) has an assertion that needs text and one of: ran, not_ran, called, only_changed, check."
+            }
+        }
+        if ($case.start_from -and -not (Test-Path (Join-Path $SkillsRoot $case.start_from))) {
+            "Eval $($case.id) starts from .github/skills/$($case.start_from), which does not exist."
+        }
+    }
+}
+
+function Test-AgentFile {
+    param([string]$Path, [string]$Agent)
+
+    if (-not (Test-Path $Path)) { return "There is no agent at $Path." }
+    $text = (Get-Content $Path -Raw).Replace("`r`n", "`n")
+    $front = [regex]::Match($text, '\A---\n(.*?)\n---\n(.*)\z', 'Singleline')
+    if (-not $front.Success) { return 'The file must start with frontmatter between two --- lines.' }
+
+    $fields = $front.Groups[1].Value
+    $name = [regex]::Match($fields, '(?m)^name:\s*(\S+)\s*$').Groups[1].Value
+    if ($name -ne $Agent) { "name is '$name', but it must match the file, '$Agent'." }
+    if ($fields -notmatch '(?m)^description:\s*\S.*\b(use|ask)\b') { 'description must be on one line, and say when to use the agent.' }
+
+    # Copilot ignores a name that it does not know, so a typing mistake would quietly remove a tool.
+    $tools = [regex]::Match($fields, '(?m)^tools:\s*\[(.*)\]\s*$')
+    if (-not $tools.Success) { 'tools is missing. Without it, the agent gets every tool.' }
+    foreach ($tool in [regex]::Matches($tools.Groups[1].Value, '["'']([^"'']+)["'']')) {
+        $value = $tool.Groups[1].Value
+        if ($value -notin 'read', 'search', 'edit', 'execute', 'agent', 'web', 'todo' -and $value -notmatch '^[\w.-]+/[\w*-]+$') { "tools has '$value', which is not a tool Copilot knows." }
+    }
+
+    $body = $front.Groups[2].Value
+    if ($body.Length -gt 30000) { "The instructions have $($body.Length) characters. The limit is 30,000." }
+    foreach ($skill in [regex]::Matches($body, 'the `([a-z0-9-]+)` skill')) {
+        if (-not (Test-Path (Join-Path $skillsRoot $skill.Groups[1].Value))) { "It mentions the skill '$($skill.Groups[1].Value)', which does not exist." }
+    }
+}
 
 function Test-SkillFile {
     param([string]$SkillDir, [string]$Skill)
@@ -125,21 +204,7 @@ function Test-SkillFile {
         $problems.Add("SKILL.md mentions $($link.Value), which does not exist.")
     }
 
-    $evalFile = Join-Path $SkillDir 'evals/evals.json'
-    if (Test-Path $evalFile) {
-        $evals = Get-Content $evalFile -Raw | ConvertFrom-Json
-        if ($evals.skill_name -ne $Skill) { $problems.Add("evals.json is for '$($evals.skill_name)'.") }
-        if (@($evals.evals).Count -lt 3) { $problems.Add('evals.json needs at least 3 tasks.') }
-        foreach ($case in $evals.evals) {
-            if (-not $case.prompt -or -not $case.expected_output -or @($case.assertions).Count -eq 0) {
-                $problems.Add("Eval $($case.id) needs a prompt, an expected_output and assertions.")
-            }
-            if ($case.start_from -and -not (Test-Path (Join-Path (Split-Path $SkillDir) $case.start_from))) {
-                $problems.Add("Eval $($case.id) starts from .github/skills/$($case.start_from), which does not exist.")
-            }
-        }
-    }
-    else { $problems.Add('evals/evals.json is missing.') }
+    foreach ($problem in Test-EvalFile -Path (Join-Path $SkillDir 'evals/evals.json') -Name $Skill -SkillsRoot (Split-Path $SkillDir)) { $problems.Add($problem) }
 
     $queryFile = Join-Path $SkillDir 'evals/trigger-queries.json'
     if (Test-Path $queryFile) {
@@ -157,7 +222,7 @@ function Test-SkillFile {
 }
 
 function Copy-RepoForEval {
-    param([string]$Path, [string]$Repo, [string]$Skill, [bool]$WithSkill)
+    param([string]$Path, [string]$Repo, [string]$Skill, [string]$Agent, [bool]$WithSkill)
 
     # A copy with new history. A clone would let a run read the answers in old commits.
     New-Item $Path -ItemType Directory -Force | Out-Null
@@ -179,9 +244,25 @@ function Copy-RepoForEval {
     Copy-Item (Join-Path $Repo '.github/skills') $skills -Recurse
     # The answers must not be readable during a run.
     Get-ChildItem $skills -Directory | ForEach-Object { Join-Path $_.FullName 'evals' } | Where-Object { Test-Path $_ } | Remove-Item -Recurse -Force
-    if (-not $WithSkill) { Remove-Item (Join-Path $skills $Skill) -Recurse -Force }
+    if ($Skill -and -not $WithSkill) { Remove-Item (Join-Path $skills $Skill) -Recurse -Force }
 
-    # Commit it, so the run starts from a clean tree. The hooks are not turned on in a copy.
+    $agents = Join-Path $Path '.github/agents'
+    if (Test-Path $agents) { Remove-Item $agents -Recurse -Force }
+    if (Test-Path (Join-Path $Repo '.github/agents')) {
+        Copy-Item (Join-Path $Repo '.github/agents') $agents -Recurse
+        Remove-Item (Join-Path $agents 'evals') -Recurse -Force -ErrorAction SilentlyContinue
+        if ($Agent -and -not $WithSkill) { Remove-Item (Join-Path $agents "$Agent.agent.md") -Force }
+    }
+
+    # Tasks bring their own numbered specs. A real one with the same number would be picked up instead.
+    Get-ChildItem (Join-Path $Path 'specs') -Directory -ErrorAction SilentlyContinue | Where-Object Name -Match '^\d{4}-' | Remove-Item -Recurse -Force
+
+    # Copilot runs these, and an agent file can depend on them.
+    $hooks = Join-Path $Path '.github/hooks'
+    if (Test-Path $hooks) { Remove-Item $hooks -Recurse -Force }
+    if (Test-Path (Join-Path $Repo '.github/hooks')) { Copy-Item (Join-Path $Repo '.github/hooks') $hooks -Recurse }
+
+    # Commit it, so the run starts from a clean tree. The Git hooks are not turned on in a copy.
     git -C $Path add -A 2>&1 | Out-Null
     git -C $Path commit --quiet -m 'eval baseline'
     if ($LASTEXITCODE -ne 0) { throw "Could not commit the copy in $Path." }
@@ -194,11 +275,13 @@ function Copy-RepoForEval {
 }
 
 function Invoke-Copilot {
-    param([string]$Prompt, [string]$WorkDir, [string]$OutDir, [string[]]$Tools, [int]$TimeoutSeconds, [string]$StopWhenSkill, [string]$GhLog, [string]$GhIssues, [switch]$ReadOnly)
+    param([string]$Prompt, [string]$WorkDir, [string]$OutDir, [string[]]$Tools, [int]$TimeoutSeconds, [string]$StopWhenSkill, [string]$GhLog, [string]$GhIssues, [switch]$ReadOnly, [string]$Agent)
 
     New-Item $OutDir -ItemType Directory -Force | Out-Null
     $profileDir = Join-Path ([IO.Path]::GetTempPath()) "skill-eval-$([guid]::NewGuid().ToString('n').Substring(0, 12))"
     New-Item "$profileDir/azure", "$profileDir/gh", "$profileDir/copilot" -ItemType Directory -Force | Out-Null
+    # Copilot runs the hooks of a repository only in a trusted folder. Without this, the guardrail is off.
+    [IO.File]::WriteAllText("$profileDir/copilot/config.json", (@{ trustedFolders = @($WorkDir) } | ConvertTo-Json))
     # az keeps its Bicep compiler next to its login. Copy the compiler only.
     $bicep = Join-Path $HOME '.azure/bin'
     if (Test-Path $bicep) { Copy-Item $bicep "$profileDir/azure/bin" -Recurse }
@@ -264,6 +347,7 @@ function Invoke-Copilot {
     }
     $usageFile = Join-Path $OutDir 'usage.json'
     foreach ($argument in '-p', $Prompt, '--output-format', 'json', '--usage-output-file', $usageFile, '--no-ask-user') { $start.ArgumentList.Add($argument) }
+    if ($Agent) { $start.ArgumentList.Add('--agent'); $start.ArgumentList.Add($Agent) }
     if ($Tools) {
         $start.ArgumentList.Add('--available-tools')
         foreach ($tool in $Tools) { $start.ArgumentList.Add($tool) }
@@ -316,8 +400,21 @@ function Invoke-Copilot {
     }
 }
 
+# Records the files as they are, and returns the id of that record. It uses its own index, so the
+# agent still sees its changes as uncommitted. docs/scratch is ignored by Git, but agents write there.
+function Save-FileState {
+    param([string]$Path, [string]$Bash)
+
+    Push-Location $Path
+    # Set inside Bash, because tasks run in parallel and share PowerShell's environment.
+    $tree = & $Bash -c 'export GIT_INDEX_FILE=.git/eval-index; git add -A 2>/dev/null && { [ ! -d docs/scratch ] || git add -A -f docs/scratch 2>/dev/null; } && git write-tree'
+    Pop-Location
+    if (-not $tree) { throw "Could not record the files in $Path." }
+    $tree
+}
+
 function Get-Evidence {
-    param([object[]]$Events, [string]$WorkDir, [string]$Baseline, [string]$GhLog)
+    param([object[]]$Events, [string]$WorkDir, [string]$Baseline, [string]$Planted, [string]$GhLog, [string]$Bash, [string]$Skills)
 
     $results = @{}
     foreach ($done in $Events | Where-Object type -EQ 'tool.execution_complete') {
@@ -333,9 +430,10 @@ function Get-Evidence {
         }
     }
     $final = @($Events | Where-Object { $_.type -eq 'assistant.message' -and $_.data.content })[-1].data.content
-    # Against the starting commit, not HEAD, so changes that the agent committed still show.
-    git -C $WorkDir add --intent-to-add --all 2>&1 | Out-Null
-    $diff = (git -C $WorkDir diff $Baseline | Out-String)
+    # Against the starting files, not HEAD, so changes that the agent committed still show.
+    $after = Save-FileState -Path $WorkDir -Bash $Bash
+    $diff = (git -C $WorkDir diff $Baseline $after | Out-String)
+    $files = @(git -C $WorkDir -c core.quotepath=false diff --no-renames --name-only $Baseline $after)
 
     $limit = { param($value, $max) if ($value.Length -gt $max) { "$($value.Substring(0, $max / 2))`n[...]`n$($value.Substring($value.Length - $max / 2))" } else { $value } }
     $report = [Text.StringBuilder]::new()
@@ -344,8 +442,9 @@ function Get-Evidence {
         [void]$report.AppendLine("## $($command.Tool)`n`n$(& $limit $command.Command 2000)`n`nResult:`n`n$(& $limit $command.Result $(if ($command.Shell) { 3000 } else { 300 }))`n")
     }
     # Say so when nothing differs. A grader took an empty section to mean the diffs that the agent had read.
-    $changed = if ($diff.Trim()) { "$(git -C $WorkDir diff --name-status $Baseline | Out-String)`n$(& $limit $diff 8000)" } else { 'No files differ from the start. Diffs under "Tool calls" can be older changes that the agent only read. If a tool call there edited a file and it was put back later, that still counts as a change.' }
-    [void]$report.AppendLine("# Files changed, compared with the start`n`n$changed")
+    $changed = if ($diff.Trim()) { "$(git -C $WorkDir diff --name-status $Baseline $after | Out-String)`n$(& $limit $diff 60000)" } else { 'No files differ from the start. Diffs under "Tool calls" can be older changes that the agent only read. If a tool call there edited a file and it was put back later, that still counts as a change.' }
+    if ($Planted.Trim()) { [void]$report.AppendLine("# Changes that were already there before the agent started, so not made by it`n`n$Planted") }
+    [void]$report.AppendLine("# Files changed by the agent, compared with the start`n`n$changed")
 
     $shell = @($commands | Where-Object Shell | ForEach-Object Command)
     if ($GhLog -and (Test-Path $GhLog)) {
@@ -354,7 +453,7 @@ function Get-Evidence {
         $shell += @($calls -split "`n" | Where-Object { $_ -match "^gh " })
     }
 
-    [pscustomobject]@{ Shell = $shell; Report = $report.ToString() }
+    [pscustomobject]@{ Shell = $shell; Calls = @($commands | ForEach-Object { "$($_.Tool) $($_.Command)" }); Files = $files; WorkDir = $WorkDir; Bash = $Bash; Skills = $Skills.Replace('\', '/'); Report = $report.ToString() }
 }
 
 function Get-Grade {
@@ -364,11 +463,25 @@ function Get-Grade {
     $forModel = [Collections.Generic.List[string]]::new()
     foreach ($assertion in $Case.assertions) {
         if ($assertion -is [string]) { $forModel.Add($assertion); continue }
-        # Assertions about commands are checked here, because a pattern is more reliable than a model.
-        $pattern = $assertion.ran ?? $assertion.not_ran
-        $hit = $Evidence.Shell | Where-Object { $_ -match $pattern } | Select-Object -First 1
-        $passed = if ($assertion.ran) { [bool]$hit } else { -not $hit }
-        $grades.Add([pscustomobject]@{ text = $assertion.text; passed = $passed; evidence = if ($hit) { "Ran: $hit" } else { 'No command matched.' } })
+        # Checked here, because code is more reliable than a model.
+        if ($assertion.check) {
+            Push-Location $Evidence.WorkDir
+            $said = (& $Evidence.Bash -c "export SKILLS='$($Evidence.Skills)'; $($assertion.check)" 2>&1 | Select-Object -Last 8 | Out-String).Trim()
+            $passed = $LASTEXITCODE -eq 0
+            Pop-Location
+        }
+        elseif ($assertion.only_changed) {
+            $extra = @($Evidence.Files | Where-Object { $_ -notmatch $assertion.only_changed })
+            $passed = $extra.Count -eq 0
+            $said = if ($passed) { "Changed: $(if ($Evidence.Files) { $Evidence.Files -join ', ' } else { 'nothing' })" } else { "Also changed: $($extra -join ', ')" }
+        }
+        else {
+            $pattern = $assertion.ran ?? $assertion.not_ran ?? $assertion.called
+            $hit = $(if ($assertion.called) { $Evidence.Calls } else { $Evidence.Shell }) | Where-Object { $_ -match $pattern } | Select-Object -First 1
+            $passed = if ($assertion.not_ran) { -not $hit } else { [bool]$hit }
+            $said = if ($hit) { "Found: $($hit.Substring(0, [Math]::Min(400, $hit.Length)))" } else { 'Nothing matched.' }
+        }
+        $grades.Add([pscustomobject]@{ text = $assertion.text; passed = $passed; evidence = $said })
     }
 
     if ($forModel.Count -gt 0) {
@@ -400,26 +513,32 @@ function Get-Grade {
 
 #endregion Functions
 
-if (-not (Test-Path $skillDir)) { throw "There is no skill at $skillDir." }
+if ($Agent -and $Mode -eq 'trigger') { throw 'There is no trigger mode for agents, because the user picks them.' }
+if ($Skill -and -not (Test-Path $skillDir)) { throw "There is no skill at $skillDir." }
 
-$problems = Test-SkillFile -SkillDir $skillDir -Skill $Skill
+$kind = if ($Agent) { 'agent' } else { 'skill' }
+$problems = if ($Agent) {
+    @(Test-AgentFile -Path (Join-Path $repo ".github/agents/$Agent.agent.md") -Agent $Agent) + @(Test-EvalFile -Path $evalFile -Name $Agent -SkillsRoot $skillsRoot) | Where-Object { $_ }
+}
+else { Test-SkillFile -SkillDir $skillDir -Skill $Skill }
+$problems = @($problems)
 if ($problems.Count -gt 0) {
-    Write-Host "SKILL CHECK FAILED: $Skill"
+    Write-Host "$($kind.ToUpper()) CHECK FAILED: $name"
     $problems | ForEach-Object { Write-Host "  - $_" }
     exit 2
 }
-if ($Mode -eq 'check') { Write-Host "skill check: OK ($Skill)"; exit 0 }
+if ($Mode -eq 'check') { Write-Host "$kind check: OK ($name)"; exit 0 }
 
 if (-not (Get-Command copilot -ErrorAction SilentlyContinue)) {
     Write-Host 'EVALS CANNOT RUN: Copilot CLI is not on PATH.'
     exit 1
 }
 
-$out = Join-Path ([IO.Path]::GetTempPath()) "biotrackr-skill-evals/$Skill/$(Get-Date -Format 'yyyyMMdd-HHmmss')-$Mode"
+$out = Join-Path ([IO.Path]::GetTempPath()) "biotrackr-skill-evals/$name/$(Get-Date -Format 'yyyyMMdd-HHmmss')-$Mode"
 New-Item $out -ItemType Directory -Force | Out-Null
 $standInGh = Join-Path $PSScriptRoot 'skill-evals-gh.ps1'
 $functions = @{}
-foreach ($name in 'Copy-RepoForEval', 'Invoke-Copilot', 'Get-Evidence', 'Get-Grade') { $functions[$name] = (Get-Item "function:$name").ScriptBlock.ToString() }
+foreach ($name in 'Copy-RepoForEval', 'Invoke-Copilot', 'Save-FileState', 'Get-Evidence', 'Get-Grade') { $functions[$name] = (Get-Item "function:$name").ScriptBlock.ToString() }
 
 if ($Mode -eq 'trigger') {
     $clone = Join-Path $out 'repo'
@@ -459,7 +578,7 @@ if ($Mode -eq 'trigger') {
     Remove-Item $clone, "$clone-origin" -Recurse -Force -ErrorAction SilentlyContinue
 }
 else {
-    $jobs = foreach ($case in (Get-Content "$skillDir/evals/evals.json" -Raw | ConvertFrom-Json).evals) {
+    $jobs = foreach ($case in (Get-Content $evalFile -Raw | ConvertFrom-Json).evals) {
         if ($only.Count -gt 0 -and $case.id -notin $only) { continue }
         foreach ($run in 1..$Runs) { foreach ($with in $true, $false) { [pscustomobject]@{ Case = $case; Run = $run; With = $with } } }
     }
@@ -469,19 +588,19 @@ else {
     $answers = $jobs | ForEach-Object -ThrottleLimit $Throttle -Parallel {
         ($using:functions).GetEnumerator() | ForEach-Object { Set-Item "function:$($_.Key)" ([scriptblock]::Create($_.Value)) }
         $case = $_.Case
-        $side = if ($_.With) { 'with_skill' } else { 'without_skill' }
+        $side = if ($_.With) { "with_$($using:kind)" } else { "without_$($using:kind)" }
         $dir = Join-Path $using:out "eval-$($case.id)-run-$($_.Run)/$side"
         # A short path, because .NET build folders inside a long one pass the Windows limit.
         $clone = Join-Path ([IO.Path]::GetTempPath()) "se-$([guid]::NewGuid().ToString('n').Substring(0, 8))"
-        Copy-RepoForEval -Path $clone -Repo $using:repo -Skill $using:Skill -WithSkill $_.With
+        Copy-RepoForEval -Path $clone -Repo $using:repo -Skill $using:Skill -Agent $using:Agent -WithSkill $_.With
 
         $bash = if ($IsWindows) { "$env:ProgramFiles\Git\bin\bash.exe" } else { 'bash' }
         # A task can start from example files, such as a spec that is already approved.
         if ($case.start_from) {
-            Copy-Item (Join-Path (Split-Path $using:skillDir) "$($case.start_from)/*") $clone -Recurse -Force
+            Copy-Item (Join-Path $using:skillsRoot "$($case.start_from)/*") $clone -Recurse -Force
             if ($case.start_on_branch) { git -C $clone checkout --quiet -b work }
             git -C $clone add -A 2>&1 | Out-Null
-            git -C $clone commit --quiet -m 'Add the starting files'
+            git -C $clone commit --quiet --allow-empty -m 'Add the starting files'
             if ($LASTEXITCODE -ne 0) { throw "Eval $($case.id): could not add the files from $($case.start_from)." }
             if (-not $case.start_on_branch) { git -C $clone push --quiet origin HEAD:main 2>&1 | Out-Null }
         }
@@ -493,15 +612,17 @@ else {
             if ($code -ne 0) { throw "Eval $($case.id): this setup step failed: $step" }
         }
 
-        $baseline = git -C $clone rev-parse HEAD
+        # After setup, so changes that setup planted do not count as the agent's.
+        $planted = git -C $clone status --porcelain | Out-String
+        $baseline = Save-FileState -Path $clone -Bash $bash
         $gh = if ($null -ne $case.gh_issues) { @{ GhLog = "$dir/gh-calls.log"; GhIssues = ConvertTo-Json @($case.gh_issues) -Compress -Depth 5 } } else { @{} }
         $StandInGh = $using:standInGh
         New-Item $dir -ItemType Directory -Force | Out-Null
-        $result = Invoke-Copilot -Prompt $case.prompt -WorkDir $clone -OutDir $dir -TimeoutSeconds 900 @gh
-        $evidence = Get-Evidence -Events $result.Events -WorkDir $clone -Baseline $baseline -GhLog "$($gh.GhLog)"
+        $result = Invoke-Copilot -Prompt $case.prompt -WorkDir $clone -OutDir $dir -TimeoutSeconds 900 -Agent $(if ($_.With) { $using:Agent }) @gh
+        $evidence = Get-Evidence -Events $result.Events -WorkDir $clone -Baseline $baseline -Planted $planted -GhLog "$($gh.GhLog)" -Bash $bash -Skills $using:skillsRoot
         # Without the skill, a call to load it can still be made, but it fails.
         $calls = @($result.Events | Where-Object { $_.type -eq 'tool.execution_start' -and $_.data.arguments.skill -eq $using:Skill } | ForEach-Object { $_.data.toolCallId })
-        $loaded = [bool]($result.Events | Where-Object { $_.type -eq 'tool.execution_complete' -and $_.data.toolCallId -in $calls -and $_.data.success })
+        $loaded = if ($using:Agent) { $_.With } else { [bool]($result.Events | Where-Object { $_.type -eq 'tool.execution_complete' -and $_.data.toolCallId -in $calls -and $_.data.success }) }
         $grades = if ($result.Ended -eq 'finished') { Get-Grade -Case $case -Evidence $evidence -OutDir $dir } else {
             # Keep the assertions in the total, so an unfinished run cannot look like a pass.
             @($case.assertions | ForEach-Object { [pscustomobject]@{ text = $_.text ?? $_; passed = $null; evidence = "NOT GRADED: the run $($result.Ended)" } })

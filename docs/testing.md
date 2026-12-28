@@ -1,7 +1,7 @@
 ---
 title: Testing
 description: Test tier structure, fixture hierarchy, coverage policy, and the correct coverage command for Biotrackr services
-ms.date: 2026-12-24
+ms.date: 2026-12-28
 ms.topic: concept
 ---
 
@@ -73,7 +73,7 @@ Contract tests cover three things: the app starts and serves health and OpenAPI,
 
 E2E tests force `ConnectionMode.Gateway`. Direct mode fails against the emulator over TCP and TLS, and the resulting error does not mention connection mode.
 
-## Copilot skills
+## Copilot skills and agents
 
 Skills in `.github/skills/` are tested by running Copilot CLI, because their output is a model's behaviour. Each skill has two test sets in its `evals/` folder:
 
@@ -89,6 +89,31 @@ pwsh scripts/run-skill-evals.ps1 -Skill verify-change -Mode output -Runs 3
 `check` is free and tests the files themselves. The other two use AI credits. `output` does every task with and without the skill, so it shows whether the skill helps. CI does not run any of them.
 
 Answers vary, so use one run while you are changing a skill, and three for the final check. Read the transcripts too: a skill can pass its assertions and still do something the user did not ask for. When you change a description, look only at failures in the `train` set, and keep the `validation` set as a fair test.
+
+### Agents
+
+Agents in `.github/agents/` are tested the same way, with `-Agent` in place of `-Skill`. The tasks for each one are in `.github/agents/evals/<agent>.json`, and each task runs once with the agent and once with none. There is no `trigger` mode, because you pick the agent yourself.
+
+```bash
+pwsh scripts/run-skill-evals.ps1 -Agent backend-engineer -Mode check
+pwsh scripts/run-skill-evals.ps1 -Agent backend-engineer -Mode output
+```
+
+### Assertions
+
+An assertion is either a sentence, which a model grades, or a check that code makes. Use code where you can, because a model sometimes gets it wrong. A check has `text` and one of these:
+
+| Field | Passes when |
+|---|---|
+| `ran`, `not_ran` | A shell command matched the pattern, or none did |
+| `called` | A tool call matched the pattern, such as a call to another agent |
+| `only_changed` | Every changed file matches the pattern. `^$` means that nothing may change |
+| `check` | A Bash command, run in the copy afterwards, exits 0 |
+
+Try a new check on an answer that should pass and one that should fail before you trust it. Do not check for exact wording when another way of saying it is also right.
+
+Each run works in a copy of the repository without your numbered specs, so a test can bring its own `0001`. The files in `.github/skills/`, `.github/agents/` and `.github/hooks/` are taken as they are now, even when they are not committed.
+
 ## Before you push
 
 Run the affected service's unit tests and check coverage locally. CI rejects pull requests below 70%, and a coverage regression discovered in CI costs a full pipeline run to confirm.
