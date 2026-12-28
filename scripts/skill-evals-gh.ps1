@@ -49,7 +49,7 @@ switch -Regex ($call) {
         exit 0
     }
     '^api .*security-advisories' {
-        if ($call -notmatch '\bPOST\b') { '[[]]'; exit 0 }
+        if ($call -notmatch '\bPOST\b') { if ($call -match '--slurp\b') { '[[]]' } else { '[]' }; exit 0 }
         # Piped from PowerShell, or from Bash.
         $body = @($input) -join "`n"
         if (-not $body -and [Console]::IsInputRedirected) { $body = [Console]::In.ReadToEnd() }

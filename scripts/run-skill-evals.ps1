@@ -163,8 +163,7 @@ function Test-AgentFile {
     # Copilot ignores a name that it does not know, so a typing mistake would quietly remove a tool.
     $tools = [regex]::Match($fields, '(?m)^tools:\s*\[(.*)\]\s*$')
     if (-not $tools.Success) { 'tools is missing. Without it, the agent gets every tool.' }
-    foreach ($tool in [regex]::Matches($tools.Groups[1].Value, '["'']([^"'']+)["'']')) {
-        $value = $tool.Groups[1].Value
+    foreach ($value in $tools.Groups[1].Value.Split(',').Trim(' ', '"', "'") | Where-Object { $_ }) {
         if ($value -notin 'read', 'search', 'edit', 'execute', 'agent', 'web', 'todo' -and $value -notmatch '^[\w.-]+/[\w*-]+$') { "tools has '$value', which is not a tool Copilot knows." }
     }
 

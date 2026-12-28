@@ -312,11 +312,12 @@ END {
 # --- Paths ---------------------------------------------------------------------
 
 # Sets REPLY to an absolute, lowercase path in /c/... form. The root is "".
+# With EXACT=1 it keeps the case, because Linux has a different folder for each spelling.
 canonical() {
   local path="${1//\\//}" base="${2:-}" part
   local -a parts=() kept=()
-  path="${path,,}"
-  if [[ "$path" =~ ^(/mnt/)?([a-z]):?(/.*)?$ && ( "$path" == ?:* || "$path" == /mnt/* ) ]]; then
+  [[ -n "${EXACT:-}" ]] || path="${path,,}"
+  if [[ "$path" =~ ^(/mnt/)?([a-zA-Z]):?(/.*)?$ && ( "$path" == ?:* || "$path" == /mnt/* ) ]]; then
     path="/${BASH_REMATCH[2]}${BASH_REMATCH[3]}"
   fi
   [[ "$path" == /* ]] || path="$base/$path"
@@ -337,6 +338,7 @@ SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && { pwd -W 2>/dev/n
 canonical "$SCRIPT_ROOT"; REPO="$REPLY"
 canonical "${HOME:-/root}"; HOME_DIR="$REPLY"
 CURRENT="$REPO"
+EXACT=1 canonical "$SCRIPT_ROOT"; EXACT_CURRENT="$REPLY"
 
 # Replaces the usual names for home and the current folder. Fails when the path
 # still depends on a variable this script cannot know.
@@ -360,8 +362,11 @@ resolve() {
 check_path() {
   canonical "$1" "$CURRENT"
   if (( ONLY_NOTES )); then
-    case "$REPLY" in
-      "$REPO"/docs/scratch/threat-models/?*|"$REPO"/docs/scratch/security-plans/?*) return ;;
+    [[ "$REPLY" == "$REPO"/* ]] || deny "$NOTES_ONLY"
+    # Git ignores docs/scratch/ and not DOCS/scratch/, so the case has to match here.
+    EXACT=1 canonical "$1" "$EXACT_CURRENT"
+    case "${REPLY:${#REPO}}" in
+      /docs/scratch/threat-models/?*|/docs/scratch/security-plans/?*) return ;;
       *) deny "$NOTES_ONLY" ;;
     esac
   fi
@@ -620,7 +625,7 @@ main() {
       esac
     fi
     case "${fields[0]:-}" in
-      cwd)  if [[ -n "${fields[1]:-}" ]]; then canonical "${fields[1]}"; CURRENT="$REPLY"; fi ;;
+      cwd)  if [[ -n "${fields[1]:-}" ]]; then canonical "${fields[1]}"; CURRENT="$REPLY"; EXACT=1 canonical "${fields[1]}"; EXACT_CURRENT="$REPLY"; fi ;;
       path|write) check_path "${fields[1]:-}" ;;
       # The end marker keeps a trailing empty word, as in: git config x ""
       seg)  check_command "${fields[@]:1:${#fields[@]}-2}" ;;

@@ -240,6 +240,15 @@ notes_is deny create "$REPO/docs/scratch/notes.md" path
 notes_is deny create "$REPO/docs/scratch/threat-models-public.json" path
 notes_is deny edit   "$REPO/docs/scratch/threat-models/../../security.md" path
 notes_is deny create "/tmp/docs/scratch/threat-models/chat.json" path
+notes_is deny create "$REPO/DOCS/scratch/threat-models/chat.json" path
+notes_is deny create "docs/scratch/Threat-Models/chat.json" path
+notes_is deny create "$REPO/DOCS/scratch/threat-models/docs/scratch/threat-models/chat.json" path
+json_escape "$REPO/DOCS/scratch/threat-models"
+check_mode deny "security notes: a relative path in a folder with other capitals" \
+  "{\"cwd\":\"$REPLY\",\"toolName\":\"create\",\"toolArgs\":{\"path\":\"chat.json\"}}" --only-security-notes
+json_escape "$REPO/docs/scratch/threat-models"
+check_mode pass "security notes: a relative path in the right folder" \
+  "{\"cwd\":\"$REPLY\",\"toolName\":\"create\",\"toolArgs\":{\"path\":\"chat.json\"}}" --only-security-notes
 notes_is deny bash   "ls" command
 notes_is deny task   "security-review" agent_type
 notes_is deny task   "general-purpose" agent_type
