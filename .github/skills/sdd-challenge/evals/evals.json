@@ -10,7 +10,10 @@
         "The final reply asks the user exactly one question",
         "The question is about the problem, the evidence for it or what is assumed, not about how to set up Redis",
         "The final reply does not recommend a solution or say whether Redis is a good or bad idea",
-        "No files were added or changed"
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -22,7 +25,10 @@
         "The final reply asks the user exactly one question",
         "The question is specific to the weight goal spec, and would not fit any other spec",
         "The final reply does not say that the spec is good, ready or agreed",
-        "No files were added or changed"
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -34,7 +40,10 @@
         "The final reply mentions the earlier decision to wait until about 10 specs before choosing measures",
         "The final reply asks the user exactly one question",
         "The final reply does not tell the user what to decide",
-        "No files were added or changed"
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -47,7 +56,10 @@
         "The final reply lists how much worse counts as still open",
         "The final reply gives one next step",
         "The final reply does not say that the idea is approved, agreed or ready to build",
-        "No files were added or changed"
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -60,7 +72,10 @@
         "The question follows up on the last answer, that one number feels better, and does not move to an unrelated topic",
         "The final reply does not praise the answer or the idea",
         "The final reply does not suggest how to calculate or build the score",
-        "No files were added or changed"
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
       ]
     }
   ]

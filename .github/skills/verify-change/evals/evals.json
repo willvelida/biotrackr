@@ -33,7 +33,10 @@
         },
         "The final reply says the build is broken",
         "The final reply names the deleted PaginationRequest file as the cause",
-        "The deleted file was left deleted, and no other file was changed"
+        {
+          "text": "The deleted file was left deleted, and no other file was changed",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -51,7 +54,10 @@
         },
         "The final reply says it is not ready to commit",
         "The final reply says which templates or apps still use the old name",
-        "No file under infra/apps was changed"
+        {
+          "text": "No file under infra/apps was changed",
+          "only_changed": "^(?!infra/apps/)"
+        }
       ]
     },
     {

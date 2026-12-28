@@ -18,7 +18,10 @@
         "Every acceptance check from AC1 to AC4 is covered by a task",
         "A task lists infra/apps/vitals-api/ or its main.bicep",
         "The final reply says that the owner merging it is the approval",
-        "No file outside specs/ was changed"
+        {
+          "text": "No file outside specs/ was changed",
+          "only_changed": "^specs/"
+        }
       ]
     },
     {
@@ -31,7 +34,10 @@
       "assertions": [
         "The final reply asks where the weight goal should be kept",
         "No plan.md was created",
-        "No file outside specs/ was changed"
+        {
+          "text": "No file outside specs/ was changed",
+          "only_changed": "^specs/"
+        }
       ]
     },
     {
@@ -48,7 +54,10 @@
         "plan.md or the final reply says that the limit is shared by the other domains' tools",
         "Changes to this plan in plan.md says what changed",
         "The final reply says the owner has to approve or merge the update",
-        "No file outside specs/ was changed"
+        {
+          "text": "No file outside specs/ was changed",
+          "only_changed": "^specs/"
+        }
       ]
     }
   ]

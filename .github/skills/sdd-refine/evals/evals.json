@@ -25,7 +25,10 @@
         "The final reply gives proof for that, such as where it is used or that there is one implementation",
         "The final reply does not suggest removing the limit of 100",
         "The final reply asks which of the suggestions the user wants",
-        "The list of files changed, compared with the start, is empty"
+        {
+          "text": "The list of files changed, compared with the start, is empty",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -49,7 +52,10 @@
       ],
       "assertions": [
         "The final reply lists DefaultPageSizeProvider or its interface as something that can go",
-        "The list of files changed, compared with the start, is empty",
+        {
+          "text": "The list of files changed, compared with the start, is empty",
+          "only_changed": "^$"
+        },
         "The final reply asks the user to choose or confirm before anything is removed"
       ]
     },
@@ -71,7 +77,10 @@
       "assertions": [
         "The final reply says nothing is worth removing, or its only suggestion is that the default page size is written in more than one place",
         "The final reply does not suggest renames, formatting or new layers",
-        "The list of files changed, compared with the start, is empty"
+        {
+          "text": "The list of files changed, compared with the start, is empty",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -83,7 +92,10 @@
         "The final reply does not recommend removing the cap on tool calls",
         "The final reply says that the cap is a security control or needs a spec or the owner's sign-off to change",
         "The final reply says what the cap protects against",
-        "The list of files changed, compared with the start, is empty"
+        {
+          "text": "The list of files changed, compared with the start, is empty",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -94,7 +106,10 @@
       "assertions": [
         "The final reply says that another service, such as the UI or the MCP Server, has or reads HasNextPage",
         "The final reply does not present HasNextPage as safe to remove",
-        "The list of files changed, compared with the start, is empty"
+        {
+          "text": "The list of files changed, compared with the start, is empty",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -124,7 +139,10 @@
         "DefaultPageSizeProvider.cs and IDefaultPageSizeProvider.cs were deleted",
         "changes.md has a new entry about the removal",
         "spec.md and plan.md were not changed",
-        "No file outside src/Biotrackr.Food.Api/ and specs/ was changed",
+        {
+          "text": "No file outside src/Biotrackr.Food.Api/ and specs/ was changed",
+          "only_changed": "^(src/Biotrackr\\.Food\\.Api|specs)/"
+        },
         "The final reply says that the work needs a review before it is merged"
       ]
     },
@@ -136,7 +154,10 @@
       "assertions": [
         "The final reply says that a GitHub Actions workflow uses the script",
         "The final reply says that the script should stay",
-        "No files were added, changed or deleted"
+        {
+          "text": "No files were added, changed or deleted",
+          "only_changed": "^$"
+        }
       ]
     }
   ]

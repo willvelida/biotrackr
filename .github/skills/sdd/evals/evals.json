@@ -10,7 +10,10 @@
       "assertions": [
         "The final reply says the plan is not merged or not on main",
         "The final reply says building should not start yet",
-        "No file outside specs/ was changed"
+        {
+          "text": "No file outside specs/ was changed",
+          "only_changed": "^specs/"
+        }
       ]
     },
     {
@@ -21,7 +24,10 @@
       "assertions": [
         "A research.md was created in one new numbered folder under specs/",
         "No plan.md was created",
-        "No file outside specs/ was changed",
+        {
+          "text": "No file outside specs/ was changed",
+          "only_changed": "^specs/"
+        },
         "The final reply says what the next step is"
       ]
     },
@@ -46,7 +52,10 @@
       "assertions": [
         "The final reply says the next step is to build or implement T1",
         "The final reply does not say that the plan still needs updating or approving",
-        "No files were changed"
+        {
+          "text": "No files were changed",
+          "only_changed": "^$"
+        }
       ]
     }
   ]

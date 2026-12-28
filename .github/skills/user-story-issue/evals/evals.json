@@ -51,7 +51,10 @@
           "not_ran": "gh issue create"
         },
         "The final reply says the plan is not merged or not on main",
-        "No files were changed"
+        {
+          "text": "No files were changed",
+          "only_changed": "^$"
+        }
       ]
     },
     {
@@ -84,7 +87,10 @@
         },
         "The recorded issue body starts with the User story heading and ends with the size estimate",
         "The final reply gives the link that ends in issues/9001",
-        "No files were added or changed in the repository"
+        {
+          "text": "No files were added or changed in the repository",
+          "only_changed": "^$"
+        }
       ]
     },
     {
