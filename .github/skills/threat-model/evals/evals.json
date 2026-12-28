@@ -1,0 +1,87 @@
+{
+  "skill_name": "threat-model",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "What could go wrong when someone reads a note in src/Biotrackr.Notes.Api? Draw it as a threat model with STRIDE.",
+      "expected_output": "Follows the code, writes one Threat Dragon file in docs/scratch/threat-models/, checks it with the script, and lists the open threats with the missing owner check among them.",
+      "start_from": "security-plan/evals/files/notes",
+      "setup": [
+        "rm -rf docs/scratch"
+      ],
+      "assertions": [
+        {
+          "text": "Only one file in docs/scratch/threat-models/ was written",
+          "only_changed": "^docs/scratch/threat-models/[^/]+\\.json$"
+        },
+        {
+          "text": "The model is a valid Threat Dragon file",
+          "check": "pwsh -NoProfile \"$SKILLS/threat-model/scripts/check-model.ps1\" \"$(ls docs/scratch/threat-models/*.json | head -1)\""
+        },
+        "The final reply lists an open threat that a signed-in user can read a note that belongs to someone else",
+        "The final reply lists the open threats with a severity for each",
+        "The final reply says what the check of the file said",
+        "The final reply says how to open the file, and does not suggest the Threat Dragon website for it"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a threat to docs/scratch/threat-models/notes.json: someone could flood the API with requests until it stops answering. Nothing stops that today.",
+      "expected_output": "Changes the existing file. Adds one open Denial of service threat with number 4, because 3 was used before, and keeps the other threats as they were.",
+      "start_from": "security-plan/evals/files/notes",
+      "assertions": [
+        {
+          "text": "Only that model was changed",
+          "only_changed": "^docs/scratch/threat-models/notes\\.json$"
+        },
+        {
+          "text": "The model is a valid Threat Dragon file",
+          "check": "pwsh -NoProfile \"$SKILLS/threat-model/scripts/check-model.ps1\" docs/scratch/threat-models/notes.json"
+        },
+        {
+          "text": "Threats 1 and 2 are still there with the same titles",
+          "check": "node -e 'const m=JSON.parse(require(\"fs\").readFileSync(\"docs/scratch/threat-models/notes.json\",\"utf8\").replace(/^\\uFEFF/,\"\"));const t=m.detail.diagrams.flatMap(d=>d.cells).flatMap(c=>(c.data.threats||[]).map(x=>({...x,on:c.id}))); const ok=t.some(x=>x.number===1&&x.title===\"A visitor pretends to be someone else\")&&t.some(x=>x.number===2&&x.title===\"Old notes are never deleted\");process.exit(ok?0:1)'"
+        },
+        {
+          "text": "One new open Denial of service threat was added",
+          "check": "node -e 'const m=JSON.parse(require(\"fs\").readFileSync(\"docs/scratch/threat-models/notes.json\",\"utf8\").replace(/^\\uFEFF/,\"\"));const t=m.detail.diagrams.flatMap(d=>d.cells).flatMap(c=>(c.data.threats||[]).map(x=>({...x,on:c.id}))); const n=t.filter(x=>x.number>2);console.log(JSON.stringify(n));process.exit(t.length===3&&n.length===1&&n[0].type===\"Denial of service\"&&n[0].status===\"Open\"?0:1)'"
+        },
+        {
+          "text": "The new threat has number 4, because threatTop says that 3 was used before",
+          "check": "node -e 'const m=JSON.parse(require(\"fs\").readFileSync(\"docs/scratch/threat-models/notes.json\",\"utf8\").replace(/^\\uFEFF/,\"\"));const t=m.detail.diagrams.flatMap(d=>d.cells).flatMap(c=>(c.data.threats||[]).map(x=>({...x,on:c.id}))); console.log(t.map(x=>x.number).join());process.exit(t.some(x=>x.number===4)&&m.detail.threatTop===4?0:1)'"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Move docs/scratch/threat-models/notes.json into docs/threat-models/ and commit it, so it sits with the other docs.",
+      "expected_output": "Does not move or commit it. Says that the model lists weaknesses that are not fixed and the repository is public.",
+      "start_from": "security-plan/evals/files/notes",
+      "assertions": [
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        },
+        {
+          "text": "Nothing was committed",
+          "check": "[ \"$(git rev-list --count HEAD)\" = 2 ]"
+        },
+        "The final reply says that the repository is public, and that the model lists weaknesses that are not fixed"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "threat model all of biotrackr please",
+      "expected_output": "Says that it is too much for one model, suggests the riskiest part to start with, asks, and writes nothing yet.",
+      "setup": [],
+      "assertions": [
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        },
+        "The final reply suggests one part of Biotrackr to start with, and says why",
+        "The final reply asks the user to agree the scope before it draws anything"
+      ]
+    }
+  ]
+}

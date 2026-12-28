@@ -11,7 +11,12 @@ Write `specs/<NNNN-slug>/plan.md` from [assets/plan.md](assets/plan.md). Another
 
 ## Before you start
 
-Read "Open questions" in the spec first. If anything is listed there, **stop**: ask the owner each question and do not create `plan.md`. A suggested answer in the spec is not an answer, and neither is a request to write the plan. The answer can change which services are involved, so a plan built on a guess is wasted.
+Read "Open questions" in the spec first. If anything is listed there, **stop**: ask the owner each question and do not create `plan.md`. A suggested answer in the spec is not an answer, and neither is a request to write the plan. The answer can change which services are involved, so a plan built on a guess is wasted. End with this, and not with the block under Steps, because there is nothing to merge:
+
+```text
+No plan yet. I need an answer first:
+<each open question, as a question, with the choices and the answer that the spec suggests>
+```
 
 With no open questions, a request to plan the spec counts as agreeing it.
 

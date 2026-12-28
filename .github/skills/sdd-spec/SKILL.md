@@ -24,7 +24,7 @@ If the request already says exactly what to change and leaves nothing to decide,
 3. Write the acceptance checks. Each one needs a way to prove it: a test, a command or something to look at. If you cannot say how it would fail, rewrite it.
 4. Fill in the rest of the template. Compare the work with every line under Hard limits in `.github/copilot-instructions.md`, and name each one it reaches.
 5. Check the file against "Keep out" in `specs/README.md`. Replace real health data with made-up values.
-6. **Stop.** Do not write the plan or any code. End with this, because the work cannot move until the owner answers:
+6. **Stop.** Do not write the plan or any code. End with all five lines of this, in this order. The last line is always there, even when there are questions above it, because the work cannot move until the owner answers it:
 
 ```text
 Goal: <the goal>

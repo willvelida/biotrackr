@@ -1,0 +1,102 @@
+[
+  {
+    "query": "draw a threat model of the withings sign in",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "what could go wrong if we let the chat agent send emails? do it with STRIDE",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I need a data flow diagram with trust boundaries for report generation",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "add the new webhook to the existing threat model",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "make a threat dragon file for the login page",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "threat model the garmin key exchange before we build it",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "do a STRIDE analysis of Auth.Svc",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "which threats are there between the dashboard and the gateway? show them on a diagram",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "Update docs/scratch/threat-models/chat.json, the tool cap is now 10",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "can you model the threats for the idea in spec 0002",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "draw an architecture diagram of our container apps",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "review this pull request for security holes",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "is the chat api key check actually enforced?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write a security plan for the whole system",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "draw the sequence of calls when i open the sleep page",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what does STRIDE stand for?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "show me the data model for the vitals document",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "raise a security advisory for the open finding",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "the diagram in docs/architecture.md is out of date, fix it",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "what could go wrong if i upgrade radzen",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

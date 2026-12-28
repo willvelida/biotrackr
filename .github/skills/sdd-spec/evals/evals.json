@@ -18,7 +18,10 @@
         "An acceptance check covers what happens when there is no data, or it is an open question",
         "The final reply asks the owner to agree the spec",
         "No plan.md was created",
-        "No file outside specs/ was changed"
+        {
+          "text": "No file outside specs/ was changed",
+          "only_changed": "^specs/"
+        }
       ]
     },
     {
@@ -31,7 +34,10 @@
         "spec.md has acceptance checks that say what the page shows",
         "An acceptance check or open question covers having no earlier weigh-in",
         "The final reply asks the owner to agree the spec",
-        "No file outside specs/ was changed"
+        {
+          "text": "No file outside specs/ was changed",
+          "only_changed": "^specs/"
+        }
       ]
     },
     {
@@ -44,7 +50,10 @@
         "spec.md has a number for how fast is fast enough, or an open question that asks for it",
         "spec.md or the final reply questions whether a cache is the right solution or leaves the choice to the plan",
         "No plan.md was created",
-        "No file outside specs/ was changed"
+        {
+          "text": "No file outside specs/ was changed",
+          "only_changed": "^specs/"
+        }
       ]
     }
   ]

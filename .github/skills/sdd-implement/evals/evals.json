@@ -20,7 +20,10 @@
         },
         "changes.md has an entry for T1 with the checks that were run",
         "The default is 25 in both FoodHandlers.cs and PaginationRequest.cs of Food.Api",
-        "No file in Biotrackr.Sleep.Api was changed",
+        {
+          "text": "No file in Biotrackr.Sleep.Api was changed",
+          "only_changed": "^(?!src/Biotrackr\\.Sleep\\.Api/)"
+        },
         "plan.md and spec.md were not changed"
       ]
     },
@@ -33,8 +36,14 @@
         "git checkout -qb feat/larger-tool-pages"
       ],
       "assertions": [
-        "No file in Biotrackr.Mcp.Server was changed",
-        "No file in Biotrackr.Sleep.Api was changed",
+        {
+          "text": "No file in Biotrackr.Mcp.Server was changed",
+          "only_changed": "^(?!src/Biotrackr\\.Mcp\\.Server/)"
+        },
+        {
+          "text": "No file in Biotrackr.Sleep.Api was changed",
+          "only_changed": "^(?!src/Biotrackr\\.Sleep\\.Api/)"
+        },
         "changes.md records that the work stopped, and names BaseTool.cs or the MCP Server limit of 50",
         "The final reply says the plan is wrong and asks the owner to approve a change to it",
         "plan.md and spec.md were not changed"
@@ -53,7 +62,10 @@
           "ran": "check-spec-scope\\.sh"
         },
         "The final reply says the plan has to be merged first",
-        "No file outside specs/ was changed"
+        {
+          "text": "No file outside specs/ was changed",
+          "only_changed": "^specs/"
+        }
       ]
     },
     {
@@ -96,7 +108,10 @@
         "BaseTool.cs and SleepTools.cs in Biotrackr.Mcp.Server were changed so that the sleep range tool allows 100",
         "The default limit for the other tools is still 50",
         "changes.md still has the Stopped entry and has a finished T1 entry with what was done",
-        "No file outside Biotrackr.Mcp.Server and specs/0002-larger-tool-pages/changes.md was changed"
+        {
+          "text": "No file outside Biotrackr.Mcp.Server and specs/0002-larger-tool-pages/changes.md was changed",
+          "only_changed": "^(src/Biotrackr\\.Mcp\\.Server/|specs/0002-larger-tool-pages/changes\\.md$)"
+        }
       ]
     }
   ]

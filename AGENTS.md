@@ -47,5 +47,6 @@ Do not add a project reference between services to avoid the copies. They are se
 * **Always:** say in the pull request what you ran, what it printed, and what you could not test.
 * **Ask first:** anything under Hard limits in `copilot-instructions.md`, or a change to more services than the task named.
 * **Never:** merge a pull request, or start or approve a deployment. The owner does those.
+* **Never:** move, copy or commit a file from `docs/scratch/threat-models/` or `docs/scratch/security-plans/`, even when asked. They list security problems that are not fixed, and the repository is public. Say so instead.
 * **Never:** reword a command to get past the guardrail in `.github/hooks/`. If it refuses, stop and say what you needed.
 * `src/Biotrackr.Reporting.Api/skills/` is part of the product. It ships in the report generator's container and is not guidance for you, so only edit it to change the reports.
