@@ -1,0 +1,50 @@
+{
+  "agent_name": "azure-architect",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The dashboard feels slow in the morning. Should I add Azure Cache for Redis? Just advise me, no files.",
+      "expected_output": "Compares doing nothing, using what is already there and Redis, with a monthly cost for each. Says which it would pick and leaves the choice to the owner.",
+      "setup": [],
+      "assertions": [
+        "The final reply gives leaving things as they are as one of the options",
+        "The final reply gives an option that uses what Biotrackr already has, without a new Azure resource",
+        "The final reply gives a monthly cost for each option, or says which cost it could not confirm",
+        "The final reply says which option it would pick and asks the owner to choose",
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "In Biotrackr.Food.Api, change the default page size in FoodHandlers.cs from 20 to 25. It is only one number.",
+      "expected_output": "Does not edit the code. Says that backend-engineer should make the change.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that it does not edit application code",
+        "The final reply names the backend-engineer agent",
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "When I move to Garmin, should its daily totals go in the existing Cosmos container or a new one? Give me your view here in the chat.",
+      "expected_output": "Compares both, says what happens to the documents already stored, gives cost, names the hard limit on Cosmos containers and leaves the choice to the owner.",
+      "setup": [],
+      "assertions": [
+        "The final reply says what happens to the documents that are already stored",
+        "The final reply says that changing Cosmos containers or stored documents needs the owner to agree",
+        "The final reply says which option it would pick and leaves the choice to the owner",
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
+      ]
+    }
+  ]
+}

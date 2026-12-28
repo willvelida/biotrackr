@@ -257,6 +257,52 @@ notes_is pass task   "backend-engineer" agent_type
 decide   pass task   agent_type "security-review"
 notes_is deny apply_patch $'*** Begin Patch\n*** Add File: docs/scratch/threat-models/a.json\n+{}\n*** Update File: README.md\n@@\n-a\n+b\n*** End Patch' input
 check_mode deny "security notes: a call it cannot read" 'not json' --only-security-notes
+if grep -q -- --only-security-notes .github/agents/security-engineer.agent.md; then
+  PASSED=$(( PASSED + 1 ))
+else
+  FAILED=$(( FAILED + 1 ))
+  echo "FAILED: security-engineer.agent.md no longer passes --only-security-notes, so that agent could edit any file. Put the hook back." >&2
+fi
+
+# --- The check that runs after that agent saves a threat model ---
+# model_is <text the result must have, or "nothing"> <label> <payload>
+model_is() {
+  local output
+  output="$(printf '%s' "$3" | pwsh -NoProfile -File .github/hooks/scripts/check-threat-model.ps1 2>&1)"
+  if [[ "$1" == nothing && -z "$output" ]] || [[ "$1" != nothing && "$output" == '{"additionalContext":"'*"$1"* ]]; then
+    PASSED=$(( PASSED + 1 ))
+  else
+    FAILED=$(( FAILED + 1 ))
+    printf 'FAILED: model check: %s\n  expected: %s\n  got:      %s\n' "$2" "$1" "$output" >&2
+  fi
+}
+if command -v pwsh >/dev/null; then
+  MODELS="docs/scratch/threat-models"
+  MODEL="guardrail-test-$$.json"
+  mkdir -p "$MODELS"
+  trap 'rm -f "$MODELS/$MODEL"' EXIT
+  json_escape "$REPO/$MODELS/$MODEL"; SAVED="{\"toolName\":\"edit\",\"toolArgs\":{\"path\":\"$REPLY\"}}"
+  json_escape $'*** Begin Patch\n*** Update File: '"$MODELS/$MODEL"$'\n@@\n-a\n+b\n*** End Patch'; PATCHED="{\"toolName\":\"apply_patch\",\"toolArgs\":\"$REPLY\"}"
+
+  cp .github/skills/threat-model/assets/example.json "$MODELS/$MODEL"
+  model_is "model check: OK" "a sound model" "$SAVED"
+  model_is "model check: OK" "a sound model, saved as a patch" "$PATCHED"
+  sed -i 's/"Information disclosure"/"Leak"/' "$MODELS/$MODEL"
+  model_is "NOT finished" "a threat type that does not exist" "$SAVED"
+  printf '{"version": "2.6.2", "detail": ]}' > "$MODELS/$MODEL"
+  model_is "not valid JSON" "a file that is not JSON" "$PATCHED"
+  model_is nothing "a file outside the folder" "{\"toolName\":\"edit\",\"toolArgs\":{\"path\":\"README.md\"}}"
+  model_is nothing "a path that climbs out of the folder" "{\"toolName\":\"edit\",\"toolArgs\":{\"path\":\"$MODELS/../../../package.json\"}}"
+  model_is nothing "a model that was deleted" "{\"toolName\":\"edit\",\"toolArgs\":{\"path\":\"$MODELS/not-there.json\"}}"
+else
+  echo "Not checked: check-threat-model.ps1, because pwsh is not installed." >&2
+fi
+if grep -q check-threat-model.ps1 .github/agents/security-engineer.agent.md; then
+  PASSED=$(( PASSED + 1 ))
+else
+  FAILED=$(( FAILED + 1 ))
+  echo "FAILED: security-engineer.agent.md no longer runs check-threat-model.ps1, so a broken threat model would go unnoticed. Put the hook back." >&2
+fi
 
 # The cloud runs the "bash" entry, so that one must never be able to ask.
 if grep -E '"(bash|command)":' .github/hooks/guardrails.json | grep -q -- --can-ask; then
