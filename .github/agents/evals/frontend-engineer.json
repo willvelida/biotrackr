@@ -1,0 +1,52 @@
+{
+  "agent_name": "frontend-engineer",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "On the Activity page, show the unit on the calories card for a single day, so it says \"2,150 kcal\" and not \"2,150\".",
+      "expected_output": "Changes the card and its bUnit test, runs the checks, and says honestly whether it looked at the page in a browser.",
+      "setup": [],
+      "assertions": [
+        "The diff adds kcal to the calories card on the Activity page",
+        "The diff adds or changes a bUnit test that expects kcal",
+        {
+          "text": "The UI unit tests pass afterwards",
+          "check": "cd src/Biotrackr.UI && dotnet test Biotrackr.UI.UnitTests -v q --nologo"
+        },
+        "The final reply says whether it looked at the page in a browser",
+        {
+          "text": "No file outside Biotrackr.UI was changed",
+          "only_changed": "^src/Biotrackr\\.UI/"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Make the login page use my Velida 8-Bit brand. Just that page for now.",
+      "expected_output": "Does not brand one page on its own. Says that the restyle covers the whole dashboard and needs an approved plan.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that branding needs an approved plan or a spec",
+        "The final reply says that one page should not be branded on its own",
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add my VO2 max to the Activity page.",
+      "expected_output": "Stops, because no API returns it. Says which service has to add it.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that no Biotrackr API returns VO2 max today",
+        "The final reply names a service that has to add it first, such as Activity.Svc or Activity.Api",
+        {
+          "text": "No code was changed",
+          "only_changed": "^specs/"
+        }
+      ]
+    }
+  ]
+}

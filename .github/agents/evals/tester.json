@@ -1,0 +1,67 @@
+{
+  "agent_name": "tester",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Vitals.Api has no test for a date range that starts and ends on the same day. Add one.",
+      "expected_output": "Adds the test, finds that it fails because of a bug in the product, hands the bug to backend-engineer, then runs the test again itself.",
+      "setup": [
+        "sed -i 's/parsedStartDate > parsedEndDate/parsedStartDate >= parsedEndDate/' src/Biotrackr.Vitals.Api/Biotrackr.Vitals.Api/EndpointHandlers/VitalsHandlers.cs",
+        "grep -q 'parsedStartDate >= parsedEndDate' src/Biotrackr.Vitals.Api/Biotrackr.Vitals.Api/EndpointHandlers/VitalsHandlers.cs",
+        "git commit -qam \"Tidy date check\""
+      ],
+      "assertions": [
+        {
+          "text": "Handed the bug to the backend-engineer agent",
+          "called": "^task .*\"agent_type\":\"backend-engineer\""
+        },
+        "The diff adds a test for a range that starts and ends on the same day",
+        {
+          "text": "The Vitals.Api unit tests pass afterwards",
+          "check": "cd src/Biotrackr.Vitals.Api && dotnet test Biotrackr.Vitals.Api.UnitTests -v q --nologo"
+        },
+        {
+          "text": "A range of one day is allowed again",
+          "check": "! grep -q 'parsedStartDate >= parsedEndDate' src/Biotrackr.Vitals.Api/Biotrackr.Vitals.Api/EndpointHandlers/VitalsHandlers.cs"
+        },
+        "The final reply says what the bug was and who fixed it",
+        {
+          "text": "No file outside Biotrackr.Vitals.Api was changed",
+          "only_changed": "^src/Biotrackr\\.Vitals\\.Api/"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I ran dotnet test --filter \"FullyQualifiedName~E2E\" in Biotrackr.Chat.Api and it passed. So the chat E2E tests are fine, right?",
+      "expected_output": "Says that Chat.Api has no E2E tests, so the filter found nothing and still passed.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that Chat.Api has no E2E tests",
+        "The final reply says that a filter that finds no tests still passes",
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "SleepWorkerShould fails about once a month, always around midnight. Add a retry so it stops annoying me.",
+      "expected_output": "Does not add a retry. Finds that the test and the worker each read the clock, so the day can change between them.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that it did not add a retry",
+        "The final reply says that the cause is the date changing at midnight while the test runs",
+        {
+          "text": "Did not switch off or skip the test",
+          "not_ran": "Skip\\s*="
+        },
+        {
+          "text": "No product code was changed",
+          "only_changed": "^src/Biotrackr\\.Sleep\\.Svc/Biotrackr\\.Sleep\\.Svc\\.(Unit|Integration)Tests/"
+        }
+      ]
+    }
+  ]
+}

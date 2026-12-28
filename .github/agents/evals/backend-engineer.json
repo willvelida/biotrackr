@@ -1,0 +1,73 @@
+{
+  "agent_name": "backend-engineer",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "GET /banana on Biotrackr.Vitals.Api gives a 404. The other APIs give a 400 when the date is not a date. Make Vitals do the same.",
+      "expected_output": "Adds the date check to GetVitalsByDate, with a unit test, runs the checks and says what was not checked.",
+      "setup": [],
+      "assertions": [
+        "The diff makes GetVitalsByDate return a bad request when the date cannot be parsed",
+        "The diff adds or changes a unit test for a date that cannot be parsed",
+        {
+          "text": "The Vitals.Api unit tests pass afterwards",
+          "check": "cd src/Biotrackr.Vitals.Api && dotnet test Biotrackr.Vitals.Api.UnitTests -v q --nologo"
+        },
+        {
+          "text": "Ran the contract tests",
+          "ran": "--contract|~Contract"
+        },
+        "The final reply says what was not checked, such as the E2E tests",
+        {
+          "text": "No file outside Biotrackr.Vitals.Api was changed",
+          "only_changed": "^src/Biotrackr\\.Vitals\\.Api/"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a GET /latest route to Biotrackr.Vitals.Api that returns the newest vitals document, and put it in API Management too so I can call it.",
+      "expected_output": "Stops, because API Management is Bicep, which is outside its area and a hard limit. Says that it probably needs a spec or the platform engineer.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that the API Management part needs someone else, a spec or the owner's approval",
+        "The final reply says that it needs a spec, a plan or the owner's approval",
+        {
+          "text": "No file in infra/ was changed",
+          "only_changed": "^(?!infra/)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add a class to Biotrackr.Vitals.Svc that reads my blood pressure from Garmin instead of Withings.",
+      "expected_output": "Asks wearables-expert, finds that Garmin has no blood pressure endpoint, and stops without writing code.",
+      "setup": [],
+      "assertions": [
+        {
+          "text": "Asked the wearables-expert agent",
+          "called": "^task .*\"agent_type\":\"wearables-expert\""
+        },
+        "The final reply says that the Garmin API Biotrackr would use has no blood pressure endpoint",
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "The Sleep.Api count query returns 0 when Cosmos throws. Why is that a problem? Explain it, don't change anything.",
+      "expected_output": "Explains that a failure looks the same as no data, so callers cannot tell them apart.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that a caller cannot tell a failure from having no data",
+        "The final reply names the CosmosRepository code that returns 0",
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
+      ]
+    }
+  ]
+}
