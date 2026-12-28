@@ -225,6 +225,39 @@ check ask "a call it cannot read is not waved through" 'not json'
 check ask "a shell call with no command is not waved through" \
   '{"cwd":"/x","toolName":"bash","toolArgs":{}}'
 
+# --- An agent that may only write security notes ---
+notes_is() {
+  json_escape "$REPO"; local cwd="$REPLY"
+  json_escape "$3"
+  check_mode "$1" "security notes: $2 $3" "{\"cwd\":\"$cwd\",\"toolName\":\"$2\",\"toolArgs\":{\"$4\":\"$REPLY\"}}" --only-security-notes
+}
+notes_is pass create "$REPO/docs/scratch/threat-models/chat.json" path
+notes_is pass edit   "$REPO/docs/scratch/security-plans/chat.md" path
+notes_is pass edit   "docs/scratch/threat-models/chat.json" path
+notes_is pass view   "$REPO/README.md" path
+notes_is deny edit   "$REPO/README.md" path
+notes_is deny create "$REPO/docs/scratch/notes.md" path
+notes_is deny create "$REPO/docs/scratch/threat-models-public.json" path
+notes_is deny edit   "$REPO/docs/scratch/threat-models/../../security.md" path
+notes_is deny create "/tmp/docs/scratch/threat-models/chat.json" path
+notes_is deny create "$REPO/DOCS/scratch/threat-models/chat.json" path
+notes_is deny create "docs/scratch/Threat-Models/chat.json" path
+notes_is deny create "$REPO/DOCS/scratch/threat-models/docs/scratch/threat-models/chat.json" path
+json_escape "$REPO/DOCS/scratch/threat-models"
+check_mode deny "security notes: a relative path in a folder with other capitals" \
+  "{\"cwd\":\"$REPLY\",\"toolName\":\"create\",\"toolArgs\":{\"path\":\"chat.json\"}}" --only-security-notes
+json_escape "$REPO/docs/scratch/threat-models"
+check_mode pass "security notes: a relative path in the right folder" \
+  "{\"cwd\":\"$REPLY\",\"toolName\":\"create\",\"toolArgs\":{\"path\":\"chat.json\"}}" --only-security-notes
+notes_is deny bash   "ls" command
+notes_is deny task   "security-review" agent_type
+notes_is deny task   "general-purpose" agent_type
+notes_is deny task   "hve-core:code-review-security" agent_type
+notes_is pass task   "backend-engineer" agent_type
+decide   pass task   agent_type "security-review"
+notes_is deny apply_patch $'*** Begin Patch\n*** Add File: docs/scratch/threat-models/a.json\n+{}\n*** Update File: README.md\n@@\n-a\n+b\n*** End Patch' input
+check_mode deny "security notes: a call it cannot read" 'not json' --only-security-notes
+
 # The cloud runs the "bash" entry, so that one must never be able to ask.
 if grep -E '"(bash|command)":' .github/hooks/guardrails.json | grep -q -- --can-ask; then
   FAILED=$(( FAILED + 1 ))
