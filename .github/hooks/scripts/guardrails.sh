@@ -14,6 +14,11 @@
 # CI and the `dev` approval are the real protection. If this script crashes,
 # Copilot refuses the call. If it times out, Copilot allows it.
 #
+# With --only-security-notes, edits are refused outside the two private folders for
+# threat models and security plans, and so is every command. Calls to Copilot's own
+# agents and to plugin agents are refused too, because they do not know the rules here.
+# The security-engineer agent file passes it.
+#
 # On Windows, guardrails.json starts this through a git alias, because plain
 # `bash` in PowerShell opens WSL.
 #
@@ -25,8 +30,16 @@ set -uo pipefail
 
 ASK_REASON=""
 ASK_DECISION="deny"
-if [[ "${1:-}" == --can-ask ]]; then ASK_DECISION="ask"; fi
-readonly ASK_DECISION
+ONLY_NOTES=0
+for option in "$@"; do
+  case "$option" in
+    --can-ask) ASK_DECISION="ask" ;;
+    --only-security-notes) ONLY_NOTES=1 ;;
+  esac
+done
+readonly ASK_DECISION ONLY_NOTES
+readonly OWN_REVIEW="Do the review yourself. This agent may only call the engineer agents of this repository, and only to have a fix made. Copilot's own agents do not know the rules here."
+readonly NOTES_ONLY="This agent may only write to docs/scratch/threat-models/ and docs/scratch/security-plans/. Describe the change, and hand it to the engineer agent for that area."
 
 deny() {
   printf '{"permissionDecision":"deny","permissionDecisionReason":"%s"}\n' "$1"
@@ -290,6 +303,8 @@ END {
   } else if (tool == "edit" || tool == "create" || tool == "str_replace_editor") {
     if (V["/toolArgs/path"] == "") { print "bad"; exit }
     emit("path", V["/toolArgs/path"])
+  } else if (tool == "task") {
+    emit("agent", V["/toolArgs/agent_type"])
   }
 }
 '
@@ -344,6 +359,12 @@ resolve() {
 # Used for edits, and for commands that write to or delete a file.
 check_path() {
   canonical "$1" "$CURRENT"
+  if (( ONLY_NOTES )); then
+    case "$REPLY" in
+      "$REPO"/docs/scratch/threat-models/?*|"$REPO"/docs/scratch/security-plans/?*) return ;;
+      *) deny "$NOTES_ONLY" ;;
+    esac
+  fi
   case "$REPLY/" in
     */.github/workflows/deploy-*)
       ask "This edits a deploy workflow, which needs the owner to agree first. If you cannot ask, leave the file alone and describe the change in the pull request." ;;
@@ -589,6 +610,15 @@ main() {
 
   while IFS= read -r line; do
     IFS=$'\037' read -ra fields <<< "$line"
+    if (( ONLY_NOTES )); then
+      case "${fields[0]:-}" in
+        seg|write|enter|bad) deny "$NOTES_ONLY" ;;
+        agent)
+          case "${fields[1]:-}" in
+            ""|*:*|explore|task|general-purpose|research|rubber-duck|code-review|security-review) deny "$OWN_REVIEW" ;;
+          esac ;;
+      esac
+    fi
     case "${fields[0]:-}" in
       cwd)  if [[ -n "${fields[1]:-}" ]]; then canonical "${fields[1]}"; CURRENT="$REPLY"; fi ;;
       path|write) check_path "${fields[1]:-}" ;;
