@@ -1,0 +1,293 @@
+{
+  "version": "2.6.2",
+  "summary": {
+    "title": "Example: replace everything here",
+    "owner": "Will Velida",
+    "description": "A made-up system that shows the structure of a model. It does not describe Biotrackr.",
+    "id": 0
+  },
+  "detail": {
+    "contributors": [],
+    "diagrams": [
+      {
+        "id": 0,
+        "title": "A visitor reads their notes",
+        "description": "",
+        "diagramType": "STRIDE",
+        "placeholder": "New STRIDE diagram description",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.6.2",
+        "cells": [
+          {
+            "id": "our-side",
+            "shape": "trust-boundary-box",
+            "position": {
+              "x": 350,
+              "y": 50
+            },
+            "size": {
+              "width": 550,
+              "height": 200
+            },
+            "zIndex": -1,
+            "attrs": {
+              "label": {
+                "text": "Our side"
+              }
+            },
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Our side",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "id": "visitor",
+            "shape": "actor",
+            "position": {
+              "x": 100,
+              "y": 110
+            },
+            "size": {
+              "width": 150,
+              "height": 80
+            },
+            "zIndex": 1,
+            "attrs": {
+              "text": {
+                "text": "Visitor"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "data": {
+              "type": "tm.Actor",
+              "name": "Visitor",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "providesAuthentication": false,
+              "threats": []
+            }
+          },
+          {
+            "id": "example-api",
+            "shape": "process",
+            "position": {
+              "x": 400,
+              "y": 100
+            },
+            "size": {
+              "width": 100,
+              "height": 100
+            },
+            "zIndex": 1,
+            "attrs": {
+              "text": {
+                "text": "Example API"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "data": {
+              "type": "tm.Process",
+              "name": "Example API",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isWebApplication": true,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "privilegeLevel": "",
+              "threats": [
+                {
+                  "id": "threat-1",
+                  "number": 1,
+                  "title": "A visitor pretends to be someone else",
+                  "type": "Spoofing",
+                  "modelType": "STRIDE",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "score": "",
+                  "description": "Example only. A visitor sends a request without signing in and reads another person's notes.",
+                  "mitigation": "Example only. Refuse any request without a valid token."
+                }
+              ]
+            }
+          },
+          {
+            "id": "example-store",
+            "shape": "store",
+            "position": {
+              "x": 700,
+              "y": 112
+            },
+            "size": {
+              "width": 150,
+              "height": 75
+            },
+            "zIndex": 1,
+            "attrs": {
+              "text": {
+                "text": "Notes"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": null
+              }
+            },
+            "data": {
+              "type": "tm.Store",
+              "name": "Notes",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": true,
+              "isALog": false,
+              "isEncrypted": true,
+              "isSigned": false,
+              "storesCredentials": false,
+              "storesInventory": false,
+              "threats": [
+                {
+                  "id": "threat-2",
+                  "number": 2,
+                  "title": "Old notes are never deleted",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "score": "",
+                  "description": "Example only. Notes are kept for ever, so one leak exposes every note ever written.",
+                  "mitigation": "Example only. Delete notes after a year."
+                }
+              ]
+            }
+          },
+          {
+            "id": "visitor-to-api",
+            "shape": "flow",
+            "zIndex": 10,
+            "connector": "smooth",
+            "source": {
+              "cell": "visitor"
+            },
+            "target": {
+              "cell": "example-api"
+            },
+            "vertices": [],
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Request"
+                  }
+                }
+              }
+            ],
+            "data": {
+              "type": "tm.Flow",
+              "name": "Request",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "protocol": "HTTPS",
+              "threats": []
+            }
+          },
+          {
+            "id": "api-to-store",
+            "shape": "flow",
+            "zIndex": 10,
+            "connector": "smooth",
+            "source": {
+              "cell": "example-api"
+            },
+            "target": {
+              "cell": "example-store"
+            },
+            "vertices": [],
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null,
+                "sourceMarker": {
+                  "name": ""
+                },
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Query"
+                  }
+                }
+              }
+            ],
+            "data": {
+              "type": "tm.Flow",
+              "name": "Query",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": false,
+              "protocol": "HTTPS",
+              "threats": []
+            }
+          }
+        ]
+      }
+    ],
+    "diagramTop": 1,
+    "reviewer": "",
+    "threatTop": 2
+  }
+}

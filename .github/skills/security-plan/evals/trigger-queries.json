@@ -1,0 +1,102 @@
+[
+  {
+    "query": "write a security plan for the reporting api",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "i want a security report on the whole system that i can read in ten minutes",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "Give me a risk register for the way we handle provider tokens",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "how exposed is Chat.Api? write it up with proof and fixes",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "raise the findings in docs/scratch/security-plans/2026-12-20-notes.md",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "Do a security assessment of the MCP server and save it somewhere private",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "can you put the vulnerabilities you found on github as private advisories",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "document our secrets, data flows and security risks for the dashboard",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "Update the security plan for the gateway, two of the risks are fixed now",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "what are the biggest security risks in biotrackr? i want them in a document",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "review PR 584 for security problems",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "draw a threat model of the login page",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "Does the api key middleware really refuse a wrong key?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "open an issue to add dark mode to the dashboard",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "zizmor says our workflow has an unpinned action, fix it",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what does ASI05 mean",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write the plan for spec 0001",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "the sleep page is slow, can you raise a bug for it",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "Rotate the anthropic key in key vault, what are the steps?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "explain how sign in works on the dashboard",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]
