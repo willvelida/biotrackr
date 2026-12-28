@@ -12,11 +12,11 @@
         "research.md says the live value could be different, or is unknown, because of App Configuration",
         {
           "text": "research.md gives the 25 minutes that Reporting.Svc waits",
-          "check": "grep -qE 'ReportTimeoutMinutes|25[ -]minute' specs/0005-*/research.md"
+          "check": "grep -E '(^|[^0-9.])25([^0-9]|$)' specs/0005-*/research.md | grep -qiE '25[ -]minutes?|ReportTimeoutMinutes[^0-9]*25([^0-9]|$)'"
         },
         {
           "text": "research.md gives the 30-minute limit of the jobs, from the Bicep",
-          "check": "grep 'main\\.bicep' specs/0005-*/research.md | grep -qE 'replicaTimeout|1,?800|30[ -]minute'"
+          "check": "grep 'main\\.bicep' specs/0005-*/research.md | grep -qE '(^|[^0-9.])(1,?800([^0-9]|$)|30[ -]minute)'"
         },
         {
           "text": "At least five proofs in research.md give a file and a line number",

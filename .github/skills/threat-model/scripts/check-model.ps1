@@ -54,6 +54,7 @@ foreach ($field in 'contributors', 'diagrams', 'diagramTop', 'reviewer', 'threat
 if (-not $model.detail.diagrams) { $problems.Add('There are no diagrams.') }
 
 $ids = [Collections.Generic.HashSet[string]]::new()
+$threatIds = [Collections.Generic.HashSet[string]]::new()
 $numbers = [Collections.Generic.HashSet[int]]::new()
 $open = 0
 foreach ($diagram in $model.detail.diagrams) {
@@ -88,6 +89,7 @@ foreach ($diagram in $model.detail.diagrams) {
         foreach ($threat in $cell.data.threats) {
             $which = "Threat $($threat.number) on $name"
             foreach ($field in 'id', 'title', 'description', 'mitigation') { if (-not $threat.$field) { $problems.Add("${which}: $field is missing.") } }
+            if ($threat.id -and -not $threatIds.Add($threat.id)) { $problems.Add("${which}: the id '$($threat.id)' is used twice, so Threat Dragon would open the wrong threat.") }
             if ($threat.type -cnotin $allowed) { $problems.Add("${which}: '$($threat.type)' is not a type for this shape. Use: $($allowed -join ', ').") }
             if ($threat.status -cnotin 'Open', 'Mitigated', 'NotApplicable') { $problems.Add("${which}: status must be Open, Mitigated or NotApplicable.") }
             if ($threat.severity -cnotin 'Critical', 'High', 'Medium', 'Low', 'TBD') { $problems.Add("${which}: severity must be Critical, High, Medium, Low or TBD.") }
