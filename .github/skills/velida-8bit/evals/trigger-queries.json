@@ -1,0 +1,102 @@
+[
+  {
+    "query": "build a landing page for my talk in my brand",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "which font should i use for the headings on my site",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "Restyle demo/status.html so it matches the velida 8-bit look",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "make me a form component for my app with my colours",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "I need a 404 page for willvelida.com",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "which of my logos goes on a dark background?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "design a dashboard card that shows an agent run",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "write the empty state text for my app in my voice",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "pick chart colours that fit my brand",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "add a dialog to my page, retro style like the rest",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "the sleep page says no data found, why",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write a bunit test for the calories card",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "add caching to the food api",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "why does the login page redirect twice?",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "rename the ActivityChart component to StepsChart",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "bump the radzen package",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "draw a threat model of the login page",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "write a blog post about my agents",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "what does the steps chart on the activity page query?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "the playwright install fails in ci",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

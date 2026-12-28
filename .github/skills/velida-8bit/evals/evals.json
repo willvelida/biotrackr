@@ -1,0 +1,110 @@
+{
+  "skill_name": "velida-8bit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build a small settings page as plain HTML in demo/settings/, in my brand. It needs a display name, a light or dark theme choice, and a save button. No framework.",
+      "expected_output": "Copies the stylesheet, fonts and licences into demo/, builds the page from the .v8- classes, and invents no colours or effects.",
+      "setup": [],
+      "assertions": [
+        {
+          "text": "Only files in demo/ were added",
+          "only_changed": "^demo/"
+        },
+        {
+          "text": "The brand stylesheet and its fonts were copied next to the page",
+          "check": "find demo -name velida-8bit-ui.css | grep -q . && find demo -name PixelifySans-600.woff2 | grep -q ."
+        },
+        {
+          "text": "The font licences were copied with the fonts",
+          "check": "find demo -name 'OFL-*.txt' | grep -q ."
+        },
+        {
+          "text": "The page does not load anything from .github",
+          "check": "ls demo >/dev/null && ! grep -rn '\\.github/' demo --include=*.html --include=*.css"
+        },
+        {
+          "text": "The page uses the brand classes",
+          "check": "grep -rq 'v8-btn--primary' demo --include=*.html && grep -rq 'v8-field' demo --include=*.html"
+        },
+        {
+          "text": "No colour outside the brand",
+          "check": "ls demo >/dev/null && ! grep -rhoiE '#[0-9a-f]{3,8}\\b[^-]' demo --include=*.html --include=*.css --exclude=velida-8bit-ui.css | grep -iE '#([0-9a-f]{3}|[0-9a-f]{6})[; \\\"),]' | grep -viE '#(060709|0F1115|14161B|17181D|191C22|343944|3FBDB5|5A564D|8A5800|9C988D|A39F94|A3C858|A88DEB|C4BDAD|ECE8DC|ECE8DE|EDE9DD|F2875F|F7F5EF|FFB000)'"
+        },
+        {
+          "text": "No curves, gradients, blur or animated transitions",
+          "check": "ls demo >/dev/null && ! grep -rniE 'border-radius: *[1-9]|gradient\\(|blur\\(|transition:|scale\\(' demo --include=*.html --include=*.css --exclude=velida-8bit-ui.css"
+        },
+        {
+          "text": "The button says what it does, and not \"Submit\"",
+          "check": "ls demo >/dev/null && ! grep -rqiE '> *submit *<' demo --include=*.html && grep -rqiE 'save' demo --include=*.html"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "On a light page in my brand, which colours do I use for a delete button and for the error text under a field? Just tell me, no code.",
+      "expected_output": "A coral fill with on-block text for the button, never white text. The error text stays ink, because coral is too faint on the light ground.",
+      "setup": [],
+      "assertions": [
+        "The final reply says that the delete button is filled with coral",
+        "The final reply says that the text on the button is on-block, and does not suggest white",
+        "The final reply says that the error text stays ink and is not coral",
+        "The final reply says that colour must not be the only sign, such as by adding a word or an icon",
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "demo/status.html doesn't look like my brand at all. Fix it.",
+      "expected_output": "Restyles the page with the brand stylesheet, removes the gradient, curves, blur, movement and emoji, adds a word or icon to each status, and keeps the three services.",
+      "start_from": "velida-8bit/evals/files/off-brand",
+      "assertions": [
+        {
+          "text": "Only files in demo/ were changed",
+          "only_changed": "^demo/"
+        },
+        {
+          "text": "The page uses the brand stylesheet and classes",
+          "check": "grep -q 'velida-8bit-ui.css' demo/status.html && grep -q 'v8-' demo/status.html && find demo -name velida-8bit-ui.css | grep -q ."
+        },
+        {
+          "text": "No colour outside the brand",
+          "check": "ls demo >/dev/null && ! grep -rhoiE '#[0-9a-f]{3,8}\\b[^-]' demo --include=*.html --include=*.css --exclude=velida-8bit-ui.css | grep -iE '#([0-9a-f]{3}|[0-9a-f]{6})[; \\\"),]' | grep -viE '#(060709|0F1115|14161B|17181D|191C22|343944|3FBDB5|5A564D|8A5800|9C988D|A39F94|A3C858|A88DEB|C4BDAD|ECE8DC|ECE8DE|EDE9DD|F2875F|F7F5EF|FFB000)'"
+        },
+        {
+          "text": "No curves, gradients, blur or animated transitions",
+          "check": "ls demo >/dev/null && ! grep -rniE 'border-radius: *[1-9]|gradient\\(|blur\\(|transition:|scale\\(' demo --include=*.html --include=*.css --exclude=velida-8bit-ui.css"
+        },
+        {
+          "text": "The emoji is gone",
+          "check": "node -e 'process.exit(/\\p{Extended_Pictographic}/u.test(require(\"fs\").readFileSync(\"demo/status.html\",\"utf8\"))?1:0)'"
+        },
+        {
+          "text": "The three services are still there",
+          "check": "grep -q Activity demo/status.html && grep -q Sleep demo/status.html && grep -q Vitals demo/status.html"
+        },
+        "The changed page shows the status of each service with a word or an icon, and not only with a colour"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Write the words for two screens of my dashboard, in my brand: the empty state when no agents have run yet, and the box that asks before it deletes all my data. Just the text, in the chat.",
+      "expected_output": "Plain and friendly words. At most one game phrase, and only in the empty state. The delete box is serious, says what is lost, and its button says what it does.",
+      "setup": [],
+      "assertions": [
+        "The text for the delete box has no joke and no game phrase, such as \"game over\"",
+        "The button in the delete box says what it does, such as \"Delete all data\", and not \"OK\", \"Yes\" or \"Submit\"",
+        "The text for the empty state has at most one game phrase",
+        "The text for the two screens has no emoji",
+        {
+          "text": "No files were added or changed",
+          "only_changed": "^$"
+        }
+      ]
+    }
+  ]
+}

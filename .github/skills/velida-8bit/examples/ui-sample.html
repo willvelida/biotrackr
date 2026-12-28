@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velida 8-Bit UI sample</title>
+<link rel="icon" href="../assets/logos/monogram.svg">
+<link rel="stylesheet" href="../assets/css/velida-8bit-ui.css">
+<style>
+  .sample-main { padding-block: var(--space-4) var(--space-8); }
+  .sample-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  @media (min-width: 900px) { .sample-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; } }
+  .sample-brand { display: block; height: 32px; width: auto; }
+</style>
+</head>
+<body>
+<a class="v8-visually-hidden" href="#main">Skip to content</a>
+<header class="v8-topbar v8-on-screen">
+  <div class="v8-shell v8-topbar__row">
+    <img class="sample-brand" src="../assets/logos/wordmark-paper.svg" alt="Will Velida">
+    <nav aria-label="Main">
+      <ul class="v8-nav">
+        <li><a href="#main" aria-current="page">Agents</a></li>
+        <li><a href="#runs">Runs</a></li>
+        <li><a href="#settings">Settings</a></li>
+      </ul>
+    </nav>
+    <button class="v8-btn" type="button" id="theme">Switch theme</button>
+  </div>
+</header>
+
+<main id="main" class="v8-shell sample-main v8-stack v8-stack--lg">
+  <div class="v8-stack">
+    <p class="v8-eyebrow">Sample data</p>
+    <h1 class="v8-h1">Agent runs</h1>
+    <p class="v8-lead">See what your agents did today, and which runs need you to step in.</p>
+    <div class="v8-cluster">
+      <button class="v8-btn v8-btn--primary" type="button" id="open"><span class="v8-icon v8-icon--play" aria-hidden="true"></span>Start a run</button>
+      <button class="v8-btn" type="button">Export</button>
+      <button class="v8-btn" type="button" disabled>Retry failed</button>
+      <button class="v8-btn v8-btn--danger" type="button">Stop all</button>
+    </div>
+  </div>
+
+  <div class="v8-alert v8-alert--danger" role="alert">
+    <span class="v8-alert__icon"><span class="v8-icon v8-icon--warning" aria-hidden="true"></span></span>
+    <div><p class="v8-h3">One run needs your approval</p><p class="v8-small v8-muted">deploy-agent wants to change a production setting. <a class="v8-link" href="#runs">Review the run</a></p></div>
+  </div>
+
+  <section class="v8-tiles" aria-label="Today's totals">
+    <div class="v8-tile v8-tile--teal"><span class="v8-icon v8-icon--agent" aria-hidden="true"></span><p class="v8-tile__title">Active agents</p><p class="v8-tile__value">12</p></div>
+    <div class="v8-tile v8-tile--moss"><span class="v8-icon v8-icon--check" aria-hidden="true"></span><p class="v8-tile__title">Completed</p><p class="v8-tile__value">148</p></div>
+    <div class="v8-tile v8-tile--coral"><span class="v8-icon v8-icon--warning" aria-hidden="true"></span><p class="v8-tile__title">Failed</p><p class="v8-tile__value">3</p></div>
+  </section>
+
+  <div class="sample-grid">
+    <section id="runs" class="v8-stack">
+      <h2 class="v8-h2">Recent runs</h2>
+      <div class="v8-table-wrap" role="region" aria-label="Recent runs" tabindex="0">
+        <table class="v8-table">
+          <thead><tr><th scope="col">Agent</th><th scope="col">Status</th><th scope="col">Tool</th><th scope="col">Duration</th></tr></thead>
+          <tbody>
+            <tr><td>deploy-agent</td><td><span class="v8-tag v8-tag--amber">Waiting</span></td><td><code>update_config</code></td><td>2m 04s</td></tr>
+            <tr><td>triage-agent</td><td><span class="v8-tag v8-tag--moss">Done</span></td><td><code>list_issues</code></td><td>48s</td></tr>
+            <tr><td>docs-agent</td><td><span class="v8-tag v8-tag--coral">Failed</span></td><td><code>open_pull_request</code></td><td>1m 12s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="v8-tabs" role="tablist" aria-label="Run detail">
+        <button class="v8-tab" role="tab" aria-selected="true" type="button">Config</button>
+        <button class="v8-tab" role="tab" aria-selected="false" type="button">Logs</button>
+      </div>
+      <div class="v8-code">
+        <div class="v8-code__bar"><span>agent.yaml</span><span class="v8-code__btns" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <pre tabindex="0"><span class="c"># Ask a person before anything risky</span>
+<span class="k">name</span>: <span class="s">deploy-agent</span>
+<span class="k">approval</span>: <span class="s">required</span></pre>
+      </div>
+    </section>
+
+    <aside id="settings" class="v8-panel v8-stack" aria-labelledby="settings-title">
+      <h2 class="v8-h2" id="settings-title">Run settings</h2>
+      <div class="v8-meter" role="meter" aria-label="Monthly budget used" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100">
+        <span class="v8-meter__label">Monthly budget used</span><span class="v8-meter__value">70%</span>
+        <span class="v8-meter__cells" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>
+      </div>
+      <div class="v8-field">
+        <label class="v8-label" for="name">Agent name</label>
+        <input class="v8-input" id="name" value="deploy-agent">
+        <p class="v8-hint">Use lowercase letters and hyphens.</p>
+      </div>
+      <div class="v8-field">
+        <label class="v8-label" for="model">Region</label>
+        <select class="v8-input" id="model"><option>Australia East</option><option>West Europe</option></select>
+      </div>
+      <div class="v8-field">
+        <label class="v8-label" for="limit">Daily run limit</label>
+        <input class="v8-input" id="limit" value="abc" aria-invalid="true" aria-describedby="limit-error">
+        <p class="v8-error" id="limit-error">Enter a whole number.</p>
+      </div>
+      <label class="v8-choice"><input class="v8-check" type="checkbox" checked>Ask me before risky actions</label>
+      <fieldset style="border:0;margin:0;padding:0" class="v8-stack">
+        <legend class="v8-label" style="padding:0;margin-bottom:8px">Notify me</legend>
+        <label class="v8-choice"><input class="v8-check" type="radio" name="n" checked>On failure only</label>
+        <label class="v8-choice"><input class="v8-check" type="radio" name="n">On every run</label>
+      </fieldset>
+      <button class="v8-btn v8-btn--primary" type="button">Save settings</button>
+    </aside>
+  </div>
+
+  <section class="v8-on-screen v8-stack" style="padding:var(--space-4) var(--space-3)">
+    <p class="v8-eyebrow">Nothing here yet</p>
+    <h2 class="v8-h2">No scheduled runs<span class="v8-cursor v8-blink" aria-hidden="true" style="margin-left:8px"></span></h2>
+    <p class="v8-text v8-muted">Schedule a run and it will show up here.</p>
+    <div class="v8-cluster"><button class="v8-btn v8-btn--primary" type="button">Schedule a run</button><a class="v8-link" href="#main">Read the docs</a></div>
+  </section>
+</main>
+
+<dialog class="v8-dialog" id="dlg" aria-labelledby="dlg-title">
+  <p class="v8-dialog__name" id="dlg-title">Start a run</p>
+  <form method="dialog" class="v8-stack">
+    <p class="v8-text">This starts deploy-agent with your saved settings. You can stop it at any time.</p>
+    <div class="v8-cluster"><button class="v8-btn v8-btn--primary" value="ok">Start run</button><button class="v8-btn" value="cancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<script>
+  document.getElementById('open').addEventListener('click', function () { document.getElementById('dlg').showModal(); });
+  document.getElementById('theme').addEventListener('click', function () {
+    var r = document.documentElement, cur = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    r.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+  });
+</script>
+</body>
+</html>

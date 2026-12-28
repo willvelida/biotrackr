@@ -1,0 +1,299 @@
+/* Velida 8-Bit UI. Generated from references/tokens.json, so the token values match the kit exactly.
+   Copy this file and assets/fonts into your app's static folder, keeping them side by side as css/ and fonts/. */
+@font-face { font-family: "Pixelify Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/PixelifySans-400.woff2") format("woff2"); }
+@font-face { font-family: "Pixelify Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/PixelifySans-600.woff2") format("woff2"); }
+@font-face { font-family: "Pixelify Sans"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/PixelifySans-700.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/IBMPlexSans-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/IBMPlexSans-600.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/IBMPlexSans-700.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/IBMPlexMono-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/IBMPlexMono-600.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/IBMPlexMono-700.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+  --font-pixel: "Pixelify Sans", "Courier New", monospace;
+  --font-sans: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  --px: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --margin: 96px;
+  --radius-none: 0px;
+  --notch: 8px;
+  --notch-sm: 4px;
+  --stroke: 4px;
+  --stroke-fine: 2px;
+  --space-1: 8px; /* added for UI: equals the kit's px */
+  --bg: #ECE8DE;
+  --bg-raised: #F7F5EF;
+  --screen: #14161B;
+  --on-screen: #EDE9DD;
+  --on-screen-muted: #9C988D;
+  --ink: #17181D;
+  --ink-muted: #5A564D;
+  --outline: #17181D;
+  --line: #C4BDAD;
+  --amber: #FFB000;
+  --amber-ink: #8A5800;
+  --on-amber: #17181D;
+  --grape: #A88DEB;
+  --teal: #3FBDB5;
+  --moss: #A3C858;
+  --coral: #F2875F;
+  --on-block: #17181D;
+  --focus: #17181D;
+  --shadow-pixel: 8px 8px 0 0 #17181D;
+  --shadow-pixel-amber: 8px 8px 0 0 #FFB000;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --bg: #0F1115;
+  --bg-raised: #191C22;
+  --screen: #060709;
+  --on-screen: #EDE9DD;
+  --on-screen-muted: #9C988D;
+  --ink: #ECE8DC;
+  --ink-muted: #A39F94;
+  --outline: #060709;
+  --line: #343944;
+  --amber: #FFB000;
+  --amber-ink: #FFB000;
+  --on-amber: #17181D;
+  --grape: #A88DEB;
+  --teal: #3FBDB5;
+  --moss: #A3C858;
+  --coral: #F2875F;
+  --on-block: #17181D;
+  --focus: #FFB000;
+  --shadow-pixel: 8px 8px 0 0 #000000;
+  --shadow-pixel-amber: 8px 8px 0 0 #FFB000;
+  }
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0F1115;
+  --bg-raised: #191C22;
+  --screen: #060709;
+  --on-screen: #EDE9DD;
+  --on-screen-muted: #9C988D;
+  --ink: #ECE8DC;
+  --ink-muted: #A39F94;
+  --outline: #060709;
+  --line: #343944;
+  --amber: #FFB000;
+  --amber-ink: #FFB000;
+  --on-amber: #17181D;
+  --grape: #A88DEB;
+  --teal: #3FBDB5;
+  --moss: #A3C858;
+  --coral: #F2875F;
+  --on-block: #17181D;
+  --focus: #FFB000;
+  --shadow-pixel: 8px 8px 0 0 #000000;
+  --shadow-pixel-amber: 8px 8px 0 0 #FFB000;
+}
+
+/* ==========================================================================
+   UI scale. Everything below this line is derived for app interfaces.
+   The kit's 1920 x 1080 slides map to roughly half size here, on a 4px step.
+   ========================================================================== */
+:root {
+  --ui-stroke: 2px;                 /* half of the kit's 4px stroke */
+  --ui-step: 4px;                   /* half of the kit's 8px design pixel */
+  --ui-shadow: 4px 4px 0 0 var(--outline);
+  --ui-shadow-amber: 4px 4px 0 0 var(--amber);
+  --ui-border: var(--ink);          /* control edges: 3:1 or better on every ground */
+  --ui-gutter: 16px;
+  --ui-control: 40px;
+  --ui-focus-offset: 5px;           /* 3px visible gap outside the 2px pixel edge */
+}
+/* The kit's dark outline is 1.1:1 on bg, too faint for a control edge. */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ui-border: var(--ink-muted); } }
+:root[data-theme="dark"] { --ui-border: var(--ink-muted); }
+@media (min-width: 768px) { :root { --ui-gutter: 32px; } }
+@media (min-width: 1200px) { :root { --ui-gutter: 64px; } }
+@media (pointer: coarse) { :root { --ui-control: 48px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--font-sans); }
+img, svg { max-width: 100%; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* Screen surface: the monitor. Remaps text tokens so children just work. */
+.v8-on-screen { --bg: var(--screen); --bg-raised: var(--screen); --ink: var(--on-screen); --ink-muted: var(--on-screen-muted); --amber-ink: var(--amber); --focus: var(--amber); --ui-border: var(--on-screen-muted); background: var(--screen); color: var(--on-screen); }
+
+/* ---------- Layout ---------- */
+.v8-shell { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: var(--ui-gutter); }
+.v8-stack { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.v8-stack--lg { gap: var(--space-4); }
+.v8-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.v8-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--space-2); }
+
+/* ---------- Type ---------- */
+.v8-display { margin: 0; font: 700 clamp(40px, 7vw, 64px)/1 var(--font-pixel); text-transform: uppercase; text-wrap: balance; }
+.v8-h1 { margin: 0; display: flex; align-items: baseline; gap: 12px; font: 600 clamp(28px, 4vw, 32px)/1.15 var(--font-pixel); text-wrap: balance; }
+.v8-h1::before { content: ""; flex: none; width: 12px; height: 24px; background: var(--amber); align-self: center; }
+.v8-h2 { margin: 0; font: 600 24px/1.2 var(--font-pixel); }
+.v8-h3 { margin: 0; font: 600 18px/1.35 var(--font-sans); }
+.v8-lead { margin: 0; font: 400 20px/1.4 var(--font-sans); max-width: 40em; }
+.v8-text { margin: 0; max-width: 40em; }
+.v8-small { margin: 0; font-size: 14px; line-height: 1.45; }
+.v8-muted { color: var(--ink-muted); }
+.v8-eyebrow, .v8-label { margin: 0; font: 600 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.v8-eyebrow { color: var(--amber-ink); }
+.v8-source { margin: 0; font: 400 12px/1.4 var(--font-mono); color: var(--ink-muted); }
+.v8-link { color: var(--amber-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 2px; }
+.v8-link:hover { background: var(--amber); color: var(--on-amber); }
+.v8-hl { background: var(--amber); color: var(--on-amber); padding: 0 .12em; }
+.v8-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
+.v8-list > li { display: grid; grid-template-columns: 8px 1fr; gap: 12px; align-items: baseline; }
+.v8-list > li::before { content: ""; width: 8px; height: 8px; background: currentColor; transform: translateY(-2px); }
+.v8-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ---------- Pixel edge: box-shadow on four sides leaves a notched corner and,
+   unlike clip-path, never cuts off a focus ring. ---------- */
+.v8-btn, .v8-input, .v8-check, .v8-panel, .v8-alert { --v8-edge: 0 calc(-1 * var(--ui-stroke)) 0 0 var(--v8-edge-c), 0 var(--ui-stroke) 0 0 var(--v8-edge-c), calc(-1 * var(--ui-stroke)) 0 0 0 var(--v8-edge-c), var(--ui-stroke) 0 0 0 var(--v8-edge-c); box-shadow: var(--v8-edge); margin: var(--ui-stroke); }
+
+/* ---------- Button ---------- */
+.v8-btn { --v8-edge-c: var(--ui-border); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--ui-control); padding: 8px 16px; border: 0; background: var(--bg-raised); color: var(--ink); font: 600 14px/1.2 var(--font-mono); letter-spacing: .04em; text-decoration: none; cursor: pointer; }
+.v8-btn:focus-visible { outline-offset: var(--ui-focus-offset); }
+.v8-btn:hover { background: var(--amber); color: var(--on-amber); }
+.v8-btn:active { transform: translate(var(--ui-stroke), var(--ui-stroke)); }
+.v8-btn--primary { background: var(--amber); color: var(--on-amber); }
+.v8-btn--danger { background: var(--coral); color: var(--on-block); }
+.v8-btn--primary:hover, .v8-btn--danger:hover { background: var(--ink); color: var(--bg); }
+.v8-btn--ghost { background: transparent; box-shadow: none; }
+.v8-btn[disabled], .v8-btn[aria-disabled="true"] { background: transparent; color: var(--ink-muted); --v8-edge-c: var(--line); cursor: not-allowed; transform: none; }
+.v8-btn[aria-busy="true"]::after { content: ""; width: .6em; height: 1em; background: currentColor; }
+
+/* ---------- Forms ---------- */
+.v8-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.v8-input { --v8-edge-c: var(--ui-border); width: calc(100% - 2 * var(--ui-stroke)); min-height: var(--ui-control); padding: 8px 12px; border: 0; border-radius: 0; appearance: none; background: var(--bg-raised); color: var(--ink); font: 400 16px/1.4 var(--font-sans); }
+textarea.v8-input { min-height: 96px; resize: vertical; }
+select.v8-input { padding-right: 36px; background-image: linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)); background-size: 12px 2px, 8px 2px, 4px 2px; background-position: right 12px center, right 14px top calc(50% + 2px), right 16px top calc(50% + 4px); background-repeat: no-repeat; }
+.v8-input::placeholder { color: var(--ink-muted); opacity: 1; }
+.v8-input:focus-visible { outline-offset: var(--ui-focus-offset); }
+.v8-input[disabled] { color: var(--ink-muted); --v8-edge-c: var(--line); cursor: not-allowed; }
+.v8-input[aria-invalid="true"] { box-shadow: var(--v8-edge), 0 0 0 4px var(--coral); }
+.v8-hint { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-muted); }
+.v8-error { margin: 0; display: flex; align-items: center; gap: var(--space-1); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.v8-error::before { content: "!"; flex: none; display: grid; place-items: center; width: 16px; height: 16px; background: var(--coral); color: var(--on-block); font: 700 12px/1 var(--font-mono); }
+.v8-choice { display: inline-flex; align-items: center; gap: 12px; min-height: 40px; cursor: pointer; }
+.v8-check { --v8-edge-c: var(--ui-border); appearance: none; flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; background: var(--bg-raised); cursor: pointer; }
+.v8-check::before { content: ""; width: 10px; height: 10px; background: transparent; }
+.v8-check:checked::before { background: var(--ink); }
+.v8-check:focus-visible { outline-offset: var(--ui-focus-offset); }
+.v8-check[type="radio"]::before { width: 8px; height: 8px; transform: rotate(45deg); }
+
+/* ---------- Top bar and tabs ---------- */
+.v8-topbar { --ui-border: var(--on-screen-muted); }
+.v8-topbar__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); padding-block: var(--space-1); }
+.v8-nav { display: flex; flex-wrap: wrap; gap: var(--ui-step); margin: 0; padding: 0; list-style: none; }
+.v8-nav a, .v8-tab { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: inherit; font: 600 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.v8-nav a:hover, .v8-tab:hover { background: var(--ink); color: var(--bg); }
+.v8-nav a[aria-current="page"], .v8-tab[aria-selected="true"] { background: var(--amber); color: var(--on-amber); }
+.v8-tabs { display: flex; flex-wrap: wrap; gap: var(--ui-step); border-bottom: var(--ui-stroke) solid var(--ui-border); }
+
+/* ---------- Panel and tile ---------- */
+.v8-panel { --v8-edge-c: var(--outline); background: var(--bg-raised); padding: var(--space-3); min-width: 0; }
+.v8-panel--hero { box-shadow: var(--v8-edge), var(--ui-shadow); }
+.v8-tile { --n: var(--notch-sm); --fill: var(--bg-raised); --tile-ink: var(--ink); position: relative; isolation: isolate; background: var(--outline); padding: calc(var(--ui-stroke) + var(--space-2)); color: var(--tile-ink); display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; clip-path: polygon(0 var(--n), var(--n) var(--n), var(--n) 0, calc(100% - var(--n)) 0, calc(100% - var(--n)) var(--n), 100% var(--n), 100% calc(100% - var(--n)), calc(100% - var(--n)) calc(100% - var(--n)), calc(100% - var(--n)) 100%, var(--n) 100%, var(--n) calc(100% - var(--n)), 0 calc(100% - var(--n))); }
+.v8-tile::before { content: ""; position: absolute; inset: var(--ui-stroke); z-index: -1; background: var(--fill); }
+.v8-tile--grape { --fill: var(--grape); --tile-ink: var(--on-block); }
+.v8-tile--teal  { --fill: var(--teal);  --tile-ink: var(--on-block); }
+.v8-tile--moss  { --fill: var(--moss);  --tile-ink: var(--on-block); }
+.v8-tile--coral { --fill: var(--coral); --tile-ink: var(--on-block); }
+.v8-tile--amber { --fill: var(--amber); --tile-ink: var(--on-amber); }
+.v8-tile__title { margin: 0; font: 600 18px/1.3 var(--font-sans); }
+.v8-tile__text { margin: 0; font-size: 14px; line-height: 1.45; }
+.v8-tile__value { margin: 0; font: 600 32px/1.1 var(--font-pixel); }
+
+/* ---------- Tag ---------- */
+.v8-tag { --n: var(--notch-sm); display: inline-flex; align-items: center; gap: var(--ui-step); padding: 4px 8px; font: 600 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; background: var(--screen); color: var(--on-screen); clip-path: polygon(0 var(--n), var(--n) var(--n), var(--n) 0, calc(100% - var(--n)) 0, calc(100% - var(--n)) var(--n), 100% var(--n), 100% calc(100% - var(--n)), calc(100% - var(--n)) calc(100% - var(--n)), calc(100% - var(--n)) 100%, var(--n) 100%, var(--n) calc(100% - var(--n)), 0 calc(100% - var(--n))); }
+.v8-on-screen .v8-tag:not([class*="--"]) { background: var(--on-screen); color: var(--screen); }
+.v8-tag--amber { background: var(--amber); color: var(--on-amber); }
+.v8-tag--grape { background: var(--grape); color: var(--on-block); }
+.v8-tag--teal  { background: var(--teal);  color: var(--on-block); }
+.v8-tag--moss  { background: var(--moss);  color: var(--on-block); }
+.v8-tag--coral { background: var(--coral); color: var(--on-block); }
+
+/* ---------- Alert: an icon block carries the status, never a left border ---------- */
+.v8-alert { --v8-edge-c: var(--ui-border); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; background: var(--bg-raised); color: var(--ink); }
+.v8-alert__icon { display: grid; place-items: center; width: 32px; height: 32px; background: var(--amber); color: var(--on-amber); }
+.v8-alert--danger .v8-alert__icon { background: var(--coral); color: var(--on-block); }
+.v8-alert--success .v8-alert__icon { background: var(--moss); color: var(--on-block); }
+.v8-alert--info .v8-alert__icon { background: var(--teal); color: var(--on-block); }
+
+/* ---------- Table ---------- */
+.v8-table-wrap { overflow-x: auto; border: var(--ui-stroke) solid var(--outline); background: var(--bg-raised); }
+.v8-table { width: 100%; border-collapse: collapse; color: var(--ink); font-size: 14px; line-height: 1.4; }
+.v8-table th { background: var(--screen); color: var(--on-screen); font: 600 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; text-align: left; padding: 12px 16px; white-space: nowrap; }
+.v8-table td { padding: 12px 16px; border-top: var(--ui-stroke) solid var(--line); vertical-align: top; }
+.v8-table td:first-child { font-weight: 600; }
+.v8-table code { font: 400 13px/1.3 var(--font-mono); }
+
+/* ---------- Meter: ten cells, one per 10% ---------- */
+.v8-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-step) var(--space-2); align-items: end; }
+.v8-meter__label { font-size: 14px; line-height: 1.3; }
+.v8-meter__value { font: 600 20px/1 var(--font-pixel); }
+.v8-meter__cells { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; padding: 2px; background: var(--outline); }
+.v8-meter__cells i { height: 16px; background: var(--bg-raised); }
+.v8-meter__cells i.on { background: var(--amber); }
+.v8-meter--coral .v8-meter__cells i.on { background: var(--coral); }
+.v8-meter--teal .v8-meter__cells i.on { background: var(--teal); }
+
+/* ---------- Code window ---------- */
+.v8-code { border: var(--ui-stroke) solid var(--outline); background: var(--screen); color: var(--on-screen); min-width: 0; }
+.v8-code__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); padding: 4px 12px; background: var(--amber); color: var(--on-amber); font: 600 12px/1.4 var(--font-mono); letter-spacing: .04em; }
+.v8-code__btns { display: flex; gap: var(--ui-step); }
+.v8-code__btns i { display: block; width: 8px; height: 8px; background: var(--on-amber); }
+.v8-code__btns i:nth-child(2) { height: 2px; align-self: flex-end; }
+.v8-code pre { margin: 0; padding: 12px 16px; overflow-x: auto; font: 400 14px/1.5 var(--font-mono); }
+.v8-code .k { color: var(--amber); }
+.v8-code .s { color: var(--moss); }
+.v8-code .t { color: var(--teal); }
+.v8-code .f { color: var(--grape); }
+.v8-code .c { color: var(--on-screen-muted); }
+
+/* ---------- Dialog: the kit's RPG text box, on the native <dialog> ---------- */
+.v8-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: visible; margin: auto; padding: var(--space-4) var(--space-3) var(--space-3); border: var(--ui-stroke) solid var(--outline); background: var(--bg-raised); color: var(--ink); box-shadow: inset 0 0 0 var(--ui-step) var(--bg-raised), inset 0 0 0 calc(var(--ui-step) + 2px) var(--outline), var(--ui-shadow-amber); }
+.v8-dialog::backdrop { background: rgba(6, 7, 9, .72); }
+.v8-dialog__name { position: absolute; top: -14px; left: var(--space-2); margin: 0; padding: 2px 8px; background: var(--amber); color: var(--on-amber); border: var(--ui-stroke) solid var(--outline); font: 600 12px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---------- Icons and pixel images ---------- */
+.v8-icon { display: inline-block; flex: none; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--v8-i) center / 100% 100% no-repeat; mask: var(--v8-i) center / 100% 100% no-repeat; }
+.v8-icon--12 { width: 12px; height: 12px; }
+.v8-icon--48 { width: 48px; height: 48px; }
+.v8-pixelated { image-rendering: pixelated; }
+
+/* ---------- Cursor: the only thing that moves ---------- */
+.v8-cursor { display: inline-block; width: .6em; height: 1em; background: var(--amber); vertical-align: -.12em; }
+@media (prefers-reduced-motion: no-preference) { .v8-blink { animation: v8-blink 1.06s steps(1, end) infinite; } }
+@keyframes v8-blink { 50% { opacity: 0; } }
+
+/* Box-shadow edges and mask icons disappear in Windows High Contrast. */
+@media (forced-colors: active) {
+  .v8-btn, .v8-input, .v8-check, .v8-panel, .v8-alert { border: 1px solid CanvasText; }
+  .v8-check:checked::before { background: CanvasText; forced-color-adjust: none; }
+  .v8-icon { background: CanvasText; forced-color-adjust: none; }
+}
+
+/* ---------- Icon glyphs: the kit's 12 x 12 icons, inlined as masks so they take the text colour ---------- */
+.v8-icon--play { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%222%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%222%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%223%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%224%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%225%22 width=%226%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%226%22 width=%226%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%227%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%228%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%229%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%2210%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--heart { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%222%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%222%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%222%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%223%22 width=%2212%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%224%22 width=%2212%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%225%22 width=%2212%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%226%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%227%22 width=%228%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%228%22 width=%226%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%229%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%2210%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--key { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%221%22 y=%222%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%223%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%223%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%224%22 width=%227%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%225%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%225%22 width=%227%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%226%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%226%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%226%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%226%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%227%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%227%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%227%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--shield { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%224%22 y=%220%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%221%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%222%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%223%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%223%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%224%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%224%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%224%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%225%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%225%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%225%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%226%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%226%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%227%22 width=%228%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%228%22 width=%228%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%229%22 width=%226%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%2210%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%2211%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--gear { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%225%22 y=%220%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%221%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%221%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%229%22 y=%221%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%222%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%223%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%223%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%224%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%224%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%225%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%225%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%226%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%226%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%227%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%227%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%228%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%228%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%229%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%2210%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%2210%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%229%22 y=%2210%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%2211%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--agent { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%225%22 y=%220%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%222%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2210%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%224%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%224%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2210%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%225%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%225%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%225%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2210%22 y=%225%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%226%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2210%22 y=%226%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%227%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%227%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2210%22 y=%227%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%228%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2210%22 y=%228%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%229%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%2210%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%2210%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%2211%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%2211%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--cloud { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%225%22 y=%223%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%224%22 width=%226%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%225%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%226%22 width=%2211%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%227%22 width=%2212%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%228%22 width=%2212%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%229%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--terminal { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%220%22 y=%220%22 width=%2212%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%221%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%221%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%222%22 width=%2212%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%225%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%225%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%225%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%226%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%226%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%226%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%227%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%227%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%227%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%228%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%228%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%228%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%228%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%229%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%2211%22 y=%229%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%2210%22 width=%2212%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--warning { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%225%22 y=%220%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%222%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%224%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%224%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%225%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%225%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%226%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%226%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%227%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%227%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%228%22 width=%2210%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%229%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%229%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%2210%22 width=%2212%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--check { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%2210%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%229%22 y=%222%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%223%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%224%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%225%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%226%22 y=%225%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%226%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%225%22 y=%226%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%227%22 width=%226%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%228%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%229%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--cross { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%221%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%229%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%222%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%222%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%223%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%223%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%224%22 width=%226%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%225%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%226%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%223%22 y=%227%22 width=%226%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%228%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%228%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%229%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%228%22 y=%229%22 width=%223%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%2210%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/><rect x=%229%22 y=%2210%22 width=%222%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
+.v8-icon--coin { --v8-i: url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22><rect x=%224%22 y=%220%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%221%22 width=%228%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%222%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%222%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%223%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%223%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%224%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%224%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%225%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%225%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%226%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%226%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%220%22 y=%227%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%227%22 width=%225%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%228%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%228%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%221%22 y=%229%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%227%22 y=%229%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/><rect x=%222%22 y=%2210%22 width=%228%22 height=%221%22 fill=%22%2317181D%22/><rect x=%224%22 y=%2211%22 width=%224%22 height=%221%22 fill=%22%2317181D%22/></svg>"); }
