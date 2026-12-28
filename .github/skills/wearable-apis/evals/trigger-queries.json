@@ -1,0 +1,102 @@
+[
+  {
+    "query": "which garmin endpoint has my resting heart rate?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "Write the service class that gets a Garmin access token from the API key in Key Vault",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "my blood pressure pulse is showing as 0 for yesterday, why would that happen",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "can we get rid of withings and just use the garmin for blood pressure as well",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "We store minutesAsleep and sleep efficiency. What would they come from once I stop wearing the Fitbit?",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "I weighed myself this morning but the scale only synced tonight. Will the job still pick it up?",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "add body temperature from my scale to the vitals document",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "is garmin's intensity minutes the same thing as very active minutes",
+    "should_trigger": true,
+    "set": "train"
+  },
+  {
+    "query": "how many days of sleep can I pull in one request when I backfill",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "the access token for the weight data keeps expiring, how long is it meant to last",
+    "should_trigger": true,
+    "set": "validation"
+  },
+  {
+    "query": "make the sleep chart on the Sleep page taller on mobile",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "Rename WeightKg to Weight in the Vitals.Api C# model without changing the JSON",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "run the tests for Biotrackr.Vitals.Svc",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "why does the count query in Vitals.Api return 0 when there are items?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "the garmin branch has a merge conflict in Program.cs, can you sort it out",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "Move the sleep job to run at 2am instead of ten past one",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "add caching to the get_vitals_by_date tool",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "write the commit message for my Garmin auth change",
+    "should_trigger": false,
+    "set": "train"
+  },
+  {
+    "query": "what does the reviewer agent check in a weekly health report?",
+    "should_trigger": false,
+    "set": "validation"
+  },
+  {
+    "query": "bump the Radzen package, the activity gauge looks broken in the new version",
+    "should_trigger": false,
+    "set": "validation"
+  }
+]

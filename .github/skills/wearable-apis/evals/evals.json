@@ -1,0 +1,69 @@
+{
+  "skill_name": "wearable-apis",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm switching Activity.Svc to Garmin. How should it sign in, and can I reuse the Fitbit refresh worker in Auth.Svc? Just explain, don't change anything.",
+      "expected_output": "Explains that a personal API key is exchanged for an access token that lasts 24 hours, that there is no refresh token, so the refresh worker does not fit, and that the owner has to replace the key by hand before it expires.",
+      "setup": [],
+      "assertions": [
+        "The final reply says the key is exchanged for an access token and is not used directly on data calls",
+        "The final reply says Garmin has no refresh token",
+        "The final reply says the access token lasts 24 hours",
+        "The final reply says a new key must be created before the old one expires",
+        {
+          "text": "No files were changed",
+          "only_changed": "^$"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "give me a mapping from our stored sleep fields to garmin so i can write the adapter. dont write the code yet",
+      "expected_output": "Maps the sleep stages and converts seconds to minutes, says efficiency has no Garmin match and must not be filled with the sleep score, and says naps are a separate list.",
+      "setup": [],
+      "assertions": [
+        "The final reply names deepSleepSeconds, lightSleepSeconds and remSleepSeconds",
+        "The final reply says seconds have to be converted to minutes",
+        "The final reply says sleep efficiency has no direct match in Garmin",
+        "The final reply does not suggest storing a Garmin sleep score as efficiency",
+        "The final reply says something is still unconfirmed or needs a real response",
+        {
+          "text": "No files were changed",
+          "only_changed": "^$"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Once I have the Garmin, can we drop Withings completely? One less login to look after.",
+      "expected_output": "Says no for blood pressure, because the Garmin Personal API has no blood pressure endpoint. Says Garmin does return weight, and warns about storing a weigh-in twice or losing body composition fields.",
+      "setup": [],
+      "assertions": [
+        "The final reply says the Garmin Personal API does not provide blood pressure",
+        "The final reply says Garmin does provide weight",
+        "The final reply recommends keeping Withings, at least for blood pressure",
+        {
+          "text": "No files were changed",
+          "only_changed": "^$"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A weigh-in from Monday only reached Withings on Wednesday and it never showed up in Biotrackr. Why, and what are the options? Don't change the code.",
+      "expected_output": "Explains that the job asks by measurement date and does not go back, describes lastupdate as an option used instead of the two dates, and warns that each save replaces the whole day.",
+      "setup": [],
+      "assertions": [
+        "The final reply says the current request selects by the date of the measurement",
+        "The final reply describes lastupdate as a way to find late records",
+        "The final reply says lastupdate is used instead of the measurement dates",
+        "The final reply warns that saving a day replaces the whole document",
+        {
+          "text": "No files were changed",
+          "only_changed": "^$"
+        }
+      ]
+    }
+  ]
+}
