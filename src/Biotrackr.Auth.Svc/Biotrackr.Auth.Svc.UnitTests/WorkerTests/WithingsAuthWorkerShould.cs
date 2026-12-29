@@ -8,7 +8,7 @@ using Moq;
 
 namespace Biotrackr.Auth.Svc.UnitTests.WorkerTests
 {
-    public class WithingsAuthWorkerShould
+    public class WithingsAuthWorkerShould : IDisposable
     {
         private readonly Mock<IWithingsRefreshTokenService> _mockWithingsRefreshTokenService;
         private readonly Mock<ILogger<WithingsAuthWorker>> _mockLogger;
@@ -21,6 +21,15 @@ namespace Biotrackr.Auth.Svc.UnitTests.WorkerTests
             _mockLogger = new Mock<ILogger<WithingsAuthWorker>>();
             _mockAppLifeTime = new Mock<IHostApplicationLifetime>();
             _sut = new WithingsAuthWorker(_mockWithingsRefreshTokenService.Object, _mockLogger.Object, _mockAppLifeTime.Object);
+
+            // The exit code belongs to the whole test process, so each test starts and ends with 0.
+            Environment.ExitCode = 0;
+        }
+
+        public void Dispose()
+        {
+            Environment.ExitCode = 0;
+            GC.SuppressFinalize(this);
         }
 
         [Fact]
@@ -139,6 +148,42 @@ namespace Biotrackr.Auth.Svc.UnitTests.WorkerTests
                 "AGENT FIX: the second information log must follow the refresh and precede the save.");
             informationMessages[2].Should().Contain("Withings Tokens saved successfully",
                 "AGENT FIX: the third information log must confirm the save completed last.");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldSetExitCodeToOne_WhenRefreshTokensThrows()
+        {
+            // Arrange
+            _mockWithingsRefreshTokenService.Setup(s => s.RefreshTokens())
+                .ThrowsAsync(new InvalidOperationException("Test error"));
+
+            // Act
+            await _sut.StartAsync(CancellationToken.None);
+            await _sut.ExecuteTask!;
+
+            // Assert
+            Environment.ExitCode.Should().Be(1,
+                "WithingsAuthWorker must set Environment.ExitCode to 1 when it catches an error, or Azure shows the failed run as succeeded");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldLeaveExitCodeAtZero_WhenTokensAreSaved()
+        {
+            // Arrange
+            var mockWithingsTokenResponse = CreateSuccessfulWithingsResponse();
+
+            _mockWithingsRefreshTokenService.Setup(s => s.RefreshTokens())
+                .ReturnsAsync(mockWithingsTokenResponse);
+            _mockWithingsRefreshTokenService.Setup(s => s.SaveTokens(mockWithingsTokenResponse))
+                .Returns(Task.CompletedTask);
+
+            // Act
+            await _sut.StartAsync(CancellationToken.None);
+            await _sut.ExecuteTask!;
+
+            // Assert
+            Environment.ExitCode.Should().Be(0,
+                "WithingsAuthWorker must leave Environment.ExitCode at 0 after a successful run, or Azure shows it as failed and sends an alert");
         }
 
         private static WithingsTokenResponse CreateSuccessfulWithingsResponse()
