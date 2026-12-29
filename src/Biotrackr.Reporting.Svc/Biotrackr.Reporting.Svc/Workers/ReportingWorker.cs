@@ -18,19 +18,19 @@ public class ReportingWorker : BackgroundService
         _appLifetime = appLifetime;
     }
 
-    protected override async Task<int> ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
         {
             _logger.LogInformation("{Worker} executed at: {Time}", nameof(ReportingWorker), DateTime.UtcNow);
             await _summaryService.GenerateAndSendSummaryAsync(stoppingToken);
             _logger.LogInformation("{Worker} completed successfully", nameof(ReportingWorker));
-            return 0;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Exception thrown in {Worker}", nameof(ReportingWorker));
-            return 1;
+            // Letting the error escape would still exit with 0.
+            Environment.ExitCode = 1;
         }
         finally
         {

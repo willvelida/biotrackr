@@ -7,7 +7,7 @@ using Moq;
 
 namespace Biotrackr.Reporting.Svc.UnitTests.Workers;
 
-public class ReportingWorkerShould
+public class ReportingWorkerShould : IDisposable
 {
     private readonly Mock<ISummaryService> _summaryServiceMock;
     private readonly Mock<ILogger<ReportingWorker>> _loggerMock;
@@ -18,6 +18,15 @@ public class ReportingWorkerShould
         _summaryServiceMock = new Mock<ISummaryService>();
         _loggerMock = new Mock<ILogger<ReportingWorker>>();
         _appLifetimeMock = new Mock<IHostApplicationLifetime>();
+
+        // The exit code belongs to the whole test process, so each test starts and ends with 0.
+        Environment.ExitCode = 0;
+    }
+
+    public void Dispose()
+    {
+        Environment.ExitCode = 0;
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
@@ -105,5 +114,52 @@ public class ReportingWorkerShould
 
         // Assert
         await act.Should().NotThrowAsync();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldSetExitCodeToOne_WhenSummaryServiceFails()
+    {
+        // Arrange
+        _summaryServiceMock
+            .Setup(x => x.GenerateAndSendSummaryAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Test error"));
+
+        var worker = new ReportingWorker(_summaryServiceMock.Object, _loggerMock.Object, _appLifetimeMock.Object);
+
+        // Act
+        await worker.StartAsync(CancellationToken.None);
+        await worker.ExecuteTask!;
+
+        // Assert
+        Environment.ExitCode.Should().Be(1,
+            "ReportingWorker must set Environment.ExitCode to 1 when it catches an error, or Azure shows the failed run as succeeded");
+        _loggerMock.Verify(
+            x => x.Log(
+                LogLevel.Error,
+                It.IsAny<EventId>(),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once,
+            "a failed run must log exactly one error, because the exit code does not say what went wrong");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldLeaveExitCodeAtZero_WhenSummaryServiceSucceeds()
+    {
+        // Arrange
+        _summaryServiceMock
+            .Setup(x => x.GenerateAndSendSummaryAsync(It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var worker = new ReportingWorker(_summaryServiceMock.Object, _loggerMock.Object, _appLifetimeMock.Object);
+
+        // Act
+        await worker.StartAsync(CancellationToken.None);
+        await worker.ExecuteTask!;
+
+        // Assert
+        Environment.ExitCode.Should().Be(0,
+            "ReportingWorker must leave Environment.ExitCode at 0 after a successful run, or Azure shows it as failed and sends an alert");
     }
 }
