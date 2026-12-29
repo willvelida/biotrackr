@@ -11,4 +11,4 @@ A scheduled job that copies weight and blood pressure from Withings to Cosmos DB
 * A reading that reaches Withings after those dates have passed is never fetched. Asking Withings by `lastupdate` would find it.
 * Finding a late reading is not enough to save it safely, and the split day has the same problem. Fetch every reading for that local day before saving, or merge instead of replacing.
 * `UserHeight` and `LookbackDays` are set in `infra/apps/vitals-service/main.bicep`, so changing the defaults in `Settings.cs` does nothing in Azure.
-* A failed run still exits with code 0, so Azure shows the job as succeeded. The `1` that `ExecuteAsync` returns is ignored. Look for `Exception thrown` in the logs.
+* A failed run exits with 1 only because the worker catches the error and sets `Environment.ExitCode`. Do not remove the `catch`: if the error escapes, the job exits with 0 and Azure shows it as succeeded.
