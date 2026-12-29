@@ -14,6 +14,9 @@ param environment string = 'dev'
 @description('The tags that will be applied to all resources')
 param tags object
 
+@description('Email address for job failure alerts. The deploy workflow passes the real one.')
+param alertEmailAddress string
+
 module logAnalytics '../modules/monitoring/log-analytics.bicep' = {
   name: 'log-analytics'
   params: {
@@ -97,6 +100,26 @@ module budget '../modules/monitoring/budget.bicep' = {
   params: {
     baseName: baseName
     environment: environment
+  }
+}
+
+// These must match `param name` in each job's main.dev.bicepparam. A name that does not match is never alerted on.
+module jobAlerts '../modules/monitoring/job-alerts.bicep' = {
+  name: 'job-alerts'
+  params: {
+    baseName: baseName
+    environment: environment
+    location: location
+    tags: tags
+    logAnalyticsName: logAnalytics.outputs.logAnalyticsName
+    alertEmailAddress: alertEmailAddress
+    jobNames: [
+      '${baseName}-auth-withings-svc-${environment}'
+      '${baseName}-vitals-svc-${environment}'
+      '${baseName}-rpt-svc-weekly-${environment}'
+      '${baseName}-rpt-svc-monthly-${environment}'
+      '${baseName}-rpt-svc-yearly-${environment}'
+    ]
   }
 }
 
