@@ -4,7 +4,7 @@
     "preToolUse": [
       {
         "type": "command",
-        "matcher": "bash|powershell|edit|create|str_replace_editor|apply_patch",
+        "matcher": "bash|powershell|edit|create|str_replace_editor|apply_patch|(.*[-/])?(run_artifact_action|set_artifact_automation|merge_pull_request|actions_run_trigger|delete_repository|create_or_update_file|delete_file|push_files)",
         "bash": "bash .github/hooks/scripts/guardrails.sh",
         "powershell": "git -c 'alias.guardrails=!bash .github/hooks/scripts/guardrails.sh --can-ask' guardrails",
         "timeoutSec": 15

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Copilot guardrail: runs before Copilot uses a shell or edits a file.
+# Copilot guardrail: runs before Copilot uses a shell, edits a file, or uses a GitHub
+# tool that can merge, start a workflow or change files. The matcher in guardrails.json
+# decides which tools reach it.
 #
 # Reads the tool call as JSON on stdin and prints one decision:
 #   nothing  carry on as normal
@@ -56,6 +58,7 @@ ask() {
 #   write <file>   a file that a command redirects its output into
 #   seg <word>...  one simple command, with quotes removed, then an end marker
 #   enter, leave   the start and end of a child shell
+#   refuse <what>  a GitHub tool that would merge, run a workflow or change settings
 #   bad            the call could not be read
 # A quoted string stays one word, so a commit message that mentions --no-verify
 # is not mistaken for the flag.
@@ -118,7 +121,7 @@ function json_value(path,   c, key, n, close_char) {
     BAD = 1
     return
   }
-  if (match(substr(J, P, 64), /^[-+.0-9A-Za-z]+/)) P += RLENGTH
+  if (match(substr(J, P, 64), /^[-+.0-9A-Za-z]+/)) { V[path] = substr(J, P, RLENGTH); P += RLENGTH }
   else BAD = 1
 }
 
@@ -312,6 +315,9 @@ END {
   tool = V["/toolName"]
   emit("cwd", V["/cwd"])
 
+  # The name of a server can come first, as in github-merge_pull_request.
+  name = tool; sub("^.*[-/]", "", name)
+
   # toolArgs is an object, or a string that holds JSON, or raw patch text.
   raw = V["/toolArgs"]
   if (raw ~ /^[ \t\r\n]*\{/) parse(raw, "/toolArgs")
@@ -333,6 +339,23 @@ END {
     emit("path", V["/toolArgs/path"])
   } else if (tool == "task") {
     emit("agent", V["/toolArgs/agent_type"])
+  } else if (name == "merge_pull_request") {
+    emit("refuse", "merge")
+  } else if (name == "delete_repository") {
+    emit("refuse", "settings")
+  } else if (name == "actions_run_trigger") {
+    if (V["/toolArgs/method"] !~ /^(cancel_workflow_run|delete_workflow_run_logs)$/) emit("refuse", "run")
+  } else if (name == "run_artifact_action") {
+    if (V["/toolArgs/actionId"] == "") { print "bad"; exit }
+    if (tolower(V["/toolArgs/actionId"]) ~ /merge/) emit("refuse", "merge")
+  } else if (name == "set_artifact_automation") {
+    if (V["/toolArgs/values/merge"] !~ /^(|never|false)$/) emit("refuse", "merge")
+  } else if (name == "create_or_update_file" || name == "delete_file") {
+    if (V["/toolArgs/path"] == "") { print "bad"; exit }
+    emit("path", V["/toolArgs/path"])
+  } else if (name == "push_files") {
+    for (i = 0; ("/toolArgs/files/" i "/path") in V; i++) emit("path", V["/toolArgs/files/" i "/path"])
+    if (!i) print "bad"
   }
 }
 '
@@ -857,6 +880,12 @@ main() {
     case "${fields[0]:-}" in
       cwd)  if [[ -n "${fields[1]:-}" ]]; then canonical "${fields[1]}"; CURRENT="$REPLY"; EXACT=1 canonical "${fields[1]}"; EXACT_CURRENT="$REPLY"; fi ;;
       path|write) check_path "${fields[1]:-}" ;;
+      refuse)
+        case "${fields[1]:-}" in
+          merge) deny "$NO_MERGE" ;;
+          run)   deny "$NO_RUN" ;;
+          *)     deny "$NO_SETTINGS" ;;
+        esac ;;
       # The end marker keeps a trailing empty word, as in: git config x ""
       seg)  check_command "${fields[@]:1:${#fields[@]}-2}" ;;
       # A child shell cannot change the folder its parent is in.

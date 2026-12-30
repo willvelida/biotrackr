@@ -341,6 +341,64 @@ check ask "a call it cannot read is not waved through" 'not json'
 check ask "a shell call with no command is not waved through" \
   '{"cwd":"/x","toolName":"bash","toolArgs":{}}'
 
+# --- GitHub tools ---
+# github_is <expected> <tool> <arguments as JSON>
+# The name of the server can come first, and the arguments can be a string holding JSON.
+github_is() {
+  local name args
+  json_escape "$REPO"; local cwd="$REPLY"
+  json_escape "$3"
+  for name in "github-$2" "github-mcp-server-$2" "$2"; do
+    for args in "$3" "\"$REPLY\""; do
+      check "$1" "$name: $args" "{\"cwd\":\"$cwd\",\"toolName\":\"$name\",\"toolArgs\":$args}"
+    done
+  done
+}
+github_is deny merge_pull_request '{"owner":"o","repo":"r","pullNumber":1}'
+github_is deny delete_repository '{"owner":"o","repo":"r"}'
+github_is deny actions_run_trigger '{"method":"run_workflow","workflow_id":"deploy-ui.yml","ref":"main"}'
+github_is deny actions_run_trigger '{"method":"rerun_failed_jobs","run_id":1}'
+github_is pass actions_run_trigger '{"method":"cancel_workflow_run","run_id":1}'
+github_is pass actions_run_trigger '{"method":"delete_workflow_run_logs","run_id":1}'
+github_is deny run_artifact_action '{"artifact":"a","actionId":"squashMerge"}'
+github_is pass run_artifact_action '{"artifact":"a","actionId":"markReady"}'
+github_is deny set_artifact_automation '{"artifact":"a","values":{"fixCI":true,"merge":true}}'
+github_is deny set_artifact_automation '{"artifact":"a","values":{"merge":"ifUnchanged"}}'
+github_is pass set_artifact_automation '{"artifact":"a","values":{"fixCI":true}}'
+github_is pass set_artifact_automation '{"artifact":"a","values":{"merge":"never"}}'
+github_is pass set_artifact_automation '{"artifact":"a","values":{"merge":false}}'
+github_is ask  create_or_update_file '{"path":".github/workflows/pr-tests.yml","content":"x"}'
+github_is pass create_or_update_file '{"path":"README.md","content":".github/workflows/x.yml"}'
+github_is ask  delete_file '{"path":".github/workflows/pr-tests.yml"}'
+github_is ask  push_files '{"files":[{"path":"README.md","content":"x"},{"path":"infra/core/main.bicep","content":"x"}]}'
+github_is pass push_files '{"files":[{"path":"README.md","content":"x"}]}'
+github_is ask  push_files '{"branch":"x"}'
+github_is ask  delete_file '{"branch":"x"}'
+github_is ask  run_artifact_action '{"artifact":"a"}'
+
+# Copilot only runs the guardrail for tools whose whole name matches this.
+MATCHER="^($(sed -n 's/.*"matcher": *"\(.*\)".*/\1/p' .github/hooks/guardrails.json))$"
+# matches <yes|no> <tool>...
+matches() {
+  local expected="$1" tool actual
+  shift
+  for tool in "$@"; do
+    actual=no; if printf '%s\n' "$tool" | grep -qE "$MATCHER"; then actual=yes; fi
+    if [[ "$actual" == "$expected" ]]; then
+      PASSED=$(( PASSED + 1 ))
+    else
+      FAILED=$(( FAILED + 1 ))
+      echo "FAILED: matcher in guardrails.json, tool $tool: expected $expected, got $actual. Without a match, the guardrail never runs for that tool." >&2
+    fi
+  done
+}
+matches yes bash powershell edit create str_replace_editor apply_patch
+for tool in merge_pull_request delete_repository actions_run_trigger run_artifact_action set_artifact_automation \
+  create_or_update_file delete_file push_files; do
+  matches yes "$tool" "github-$tool" "github-mcp-server-$tool" "github/$tool"
+done
+matches no view grep web_fetch github-pull_request_read github-create_pull_request github-issue_write add_artifact_or_reference
+
 # --- An agent that may only write security notes ---
 notes_is() {
   json_escape "$REPO"; local cwd="$REPLY"
