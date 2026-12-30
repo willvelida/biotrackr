@@ -43,3 +43,43 @@ Plan: [plan.md](plan.md)
 * **Not checked:** nothing
 * **Different from the plan:** it also says that a change to `guardrails.json` takes effect in the next chat.
 * **For the next task:** T5 starts after this is merged. It needs a new chat with `main` up to date.
+
+## Review findings, 2026-12-31
+
+These fix the findings in [review.md](review.md). 53 new tests failed before the change, each with "got: pass".
+
+### High: settings can be changed when a variable holds the repository
+
+* **Done:** a change to `repos/$REPO`, with nothing after it, is refused. Reading it still goes through.
+
+### High: a file can be committed through the API without showing its name
+
+* **Done:** a change to `/contents/` is refused when the path has a variable or a command in it.
+
+### High: a command inside the address hides the rest of it
+
+* **Done:** the parser keeps `$(...)` and backticks as part of the word they are in, so the rest of the command is no longer lost. The command inside is still checked. A `/` in the inner command no longer hides the address.
+* **Different from the plan:** this applies to every command, not only `gh`, because the cut was in the shared parser.
+
+### Low: saving a result in two variables hides the command
+
+* **Done:** `$a, $b = gh pr merge 1` is refused.
+
+### Low: some commands that write a file are not checked
+
+* **Done:** the file that `curl`, `wget`, `Invoke-WebRequest` or `Invoke-RestMethod` saves to is checked, and so is a file that `perl -i` changes. `sed -Ei` had the same gap and is fixed too.
+* **Different from the plan:** these now also ask about `infra/core/` and `.github/hooks/`, because every edit uses the same check.
+
+### Low: the developer guide leaves out one refusal
+
+* **Done:** `docs/development.md` says that API calls which hide the files they commit are refused.
+
+### For all of them
+
+* **Checks:**
+  * The guardrail tests pass, 772 of 772 on Windows. On Ubuntu, 765 of 765 pass with both `gawk` and `mawk`, because 7 need `pwsh`.
+  * 18,320 different commands from past sessions on the owner's PC were sent to the script before and after these fixes. Every one got the same answer. Nothing was run.
+* **Not checked:**
+  * A real session. T5 does that.
+  * A very large command can take longer than the 15-second limit, and Copilot then lets it through. One of about 100 KB with 9,000 inner commands took 27 seconds, and 28 before these fixes. The spec lists this risk.
+* **For the next task:** this needs a second review in a fresh session. T5 starts after the merge.
