@@ -27,9 +27,9 @@ The guardrail in `.github/hooks/` can refuse an action, or ask the owner first. 
 |---|---|---|
 | AC1 | It refuses to merge a pull request, or to set one to merge by itself | Guardrail tests that fail without the change |
 | AC2 | It refuses to start a workflow run, start one again or approve one | Guardrail tests that fail without the change |
-| AC3 | Changing or deleting any file in `.github/workflows/` is a question on Windows, and is refused everywhere else | Guardrail tests that fail without the change |
+| AC3 | Changing or deleting any file in `.github/workflows/` is a question on Windows, and is refused everywhere else. An API call that commits files without showing which ones is refused everywhere. | Guardrail tests that fail without the change |
 | AC4 | It refuses to change the repository's settings on GitHub, such as branch rules, secrets, environments, or turning a workflow on or off | Guardrail tests that fail without the change |
-| AC5 | AC1, AC2 and AC4 hold for GitHub's own commands and for direct calls to its API | Guardrail tests for both |
+| AC5 | AC1, AC2 and AC4 hold for GitHub's own commands and for direct calls to its API, with `gh api` or another tool such as `curl` | Guardrail tests for both |
 | AC6 | AC1 to AC4 hold when an agent uses a GitHub tool and not a command | Guardrail tests that fail without the change |
 | AC7 | A guarded command is still caught when PowerShell saves its result in a variable | Guardrail tests that fail without the change |
 | AC8 | These still go through: reading pull requests, issues, runs, settings and workflow files, watching checks, and creating a pull request or an issue | Guardrail tests |
@@ -47,7 +47,7 @@ The guardrail in `.github/hooks/` can refuse an action, or ask the owner first. 
 
 * The rest of `infra/`. A pull request, a `what-if` and a deployment approval all come between an edit there and Azure. Refusing it would also stop the cloud agent making fixes that the owner has agreed, such as #603.
 * Making the existing questions, about Azure and `infra/core/`, work with automatic approval on. AC11 warns about it.
-* A command hidden inside a script or an extension. The guardrail only reads the text of the command it is given.
+* A command hidden inside a script or an extension, or a web address held in a variable. The guardrail only reads the text of the command it is given.
 * Bringing back an old version of a workflow with `git checkout` or `git restore`. Agents use these all the time, and the change still shows in the pull request.
 * Anything done outside Copilot
 

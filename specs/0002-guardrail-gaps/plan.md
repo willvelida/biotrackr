@@ -33,6 +33,7 @@ This work has to be done on the owner's PC. The cloud agent is refused every edi
     | `gh repo` | `edit`, `delete`, `archive`, `unarchive`, `rename`, `deploy-key add`, `deploy-key delete`, `autolink create`, `autolink new`, `autolink delete` |
     | `gh secret`, `gh variable` | `set`, `delete`, `remove` |
     | `gh alias` | `set`, `import`, because a new name for `pr merge` would get past this table |
+    | `gh auth` | `token`, and `status` with `--show-token` or `-t`, because they print the owner's login |
 
   * For `gh api`, work out the method first. It is the value of `-X` or `--method`, also when written as `-XPUT` or `--method=PUT`. Without one it is GET, or POST if there is a `-f`, `-F`, `--field`, `--raw-field` or `--input`, also when the value is attached. Let GET through, except for `graphql`.
   * The address is the first word after `api` that is not an option or the value of one. Options with a value are the ones above and `-H`, `--header`, `-q`, `--jq`, `-t`, `--template`, `--cache`, `-p`, `--preview` and `--hostname`. Before matching, remove a leading `/` or `https://api.github.com/`, and anything from `?`.
@@ -46,10 +47,15 @@ This work has to be done on the owner's PC. The cloud agent is refused every edi
 
   * For `gh api graphql`, read the value of the `query` field. Refuse it if it cannot be read: when it starts with `@`, comes from `--input`, is only `$` or only a variable such as `$q` or `${q}`, or contains `$(` or a backtick. The parser turns an unquoted `query=$(cat x)` into `query=$`. Say that the query has to be written in the command. GraphQL's own variables also start with `$`, so a `$` inside a longer query is not a reason to refuse.
   * If the query contains the word `mutation`, refuse it when it also contains one of these, ignoring case: `mergePullRequest`, `mergeBranch`, `PullRequestAutoMerge`, `PullRequestAgentMerge`, `enqueuePullRequest`, `approveDeployments`, `rerequestCheckSuite`, `RepositoryRuleset`, `BranchProtectionRule`, `createEnvironment`, `updateEnvironment`, `deleteEnvironment`, `pinEnvironment`, `reorderEnvironment`, `updateRepository`, `archiveRepository`, `updateTopics`, `setRepositoryInteractionLimit`, `RepositoryCustomProperty`. These were checked against GitHub's list of mutations on 2026-12-31. A short word such as `Environment` would also refuse a comment that mentions one. Without `mutation` it only reads, so let it through.
+  * Other tools can call the API too. For `curl`, `wget`, `Invoke-RestMethod`, `irm`, `Invoke-WebRequest` and `iwr`, refuse a call that has `api.github.com` in any word, ignoring case, and that sends a change. Say to use `gh` instead. It sends a change when it has one of these:
+    * a method other than GET or HEAD, from `-X`, `--request`, `--method` or `-Method`, also when attached or joined to other short options, as in `-sXPOST`. PowerShell also takes `-Method:Post`.
+    * a body: `-d`, `--data` and every option that starts with it, `--json`, `-F`, `--form`, `-T`, `--upload-file`, `--post-data`, `--post-file`, `--body-data`, `--body-file`, `-Body`, `-InFile` or `-Form`. `curl -G` turns `-d` into a read, so that goes through.
+  * Refuse it for every address, and do not match the tables. A GraphQL read is refused too, and `gh api graphql` does the same job.
+  * Refuse `git credential fill` in `check_git`, because it prints the same login.
   * Keep `{owner}`, `{repo}` and `{branch}` inside a word in the parser, near line 220. `gh` fills these in itself, but today an unquoted `repos/{owner}/{repo}/pulls/1/merge` is cut into five commands and the address is lost. Match only these three, so that `{` still starts a block everywhere else.
   * In `check_command` (line 549), step over a PowerShell assignment before the name is read, and after the `BIOTRACKR_SKIP_HOOKS` check on line 571. Cover `$x = gh ...`, `$x=gh ...`, `[string]$x = gh ...`, `$script:x = gh ...` and `+=`. Quoted text stays one word, so `$x = "gh pr merge 1"` must still go through.
   * This also makes `$x = az ...` a question, as `az ...` is today. That is AC7, and is meant.
-* Check: before the change, the new refusal tests fail with "got: pass". After it, `bash .github/hooks/scripts/guardrails.test.sh` prints 0 failed. There is a refusal test for every row of the tables, in both the command and API forms, and for each way to give a method. There is also one for each form of assignment above, for each kind of query that cannot be read, for an unquoted `repos/{owner}/{repo}/pulls/1/merge`, and for `repos/$REPO/pulls/1/merge`. These must have a test that they go through: `gh pr view`, `gh pr create`, `gh pr checks --watch`, `gh issue create`, `gh run view`, `gh run watch`, `gh workflow list`, `gh secret list`, `gh repo view`, `gh api` with no method on `/pulls/1`, `/pulls/1/merge` and `/rulesets`, `gh api -X POST` on `/issues`, `/pulls` and `repos/$repo/security-advisories`, a GraphQL query that reads `branchProtectionRule`, a `createIssue` mutation whose text says "production environment", and `git commit -m "gh pr merge 1"`.
+* Check: before the change, the new refusal tests fail with "got: pass". After it, `bash .github/hooks/scripts/guardrails.test.sh` prints 0 failed. There is a refusal test for every row of the tables, in both the command and API forms, and for each way to give a method. There is also one for each form of assignment above, for each kind of query that cannot be read, for an unquoted `repos/{owner}/{repo}/pulls/1/merge`, and for `repos/$REPO/pulls/1/merge`. Each of the six other tools has one with a method and one with a body, and there is one for `curl -sXPUT` and one for `git credential fill`. These must have a test that they go through: `gh pr view`, `gh pr create`, `gh pr checks --watch`, `gh issue create`, `gh run view`, `gh run watch`, `gh workflow list`, `gh secret list`, `gh repo view`, `gh api` with no method on `/pulls/1`, `/pulls/1/merge` and `/rulesets`, `gh api -X POST` on `/issues`, `/pulls` and `repos/$repo/security-advisories`, a GraphQL query that reads `branchProtectionRule`, a `createIssue` mutation whose text says "production environment", `git commit -m "gh pr merge 1"`, `gh auth status`, `curl` and `Invoke-RestMethod` reading from `api.github.com`, `curl -G -d` on the same address, and `curl -X POST http://localhost:5000/x`.
 * Needs: nothing
 
 ### T2: Every workflow file is guarded
@@ -60,8 +66,9 @@ This work has to be done on the owner's PC. The cloud agent is refused every edi
   * In `check_path`, change `*/.github/workflows/deploy-*` (line 374) to `*/.github/workflows/*`. Reword the reason, which only speaks of a deploy workflow. It stays an `ask`, which the script already turns into a refusal without `--can-ask`.
   * Deleting or moving `.github` takes the workflows with it. When `rm`, `git rm`, `mv`, `git mv` or their PowerShell forms are given `.github` itself, treat it as a change to a workflow. All of these go through today.
   * A `gh api` call that is not a GET can change a file too. When the address is `/contents/<path>`, pass `<path>` to `check_path`.
+  * Two other calls commit files straight to GitHub: the GraphQL mutation `createCommitOnBranch`, and any call to `/git/trees` that is not a GET. Refuse both, whatever the file is. Say to commit with `git` instead. Their file lists are often in a variable or a file, where the guardrail cannot read them.
   * In the tests, line 211 expects an edit to `pr-tests.yml` to go through. Change it to `ask`. It is the only existing test that may change.
-* Check: before the change, the new tests fail with "got: pass". After it, the whole test file prints 0 failed. New tests cover an edit, a create, a patch that deletes, `>>`, `sed -i`, `rm` and `git rm` on a workflow that is not `deploy-*`, and `gh api -X PUT` on its `/contents/` address. Others cover `rm -rf .github`, `git rm -r .github`, `git mv .github old` and `rm -rf .github/workflows`. `cat .github/workflows/pr-tests.yml`, `git add` on it, and an edit to `infra/apps/ui/main.bicep` go through.
+* Check: before the change, the new tests fail with "got: pass". After it, the whole test file prints 0 failed. New tests cover an edit, a create, a patch that deletes, `>>`, `sed -i`, `rm` and `git rm` on a workflow that is not `deploy-*`, and `gh api -X PUT` on its `/contents/` address. Others cover `rm -rf .github`, `git rm -r .github`, `git mv .github old`, `rm -rf .github/workflows`, a `createCommitOnBranch` mutation, and `gh api -X POST` on `/git/trees`. `cat .github/workflows/pr-tests.yml`, `git add` on it, and an edit to `infra/apps/ui/main.bicep` go through.
 * Needs: T1, for `check_github`
 
 ### T3: GitHub tools follow the same rules
@@ -69,7 +76,7 @@ This work has to be done on the owner's PC. The cloud agent is refused every edi
 * Files: `.github/hooks/guardrails.json`, `.github/hooks/scripts/guardrails.sh`, `.github/hooks/scripts/guardrails.test.sh`
 * Covers: AC6, AC8
 * Do:
-  * Add the tools to `matcher` in `guardrails.json`. The pattern has to match the whole name. GitHub's tools have the name of their server in front, such as `github-merge_pull_request`, and the server can be called anything. Some appear with no server name. So add `run_artifact_action|set_artifact_automation|(.*[-/])?(merge_pull_request|actions_run_trigger|delete_repository|create_or_update_file|delete_file|push_files)`.
+  * Add the tools to `matcher` in `guardrails.json`. The pattern has to match the whole name. GitHub's tools have the name of their server in front, such as `github-merge_pull_request`, and the server can be called anything. Some appear with no server name. So add `(.*[-/])?(run_artifact_action|set_artifact_automation|merge_pull_request|actions_run_trigger|delete_repository|create_or_update_file|delete_file|push_files)`.
   * In the parser, remove everything up to the last `-` or `/` from the tool's name, then add these beside `task` (line 306):
 
     | Tool | Decision |
@@ -153,6 +160,14 @@ A fresh subagent, 2026-12-31. Each finding was checked against the code and GitH
 | The word `Environment` would refuse an ordinary comment | Low | Fixed in T1 |
 | `gh alias set` gives a refused command a new name | Low | Fixed in T1 |
 | The comment at the top of `guardrails.sh` would be wrong | Low | Fixed in T3 |
+
+Copilot's review of the pull request, 2026-12-31. The owner agreed the fixes.
+
+| Finding | How bad | What was done |
+|---|---|---|
+| `curl` and `Invoke-RestMethod` can call the API without `gh` | High | Fixed in T1. The commands that print the owner's login are refused too. |
+| `createCommitOnBranch` can change a workflow file | Medium | Fixed in T2, with `/git/trees`, which does the same |
+| `matcher` missed two tools when they have a prefix | Medium | Fixed in T3 |
 
 ## Changes to this plan
 
