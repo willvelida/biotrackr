@@ -26,6 +26,9 @@ namespace Biotrackr.Vitals.Svc.UnitTests.WorkerTests
             _loggerMock = new Mock<ILogger<VitalsWorker>>();
             _appLifetimeMock = new Mock<IHostApplicationLifetime>();
             _settings = Options.Create(new Settings { DatabaseName = "TestDb", ContainerName = "TestContainer", UserHeight = 1.88 });
+
+            // The exit code belongs to the whole test process, so each test starts with 0.
+            Environment.ExitCode = 0;
         }
 
         [Fact]
@@ -607,6 +610,57 @@ namespace Biotrackr.Vitals.Svc.UnitTests.WorkerTests
             // BP time should also reflect AEST, so 02:30 UTC → 12:30 AEST
             capturedDoc.BloodPressureReadings.Should().NotBeNull();
             capturedDoc.BloodPressureReadings![0].Time.Should().Be("12:30:00");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldSetExitCodeToOne_WhenGetMeasurementsThrows()
+        {
+            // Arrange
+            _withingsServiceMock
+                .Setup(w => w.GetMeasurements(It.IsAny<string>(), It.IsAny<string>()))
+                .ThrowsAsync(new InvalidOperationException("Withings API error"));
+
+            var worker = new VitalsWorker(
+                _withingsServiceMock.Object,
+                _vitalsServiceMock.Object,
+                _loggerMock.Object,
+                _appLifetimeMock.Object,
+                _settings);
+
+            // Act
+            await worker.StartAsync(CancellationToken.None);
+            await worker.ExecuteTask!;
+
+            // Assert
+            Environment.ExitCode.Should().Be(1,
+                "VitalsWorker must set Environment.ExitCode to 1 when it catches an error, or Azure shows the failed run as succeeded");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldLeaveExitCodeAtZero_WhenMeasurementsAreSaved()
+        {
+            // Arrange
+            _withingsServiceMock
+                .Setup(w => w.GetMeasurements(It.IsAny<string>(), It.IsAny<string>()))
+                .ReturnsAsync(CreateWeightMeasureResponse(1));
+            _vitalsServiceMock
+                .Setup(w => w.UpsertVitalsDocument(It.IsAny<VitalsDocument>()))
+                .Returns(Task.CompletedTask);
+
+            var worker = new VitalsWorker(
+                _withingsServiceMock.Object,
+                _vitalsServiceMock.Object,
+                _loggerMock.Object,
+                _appLifetimeMock.Object,
+                _settings);
+
+            // Act
+            await worker.StartAsync(CancellationToken.None);
+            await worker.ExecuteTask!;
+
+            // Assert
+            Environment.ExitCode.Should().Be(0,
+                "VitalsWorker must leave Environment.ExitCode at 0 after a successful run, or Azure shows it as failed and sends an alert");
         }
 
         private static WithingsMeasureResponse CreateWeightMeasureResponse(int groupCount)

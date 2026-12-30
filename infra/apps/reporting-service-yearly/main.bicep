@@ -60,7 +60,8 @@ module reportingServiceYearly '../../modules/host/container-app-jobs.bicep' = {
     containerRegistryName: containerRegistryName
     cronExpression: '0 6 27 12 *'
     replicaTimeout: 1800
-    replicaRetryLimit: 1
+    // A retry would generate and email the report again.
+    replicaRetryLimit: 0
     envVariables: [
       {
         name: 'keyvaulturl'

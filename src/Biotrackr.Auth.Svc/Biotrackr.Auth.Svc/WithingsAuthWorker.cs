@@ -16,7 +16,7 @@ namespace Biotrackr.Auth.Svc
             _appLifetime = appLifetime;
         }
 
-        protected override async Task<int> ExecuteAsync(CancellationToken stoppingToken)
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             try
             {
@@ -25,12 +25,12 @@ namespace Biotrackr.Auth.Svc
                 _logger.LogInformation($"Withings Tokens refresh successful. Saving to Secret Store: {DateTime.Now}");
                 await _withingsRefreshTokenService.SaveTokens(withingsTokenResponse);
                 _logger.LogInformation($"Withings Tokens saved successfully: {DateTime.Now}");
-                return 0;
             }
             catch (Exception ex)
             {
                 _logger.LogError($"Exception thrown: {ex.Message}");
-                return 1;
+                // Letting the error escape would still exit with 0.
+                Environment.ExitCode = 1;
             }
             finally
             {

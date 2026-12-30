@@ -23,7 +23,7 @@ namespace Biotrackr.Vitals.Svc.Workers
             _settings = settings.Value;
         }
 
-        protected override async Task<int> ExecuteAsync(CancellationToken stoppingToken)
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             try
             {
@@ -85,13 +85,12 @@ namespace Biotrackr.Vitals.Svc.Workers
 
                     await _vitalsService.UpsertVitalsDocument(vitalsDocument);
                 }
-
-                return 0;
             }
             catch (Exception ex)
             {
                 _logger.LogError($"Exception thrown in {nameof(VitalsWorker)}: {ex.Message}");
-                return 1;
+                // Letting the error escape would still exit with 0.
+                Environment.ExitCode = 1;
             }
             finally
             {

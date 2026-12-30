@@ -32,7 +32,7 @@ Modules are grouped by Azure service domain rather than by consuming service, so
 | `database/`      | Serverless Cosmos DB                                                                         |
 | `host/`          | Container Apps environment, HTTP app, HTTP app with sidecar, gateway authentication, jobs, container registry |
 | `identity/`      | User-assigned managed identity                                                               |
-| `monitoring/`    | Log Analytics, Application Insights, agent alerts, budget                                    |
+| `monitoring/`    | Log Analytics, Application Insights, agent alerts, job alerts, budget                        |
 | `security/`      | Key Vault                                                                                    |
 | `storage/`       | Storage account                                                                              |
 
