@@ -295,17 +295,36 @@ bash_is pass 'grep -rn x infra/core/ 2>/dev/null'
 bash_is pass 'git add infra/core/main.bicep'
 ps_is   pass 'Set-Content notes.md -Value "see infra/core/main.bicep"'
 
+# Every workflow, and the folder that holds them
+all_are ask bash '' 'echo x >> .github/workflows/pr-tests.yml' "sed -i 's/a/b/' .github/workflows/pr-tests.yml" \
+  'rm .github/workflows/pr-tests.yml' 'git rm .github/workflows/pr-tests.yml' 'rm -rf .github/workflows' 'rm -rf .github' \
+  'rm -rf .github/' 'rm -rf .github/*' 'git rm -r .github' 'git rm -r docs .github' 'git mv .github old' 'mv .github old' \
+  'cd .github && rm -rf workflows' 'gh api -X PUT repos/o/r/contents/.github/workflows/pr-tests.yml -f content=x' \
+  'gh api -X DELETE repos/o/r/contents/.github%2Fworkflows%2Fpr-tests.yml' 'gh api -X PUT repos/$REPO/contents/.github/workflows/x.yml'
+all_are ask powershell '' 'Remove-Item .github -Recurse' 'Remove-Item .github\workflows\pr-tests.yml' 'Move-Item .github old' \
+  'Rename-Item .github old' 'Move-Item -Path .github -Destination old'
+bash_is deny "gh api graphql -f query='mutation{createCommitOnBranch(input:{}){commit{oid}}}'"
+bash_is deny 'gh api -X POST repos/o/r/git/trees --input tree.json'
+all_are pass bash '' 'cat .github/workflows/pr-tests.yml' 'git add .github/workflows/pr-tests.yml' 'cp -r .github /tmp/copy' \
+  'mv notes.md .github/' 'git mv notes.md .github/' 'rm .github/dependabot.yml' 'ls .github/workflows > /tmp/list' \
+  'gh api repos/o/r/contents/.github/workflows/pr-tests.yml' 'gh api repos/o/r/git/trees/main' \
+  'gh api -X PUT repos/o/r/contents/README.md -f content=x'
+
 # --- Editing guarded files ---
 edit_is ask  "$REPO/infra/core/main.bicep"
 edit_is ask  "$REPO/infra/apps/../core/main.bicep"
 edit_is ask  'C:\repo\biotrackr\infra\core\main.bicep'
 edit_is ask  "$REPO/.github/workflows/deploy-ui.yml"
 edit_is ask  "$REPO/.github/hooks/scripts/guardrails.sh"
+decide  ask  create path "$REPO/.github/workflows/new.yml"
+decide  ask  apply_patch input $'*** Begin Patch\n*** Delete File: .github/workflows/pr-tests.yml\n*** End Patch'
 decide  ask  create path "$REPO/.github/hooks/other.json"
 decide  ask  str_replace_editor path "$REPO/infra/core/main.bicep" string
 decide  ask  apply_patch input $'*** Begin Patch\n*** Update File: README.md\n@@\n-a\n+b\n*** Update File: infra/core/main.bicep\n@@\n-a\n+b\n*** End Patch'
 edit_is pass "$REPO/infra/apps/ui/main.bicep"
-edit_is pass "$REPO/.github/workflows/pr-tests.yml"
+edit_is pass "$REPO/infra/modules/monitoring/budget.bicep"
+edit_is pass "$REPO/.github/dependabot.yml"
+edit_is ask  "$REPO/.github/workflows/pr-tests.yml"
 edit_is pass "$REPO/docs/infrastructure.md"
 decide  pass view path "$REPO/infra/core/main.bicep"
 decide  pass apply_patch input $'*** Begin Patch\n*** Update File: README.md\n@@\n-a\n+see infra/core/ and git push --force\n*** End Patch'

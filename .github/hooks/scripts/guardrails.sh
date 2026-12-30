@@ -386,6 +386,8 @@ resolve() {
   canonical "$path" "$CURRENT"
 }
 
+readonly ASK_WORKFLOW="This changes a workflow, which decides what is tested and what reaches Azure, so the owner has to agree first. If you cannot ask, leave the file alone and describe the change in the pull request."
+
 # Used for edits, and for commands that write to or delete a file.
 check_path() {
   canonical "$1" "$CURRENT"
@@ -399,8 +401,7 @@ check_path() {
     esac
   fi
   case "$REPLY/" in
-    */.github/workflows/deploy-*)
-      ask "This edits a deploy workflow, which needs the owner to agree first. If you cannot ask, leave the file alone and describe the change in the pull request." ;;
+    */.github/workflows/*) ask "$ASK_WORKFLOW" ;;
     */infra/core/*)
       ask "This edits the shared Azure infrastructure, which needs the owner to agree first. If you cannot ask, leave the file alone and describe the change in the pull request." ;;
     */.github/hooks/*)
@@ -450,7 +451,7 @@ check_git() {
       fi
       ;;
     credential) [[ "${args[0]:-}" != fill ]] || deny "$NO_LOGIN" ;;
-    rm|mv) check_writes git "${args[@]}" ;;
+    rm|mv) check_writes "git-$sub" "${args[@]}" ;;
     commit|push|merge|am|rebase)
       for (( i = 0; i < ${#args[@]}; i++ )); do
         word="${args[i]}"
@@ -526,6 +527,7 @@ readonly NO_SETTINGS="Agents do not change the settings of the repository on Git
 readonly NO_LOGIN="This prints the login of the owner. Use gh for GitHub and git for pushing, which sign in by themselves."
 readonly NO_ALIAS="Agents do not add names for gh commands, because the guardrail would not know them. Write the command in full."
 readonly NO_GUESS="The guardrail cannot see what this call would change. Write the address and the query in the command itself, not in a variable or a file."
+readonly USE_GIT="This commits files straight to GitHub, where the guardrail cannot see which ones. Commit with git and push instead."
 readonly USE_GH="Agents only read from the GitHub API with this tool. To change something, use gh, which the guardrail can check."
 
 check_github() {
@@ -619,6 +621,8 @@ check_address() {
     deny "$NO_SETTINGS"
   [[ ! "$rest" =~ ^/(branches/$id/protection|rulesets|environments|hooks|keys|collaborators|invitations|autolinks|topics|transfer|pages|properties|interaction-limits|vulnerability-alerts|automated-security-fixes|private-vulnerability-reporting|immutable-releases|actions/(permissions|policies|secrets|variables|oidc|runners)|(dependabot|codespaces|agents)/secrets|agents/variables)(/.*)?$ ]] ||
     deny "$NO_SETTINGS"
+  [[ ! "$rest" =~ ^/git/trees$ ]] || deny "$USE_GIT"
+  if [[ "$rest" == /contents/* ]]; then rest="${rest#/contents/}"; check_path "${rest//%2f//}"; fi
 }
 
 # GraphQL has one address for everything, so only the query says what it does.
@@ -631,6 +635,7 @@ check_graphql() {
   fi
   [[ "$query" == *mutation* ]] || return 0
   [[ ! "$query" =~ mergepullrequest|mergebranch|pullrequestautomerge|pullrequestagentmerge|enqueuepullrequest ]] || deny "$NO_MERGE"
+  [[ "$query" != *createcommitonbranch* ]] || deny "$USE_GIT"
   [[ ! "$query" =~ approvedeployments|rerequestchecksuite ]] || deny "$NO_RUN"
   [[ ! "$query" =~ repositoryruleset|branchprotectionrule|(create|update|delete|pin|reorder)environment|updaterepository|archiverepository|updatetopics|setrepositoryinteractionlimit|repositorycustomproperty ]] ||
     deny "$NO_SETTINGS"
@@ -709,6 +714,20 @@ check_writes() {
   esac
   [[ -z "$destination" ]] || files+=("$destination")
   for word in ${files[@]+"${files[@]}"}; do check_path "$word"; done
+
+  # Deleting or moving .github takes the workflows with it. The last name in a move
+  # is where the files go.
+  case "$name" in
+    mv|git-mv|move|move-item|mi|rename-item|rni)
+      if (( ${#files[@]} > 1 )); then files=("${files[@]:0:${#files[@]}-1}"); fi ;;
+    rm|git-rm|remove-item|ri|del|erase|rd|rmdir) ;;
+    *) return 0 ;;
+  esac
+  for word in ${files[@]+"${files[@]}"}; do
+    word="${word//\\//}"
+    canonical "${word%/\*}" "$CURRENT"
+    [[ "$REPLY" != */.github ]] || ask "$ASK_WORKFLOW"
+  done
 }
 
 check_delete() {
