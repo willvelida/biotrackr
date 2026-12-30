@@ -11,7 +11,7 @@ using Moq;
 
 namespace Biotrackr.Vitals.Svc.UnitTests.WorkerTests
 {
-    public class VitalsWorkerShould : IDisposable
+    public class VitalsWorkerShould
     {
         private readonly Mock<IWithingsService> _withingsServiceMock;
         private readonly Mock<IVitalsService> _vitalsServiceMock;
@@ -27,14 +27,8 @@ namespace Biotrackr.Vitals.Svc.UnitTests.WorkerTests
             _appLifetimeMock = new Mock<IHostApplicationLifetime>();
             _settings = Options.Create(new Settings { DatabaseName = "TestDb", ContainerName = "TestContainer", UserHeight = 1.88 });
 
-            // The exit code belongs to the whole test process, so each test starts and ends with 0.
+            // The exit code belongs to the whole test process, so each test starts with 0.
             Environment.ExitCode = 0;
-        }
-
-        public void Dispose()
-        {
-            Environment.ExitCode = 0;
-            GC.SuppressFinalize(this);
         }
 
         [Fact]

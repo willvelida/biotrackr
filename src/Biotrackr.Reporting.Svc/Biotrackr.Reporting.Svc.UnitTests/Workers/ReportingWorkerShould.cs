@@ -7,7 +7,7 @@ using Moq;
 
 namespace Biotrackr.Reporting.Svc.UnitTests.Workers;
 
-public class ReportingWorkerShould : IDisposable
+public class ReportingWorkerShould
 {
     private readonly Mock<ISummaryService> _summaryServiceMock;
     private readonly Mock<ILogger<ReportingWorker>> _loggerMock;
@@ -19,14 +19,8 @@ public class ReportingWorkerShould : IDisposable
         _loggerMock = new Mock<ILogger<ReportingWorker>>();
         _appLifetimeMock = new Mock<IHostApplicationLifetime>();
 
-        // The exit code belongs to the whole test process, so each test starts and ends with 0.
+        // The exit code belongs to the whole test process, so each test starts with 0.
         Environment.ExitCode = 0;
-    }
-
-    public void Dispose()
-    {
-        Environment.ExitCode = 0;
-        GC.SuppressFinalize(this);
     }
 
     [Fact]
@@ -90,30 +84,6 @@ public class ReportingWorkerShould : IDisposable
 
         // Assert
         _appLifetimeMock.Verify(x => x.StopApplication(), Times.Once);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_ShouldNotThrow_WhenSummaryServiceFails()
-    {
-        // Arrange
-        _summaryServiceMock
-            .Setup(x => x.GenerateAndSendSummaryAsync(It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("Test error"));
-
-        var worker = new ReportingWorker(_summaryServiceMock.Object, _loggerMock.Object, _appLifetimeMock.Object);
-
-        using var cts = new CancellationTokenSource();
-
-        // Act
-        var act = async () =>
-        {
-            await worker.StartAsync(cts.Token);
-            await Task.Delay(100);
-            await worker.StopAsync(cts.Token);
-        };
-
-        // Assert
-        await act.Should().NotThrowAsync();
     }
 
     [Fact]

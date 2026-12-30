@@ -8,7 +8,7 @@ using Moq;
 
 namespace Biotrackr.Auth.Svc.UnitTests.WorkerTests
 {
-    public class WithingsAuthWorkerShould : IDisposable
+    public class WithingsAuthWorkerShould
     {
         private readonly Mock<IWithingsRefreshTokenService> _mockWithingsRefreshTokenService;
         private readonly Mock<ILogger<WithingsAuthWorker>> _mockLogger;
@@ -22,14 +22,8 @@ namespace Biotrackr.Auth.Svc.UnitTests.WorkerTests
             _mockAppLifeTime = new Mock<IHostApplicationLifetime>();
             _sut = new WithingsAuthWorker(_mockWithingsRefreshTokenService.Object, _mockLogger.Object, _mockAppLifeTime.Object);
 
-            // The exit code belongs to the whole test process, so each test starts and ends with 0.
+            // The exit code belongs to the whole test process, so each test starts with 0.
             Environment.ExitCode = 0;
-        }
-
-        public void Dispose()
-        {
-            Environment.ExitCode = 0;
-            GC.SuppressFinalize(this);
         }
 
         [Fact]
