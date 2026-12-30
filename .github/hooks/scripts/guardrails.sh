@@ -147,6 +147,19 @@ function split_child(s, ps, depth, keeps_folder,   saved) {
   REDIRECT = saved
 }
 
+# Finds the } that closes a hash table, or the end of the text.
+function hash_end(s, i,   n, c, open, quote) {
+  n = length(s); open = 1; quote = ""
+  for (; i <= n; i++) {
+    c = substr(s, i, 1)
+    if (quote != "") { if (c == quote) quote = "" }
+    else if (c == "\"" || c == "\047") quote = c
+    else if (c == "{") open++
+    else if (c == "}" && --open == 0) return i
+  }
+  return n + 1
+}
+
 # Prints one simple command, then looks inside anything handed to another shell.
 function flush(T, count, depth,   i, j, word, line, kind, name) {
   REDIRECT = 0
@@ -214,6 +227,21 @@ function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, i
       q = index(substr(s, i), "\n")
       if (!q) break
       i += q - 1
+      continue
+    }
+
+    # gh fills these in itself, so they do not start a block.
+    if (c == "{" && match(substr(s, i, 8), /^[{](owner|repo|branch)[}]/)) {
+      word = word substr(s, i, RLENGTH); has = 1; i += RLENGTH
+      continue
+    }
+
+    # A PowerShell hash table is one argument. Anything that runs inside it is still checked.
+    if (ps && c == "@" && d == "{" && depth < 4) {
+      q = hash_end(s, i + 2)
+      word = word "@{}"; has = 1
+      split_child(substr(s, i + 2, q - i - 2), ps, depth + 1, ps)
+      i = q + 1
       continue
     }
 
@@ -421,6 +449,7 @@ check_git() {
         (( ! has_value )) || [[ "$value" == .githooks || "$value" == ./.githooks ]] || deny "$BYPASS"
       fi
       ;;
+    credential) [[ "${args[0]:-}" != fill ]] || deny "$NO_LOGIN" ;;
     rm|mv) check_writes git "${args[@]}" ;;
     commit|push|merge|am|rebase)
       for (( i = 0; i < ${#args[@]}; i++ )); do
@@ -485,6 +514,171 @@ check_azure() {
     esac
   fi
   ask "This can change Azure or show a secret, so the owner decides. If you cannot ask, stop here: deployments run from GitHub Actions after a merge."
+}
+
+# --- GitHub --------------------------------------------------------------------
+# These are refused and not asked about, because a chat that approves tools
+# automatically answers the question itself (seen 2026-12-31).
+
+readonly NO_MERGE="Agents do not merge pull requests, or set them to merge. The owner does that by hand. Say that the pull request is ready, and stop there."
+readonly NO_RUN="Agents do not start, restart or approve workflow runs, because a run can deploy. The owner does that by hand. Say which run is needed and why."
+readonly NO_SETTINGS="Agents do not change the settings of the repository on GitHub. The owner does that by hand. Describe the change you need."
+readonly NO_LOGIN="This prints the login of the owner. Use gh for GitHub and git for pushing, which sign in by themselves."
+readonly NO_ALIAS="Agents do not add names for gh commands, because the guardrail would not know them. Write the command in full."
+readonly NO_GUESS="The guardrail cannot see what this call would change. Write the address and the query in the command itself, not in a variable or a file."
+readonly USE_GH="Agents only read from the GitHub API with this tool. To change something, use gh, which the guardrail can check."
+
+check_github() {
+  local word i
+  local -a args=("$@") names=()
+  for (( i = 0; i < ${#args[@]}; i++ )); do
+    word="${args[i]}"
+    case "$word" in
+      -R|--repo|--hostname) i=$(( i + 1 )) ;;
+      -*) ;;
+      *)
+        names+=("${word,,}")
+        if [[ "${names[0]}" == api ]]; then check_api "${args[@]:i+1}"; return; fi ;;
+    esac
+  done
+  case "${names[0]:-} ${names[1]:-} ${names[2]:-}" in
+    'pr merge '*) deny "$NO_MERGE" ;;
+    'run rerun '*|'workflow run '*) deny "$NO_RUN" ;;
+    'workflow enable '*|'workflow disable '*|\
+    'repo edit '*|'repo delete '*|'repo archive '*|'repo unarchive '*|'repo rename '*|\
+    'repo deploy-key add'|'repo deploy-key delete'|\
+    'repo autolink create'|'repo autolink new'|'repo autolink delete'|\
+    'secret set '*|'secret delete '*|'secret remove '*|\
+    'variable set '*|'variable delete '*|'variable remove '*) deny "$NO_SETTINGS" ;;
+    'alias set '*|'alias import '*) deny "$NO_ALIAS" ;;
+    'auth token '*) deny "$NO_LOGIN" ;;
+    'auth status '*)
+      for word in "${args[@]}"; do
+        case "$word" in --show-token*|-t|-[a-z]*t*) deny "$NO_LOGIN" ;; esac
+      done ;;
+  esac
+}
+
+# gh api [options] <address>
+check_api() {
+  local word name value method="" sends=0 hidden=0 query="" has_query=0 address=""
+  while (( $# )); do
+    word="$1"; shift
+    case "$word" in
+      --*=*) name="${word%%=*}"; value="${word#*=}" ;;
+      --method|--field|--raw-field|--input|--header|--jq|--template|--cache|--preview|--hostname)
+        name="$word"; value="${1:-}"; (( $# == 0 )) || shift ;;
+      --*) continue ;;
+      -?*)
+        # -i takes no value, so it can stand in front of another one, as in -iX PUT.
+        word="${word#-}"
+        while [[ "$word" == i* ]]; do word="${word#i}"; done
+        [[ -n "$word" ]] || continue
+        name="-${word:0:1}"; value="${word:1}"
+        if [[ -n "$value" ]]; then value="${value#=}"
+        else value="${1:-}"; (( $# == 0 )) || shift; fi ;;
+      *) [[ -n "$address" ]] || address="$word"; continue ;;
+    esac
+    case "$name" in
+      -X|--method) method="${value^^}" ;;
+      -f|-F|--field|--raw-field)
+        sends=1
+        if [[ "$value" == query=* ]]; then has_query=1; query="${value#query=}"; fi ;;
+      --input) sends=1; hidden=1 ;;
+    esac
+  done
+
+  address="${address,,}"
+  address="${address#https://api.github.com}"; address="${address%%\?*}"
+  while [[ "$address" == /* ]]; do address="${address#/}"; done
+  address="${address%/}"
+  if [[ "$address" == graphql ]]; then check_graphql "$query" "$has_query" "$hidden"; return; fi
+
+  [[ -n "$method" ]] || { if (( sends )); then method=POST; else method=GET; fi; }
+  [[ -n "$address" && "$method" != GET && "$method" != HEAD ]] || return 0
+  [[ ! "$address" =~ ^[$][^/]*$ ]] || deny "$NO_GUESS"
+
+  if [[ "$address" =~ ^(repos/[^/]+/[^/]+|repositories/[^/]+)(/.*)?$ ]]; then
+    check_address "$method" "${BASH_REMATCH[2]}"
+  fi
+  # One variable can hold the owner and the name, or everything before the rest.
+  if [[ "$address" =~ ^(repos/)?[$][^/]+(/.+)$ ]]; then check_address "$method" "${BASH_REMATCH[2]}"; fi
+}
+
+# The rest of the address, after the repository
+check_address() {
+  local id='[^/]+' rest="$2"
+  # A POST to the repository itself does not exist. It is seen here when a variable
+  # holds the owner and the name, as in repos/$REPO/issues.
+  if [[ -z "$rest" ]]; then [[ "$1" == POST ]] || deny "$NO_SETTINGS"; return 0; fi
+
+  [[ ! "$rest" =~ ^/(pulls/$id/merge(-async)?|merges)$ ]] || deny "$NO_MERGE"
+  [[ ! "$rest" =~ ^/(dispatches|dependabot/updates(/.*)?|actions/workflows/$id/dispatches|actions/jobs/$id/rerun|check-(runs|suites)/$id/rerequest|actions/runs/$id/(rerun|rerun-failed-jobs|approve|pending_deployments|deployment_protection_rule))$ ]] ||
+    deny "$NO_RUN"
+  [[ ! "$rest" =~ ^/(actions/workflows/$id/(enable|disable)|branches/$id/rename|code-scanning/(default-setup|ai-scan)|code-quality/setup|copilot/code-review/settings|dependabot/runner-settings|actions/cache/(retention|storage)-limit)$ ]] ||
+    deny "$NO_SETTINGS"
+  [[ ! "$rest" =~ ^/(branches/$id/protection|rulesets|environments|hooks|keys|collaborators|invitations|autolinks|topics|transfer|pages|properties|interaction-limits|vulnerability-alerts|automated-security-fixes|private-vulnerability-reporting|immutable-releases|actions/(permissions|policies|secrets|variables|oidc|runners)|(dependabot|codespaces|agents)/secrets|agents/variables)(/.*)?$ ]] ||
+    deny "$NO_SETTINGS"
+}
+
+# GraphQL has one address for everything, so only the query says what it does.
+check_graphql() {
+  local query="${1,,}" has_query="$2" hidden="$3"
+  (( ! hidden )) || deny "$NO_GUESS"
+  (( has_query )) || return 0
+  if [[ -z "$query" || "$query" == @* || "$query" =~ ^[$][a-z0-9_:.{}]*$ || "$query" == *'$('* || "$query" == *'`'* ]]; then
+    deny "$NO_GUESS"
+  fi
+  [[ "$query" == *mutation* ]] || return 0
+  [[ ! "$query" =~ mergepullrequest|mergebranch|pullrequestautomerge|pullrequestagentmerge|enqueuepullrequest ]] || deny "$NO_MERGE"
+  [[ ! "$query" =~ approvedeployments|rerequestchecksuite ]] || deny "$NO_RUN"
+  [[ ! "$query" =~ repositoryruleset|branchprotectionrule|(create|update|delete|pin|reorder)environment|updaterepository|archiverepository|updatetopics|setrepositoryinteractionlimit|repositorycustomproperty ]] ||
+    deny "$NO_SETTINGS"
+}
+
+# curl, wget and the PowerShell web commands
+check_web() {
+  local tool="$1" word name value method="" body=0 as_query=0 github=0
+  shift
+  for word in "$@"; do [[ "${word,,}" != *api.github.com* ]] || github=1; done
+  (( github )) || return 0
+
+  while (( $# )); do
+    word="$1"; shift
+    [[ "$word" == -?* ]] || continue
+    if [[ "$tool" == powershell ]]; then
+      # PowerShell takes any short form that is clear, and -Name:value.
+      word="${word,,}"; name="${word%%:*}"; value="${1:-}"
+      [[ "$word" != *:* ]] || value="${word#*:}"
+      case "$name" in
+        -me*|-cu*|-cm) method="$value" ;;
+        -b*|-infi*|-for*) body=1 ;;
+      esac
+      continue
+    fi
+    case "$word" in
+      --request=*|--method=*) method="${word#*=}" ;;
+      --request|--method) method="${1:-}" ;;
+      --get) as_query=1 ;;
+      --data*|--json*|--form*|--upload-file*|--post-data*|--post-file*|--body-data*|--body-file*) body=1 ;;
+      --*) ;;
+      *)
+        [[ "$tool" == curl ]] || continue
+        word="${word#-}"
+        while [[ -n "$word" ]]; do
+          name="${word:0:1}"; word="${word:1}"
+          case "$name" in
+            X) method="${word:-${1:-}}"; method="${method#=}"; break ;;
+            d|F|T) body=1; break ;;
+            G) as_query=1 ;;
+            # These take a value, so the letters after them are not options.
+            [AbcCDeEhHKmoPQrtuUwxyYz]) break ;;
+          esac
+        done ;;
+    esac
+  done
+  case "${method^^}" in ''|GET|HEAD) ;; *) deny "$USE_GH" ;; esac
+  (( ! body || as_query )) || deny "$USE_GH"
 }
 
 # Checks the files a command would change. Copying only changes the last one.
@@ -566,10 +760,24 @@ check_command() {
   (( i < ${#words[@]} )) || return 0
 
   name="${words[i],,}"
+  local -a all=("${words[@]:i}")
   words=("${words[@]:i+1}")
 
   if [[ "$name" == '$env:biotrackr_skip_hooks'* && ( "$name" == *=* || "${words[0]:-}" == =* ) ]]; then
     deny "$BYPASS"
+  fi
+
+  # PowerShell saves the result of a command with $x = command
+  local -a rest=("${all[@]}")
+  if [[ "${rest[0]}" =~ ^\[[^]=]+\]$ && "${rest[1]:-}" == '$'* ]]; then rest=("${rest[@]:1}"); fi
+  if [[ "${rest[0]}" =~ ^(\[[^]]+\])*[$][^=+[:space:]]+$ && "${rest[1]:-}" =~ ^\+?=(.*)$ ]]; then
+    word="${BASH_REMATCH[1]}"; rest=("${rest[@]:2}")
+    if [[ -n "$word" ]]; then rest=("$word" ${rest[@]+"${rest[@]}"}); fi
+    check_command ${rest[@]+"${rest[@]}"}; return
+  elif [[ "${rest[0]}" =~ ^(\[[^]]+\])*[$][^=+[:space:]]+\+?=(.*)$ ]]; then
+    word="${BASH_REMATCH[2]}"; rest=("${rest[@]:1}")
+    if [[ -n "$word" ]]; then rest=("$word" ${rest[@]+"${rest[@]}"}); fi
+    check_command ${rest[@]+"${rest[@]}"}; return
   fi
 
   name="${name//\\//}"; name="${name##*/}"; name="${name%.exe}"; name="${name%.cmd}"
@@ -585,6 +793,9 @@ check_command() {
       case "$name" in new-item|ni|set-content) check_writes "$name" ${words[@]+"${words[@]}"} ;; esac ;;
     git) check_git ${words[@]+"${words[@]}"} ;;
     az|azd) check_azure "$name" ${words[@]+"${words[@]}"} ;;
+    gh) check_github ${words[@]+"${words[@]}"} ;;
+    curl|wget) check_web "$name" ${words[@]+"${words[@]}"} ;;
+    invoke-restmethod|irm|invoke-webrequest|iwr) check_web powershell ${words[@]+"${words[@]}"} ;;
     rm|remove-item|ri|del|erase|rd|rmdir)
       check_delete "$name" ${words[@]+"${words[@]}"}
       check_writes "$name" ${words[@]+"${words[@]}"} ;;

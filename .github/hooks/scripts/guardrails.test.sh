@@ -140,6 +140,103 @@ bash_is pass 'az rest --url https://management.azure.com/x'
 bash_is pass 'echo "run az login first"'
 bash_is deny 'az login && git push --force'
 
+# --- Merging, workflow runs and settings on GitHub ---
+# all_are <expected> <shell> <text in front> <command>...
+all_are() {
+  local expected="$1" shell="$2" before="$3" command
+  shift 3
+  for command in "$@"; do decide "$expected" "$shell" command "$before$command"; done
+}
+
+all_are deny bash 'gh ' 'pr merge 1 --squash' 'pr merge 1 --auto' '-R o/r pr merge 1' 'pr --repo o/r merge 1' \
+  'run rerun 1 --failed' 'workflow run deploy-ui.yml' 'workflow enable x.yml' 'workflow disable pr-tests.yml' \
+  'repo edit --visibility private' 'repo delete o/r --yes' 'repo archive o/r' 'repo unarchive o/r' 'repo rename x' \
+  'repo deploy-key add k.pub' 'repo deploy-key delete 1' 'repo autolink create A- u' 'repo autolink new A- u' \
+  'repo autolink delete 1' 'secret set X' 'secret delete X' 'secret remove X' 'variable set X' 'variable delete X' \
+  'variable remove X' 'alias set pm "pr merge"' 'alias import a.yml' 'auth token' 'auth status --show-token' 'auth status -t'
+bash_is deny 'cd src && gh.exe pr merge 1'
+bash_is deny 'echo 1 | xargs gh pr merge'
+bash_is deny 'git credential fill'
+all_are pass bash 'gh ' 'pr view 1' 'pr create --title x --body "gh pr merge 1"' 'pr checks 1 --watch' 'issue create --title x --body y' \
+  'run view 1 --log-failed' 'run watch 1' 'workflow list' 'secret list' 'variable list' 'repo view' 'repo deploy-key list' \
+  'alias list' 'auth status' 'help pr merge'
+bash_is pass 'git commit -m "gh pr merge 1"'
+
+# Every way to say that a call to the API is not a read
+all_are deny bash 'gh api ' '-X PUT repos/o/r/pulls/1/merge' '-XPUT repos/o/r/pulls/1/merge' '-X=PUT repos/o/r/pulls/1/merge' \
+  '--method PUT repos/o/r/pulls/1/merge' '--method=put repos/o/r/pulls/1/merge' 'repos/o/r/pulls/1/merge -f a=b' \
+  'repos/o/r/pulls/1/merge -fa=b' 'repos/o/r/pulls/1/merge -F a=b' 'repos/o/r/pulls/1/merge --field a=b' \
+  'repos/o/r/pulls/1/merge --field=a=b' 'repos/o/r/pulls/1/merge --raw-field a=b' 'repos/o/r/pulls/1/merge --input x.json' \
+  '-H "Accept: x" --jq .a -X PUT /repos/o/r/pulls/1/merge?a=b' '-X PUT https://api.github.com/repos/o/r/pulls/1/merge' \
+  '-X PUT repositories/1/pulls/1/merge' '-X PUT repos/{owner}/{repo}/pulls/1/merge' '-X PUT "repos/$REPO/pulls/1/merge"' \
+  '-X PUT repos/$REPO/pulls/1/merge' '-X PUT repos/${REPO}/pulls/$n/merge' '-X POST "$url"' '-X POST $url' '-iX PUT repos/o/r/pulls/1/merge'
+
+# Every address
+all_are deny bash 'gh api -X POST repos/o/r/' pulls/1/merge-async merges dispatches dependabot/updates \
+  dependabot/updates/multi-ecosystem-groups/x actions/workflows/x.yml/dispatches actions/jobs/1/rerun check-runs/1/rerequest \
+  check-suites/1/rerequest actions/runs/1/rerun actions/runs/1/rerun-failed-jobs actions/runs/1/approve \
+  actions/runs/1/pending_deployments actions/runs/1/deployment_protection_rule actions/workflows/x.yml/enable \
+  actions/workflows/x.yml/disable branches/main/rename branches/main/protection branches/main/protection/enforce_admins \
+  code-scanning/default-setup code-scanning/ai-scan code-quality/setup copilot/code-review/settings dependabot/runner-settings \
+  actions/cache/retention-limit actions/cache/storage-limit rulesets rulesets/1 environments/dev hooks keys collaborators/x \
+  invitations/1 autolinks topics transfer pages properties/values interaction-limits vulnerability-alerts automated-security-fixes \
+  private-vulnerability-reporting immutable-releases actions/permissions actions/permissions/workflow actions/policies \
+  actions/secrets/X actions/variables actions/oidc/customization/sub actions/runners/1 dependabot/secrets/X codespaces/secrets/X \
+  agents/secrets/X agents/variables
+bash_is deny 'gh api -X PATCH repos/o/r -f visibility=private'
+all_are pass bash 'gh api ' repos/o/r/pulls/1 repos/o/r/pulls/1/merge repos/o/r/rulesets 'repos/{owner}/{repo}/rulesets' '"$url"' \
+  '-X GET repos/o/r/rulesets -f per_page=5' '-X POST repos/o/r/issues -f title=rulesets' '-X POST repos/o/r/pulls -f title=x' \
+  '-X POST "repos/$repo/security-advisories" --input -' '-X POST repos/o/r/issues/1/comments -f body=x' \
+  '-X POST repos/o/r/pulls/1/reviews -f event=COMMENT' '-X DELETE repos/o/r/actions/caches/1'
+
+# GraphQL
+all_are deny bash 'gh api graphql ' "-f query='mutation{mergePullRequest(input:{}){clientMutationId}}'" \
+  "-f query='mutation(\$i:ID!){enablePullRequestAutoMerge(input:{pullRequestId:\$i}){clientMutationId}}' -f i=1" \
+  "--raw-field=query='mutation{enablePullRequestAgentMerge(input:{}){x}}'" "-f query='mutation{mergeBranch(input:{}){x}}'" \
+  "-f query='mutation{enqueuePullRequest(input:{}){x}}'" "-f query='mutation{approveDeployments(input:{}){x}}'" \
+  "-f query='mutation{rerequestCheckSuite(input:{}){x}}'" "-f query='mutation{updateRepositoryRuleset(input:{}){x}}'" \
+  "-f query='mutation{deleteBranchProtectionRule(input:{}){x}}'" "-f query='mutation{createEnvironment(input:{}){x}}'" \
+  "-f query='mutation{updateEnvironment(input:{}){x}}'" "-f query='mutation{deleteEnvironment(input:{}){x}}'" \
+  "-f query='mutation{pinEnvironment(input:{}){x}}'" "-f query='mutation{reorderEnvironment(input:{}){x}}'" \
+  "-f query='mutation{updateRepository(input:{}){x}}'" "-f query='mutation{unarchiveRepository(input:{}){x}}'" \
+  "-f query='mutation{updateTopics(input:{}){x}}'" "-f query='mutation{setRepositoryInteractionLimit(input:{}){x}}'" \
+  "-f query='mutation{setRepositoryCustomPropertyValues(input:{}){x}}'" \
+  '-F query=@q.graphql' '--input q.json' '-f query="$q"' '-f query=$q' '-f query=${q}' '-f query="$(cat q)"' '-f query=$(cat q)' \
+  '-f query=`cat q`' '-f query="`cat q`"'
+bash_is deny "gh api /graphql -f query='mutation{mergePullRequest(input:{}){x}}'"
+all_are pass bash 'gh api graphql ' "-f query='query(\$n:Int!){repository(owner:\"o\",name:\"r\"){ref(qualifiedName:\"x\"){branchProtectionRule{id}}}}' -F n=1" \
+  "-f query='mutation{createIssue(input:{title:\"production environment\"}){issue{id}}}'" \
+  "-f query='mutation{resolveReviewThread(input:{threadId:\"x\"}){thread{isResolved}}}'"
+
+# Other tools that can call the API
+all_are deny bash '' 'curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge' 'curl -sXPUT https://API.github.com/x' \
+  'curl --request=PUT https://api.github.com/x' 'curl https://api.github.com/graphql -d @q.json' 'curl -d@q.json https://api.github.com/graphql' \
+  'curl --data-raw x https://api.github.com/x' 'curl --json x https://api.github.com/x' 'curl -T f https://api.github.com/x' \
+  'wget --method=PUT https://api.github.com/x' 'wget --post-data=x https://api.github.com/x'
+for tool in Invoke-RestMethod irm Invoke-WebRequest iwr; do
+  ps_is deny "$tool -Method Put -Uri https://api.github.com/repos/o/r/pulls/1/merge"
+  ps_is deny "$tool https://api.github.com/x -Body \$b"
+done
+ps_is deny 'irm -Method:Post https://api.github.com/x'
+ps_is deny 'irm -CustomMethod Put https://api.github.com/x'
+ps_is deny 'irm -Method Put -Headers @{ Accept = "}"; A = @{} } -Uri https://api.github.com/x'
+ps_is deny 'irm http://localhost/x -Body @{ a = $(gh pr merge 1) }'
+ps_is pass 'irm -Headers @{ Accept = "x" } -Uri https://api.github.com/x'
+ps_is deny 'irm -me Post https://api.github.com/x'
+all_are pass bash '' 'curl -s https://api.github.com/repos/o/r/pulls/1' 'curl -X GET https://api.github.com/x' 'curl -I https://api.github.com/x' \
+  'curl -G -d per_page=5 https://api.github.com/x' 'curl -X POST http://localhost:5000/x -d y' 'wget https://api.github.com/x' \
+  'curl -H "Accept: x" -fsSL -o out.json https://api.github.com/x'
+ps_is pass 'Invoke-RestMethod https://api.github.com/repos/o/r/pulls/1'
+ps_is pass 'irm -Method Get -Uri https://api.github.com/x'
+ps_is pass 'irm -Method Post -Uri http://localhost:5000/x -Body $b'
+
+# PowerShell saves the result of a command
+all_are deny powershell '' '$x = gh pr merge 1' '$x=gh pr merge 1' '[string]$x = gh pr merge 1' '[string]$x=gh pr merge 1' \
+  '[string] $x = gh pr merge 1' '$script:x = gh pr merge 1' '$x += gh pr merge 1' '$x+=gh pr merge 1' '$x.y = gh pr merge 1' \
+  '$x = & gh pr merge 1' '$x = irm -Method Put https://api.github.com/x'
+ps_is ask  '$x = az containerapp delete -n x -g y'
+all_are pass powershell '' '$x = "gh pr merge 1"' '$x="gh pr merge 1"' '$x = gh pr view 1' '$x = az containerapp show -n x -g y' '$x = 1'
+
 # --- Deleting folders ---
 bash_is deny 'rm -rf .'
 bash_is deny 'rm -rf *'
