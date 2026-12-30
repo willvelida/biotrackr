@@ -183,7 +183,7 @@ resource appInsightsConnection 'Microsoft.CognitiveServices/accounts/projects/co
     target: appInsights.properties.ConnectionString
     authType: 'ApiKey'
     credentials: {
-      key: appInsights.properties.InstrumentationKey
+      key: appInsights.properties.ConnectionString
     }
     metadata: {
       ResourceId: appInsights.id

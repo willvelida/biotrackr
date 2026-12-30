@@ -36,7 +36,7 @@ resource budget 'Microsoft.Consumption/budgets@2024-08-01' = {
   properties: {
     amount: amount
     category: 'Cost'
-    timeGrain: 'BillingMonth'
+    timeGrain: 'Monthly'
     timePeriod: {
       startDate: startDate
     }
