@@ -150,15 +150,22 @@ function split_child(s, ps, depth, keeps_folder,   saved) {
   REDIRECT = saved
 }
 
-# Finds the } that closes a hash table, or the end of the text.
-function hash_end(s, i,   n, c, open, quote) {
+# Finds the } or ) that closes a block, or the end of the text.
+function block_end(s, i, ps, opener, closer,   n, c, open, quote, word) {
   n = length(s); open = 1; quote = ""
   for (; i <= n; i++) {
     c = substr(s, i, 1)
-    if (quote != "") { if (c == quote) quote = "" }
+    if (quote != "\047" && c == (ps ? "`" : "\\")) i++
+    else if (quote != "") { if (c == quote) quote = "" }
+    else if (!ps && substr(s, i, 3) == "<<<") i += 2
+    # A bracket in the text of a here-document closes nothing.
+    else if (!ps && c == "<" && match(substr(s, i, 80), /^<<-?[ \t]*["\047]?[A-Za-z_][A-Za-z0-9_]*["\047]?/)) {
+      word = substr(s, i, RLENGTH); gsub(/[^A-Za-z0-9_]/, "", word)
+      if (match(substr(s, i), "\n[ \t]*" word "[ \t\r]*(\n|$)")) i += RSTART + RLENGTH - 2
+    }
     else if (c == "\"" || c == "\047") quote = c
-    else if (c == "{") open++
-    else if (c == "}" && --open == 0) return i
+    else if (c == opener) open++
+    else if (c == closer && --open == 0) return i
   }
   return n + 1
 }
@@ -241,9 +248,21 @@ function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, i
 
     # A PowerShell hash table is one argument. Anything that runs inside it is still checked.
     if (ps && c == "@" && d == "{" && depth < 4) {
-      q = hash_end(s, i + 2)
+      q = block_end(s, i + 2, ps, "{", "}")
       word = word "@{}"; has = 1
       split_child(substr(s, i + 2, q - i - 2), ps, depth + 1, ps)
+      i = q + 1
+      continue
+    }
+
+    # The result of a command is part of the word around it, as in repos/$(cat x)/merges.
+    # Without this, the rest of the outer command would be lost.
+    if (depth < 4 && ((c == "$" && d == "(") || (!ps && c == "`"))) {
+      e = (c == "$") ? 2 : 1
+      if (e == 2) q = block_end(s, i + 2, ps, "(", ")")
+      else { q = index(substr(s, i + 1), "`"); q = q ? i + q : n + 1 }
+      word = word "$()"; has = 1
+      split_child(substr(s, i + e, q - i - e), ps, depth + 1, ps)
       i = q + 1
       continue
     }
@@ -584,6 +603,21 @@ check_github() {
   esac
 }
 
+# Sets REPLY to the text with $ in place of each $(...) and `...`, because a / or a ?
+# inside a command is not part of the address.
+hide_commands() {
+  local text="$1" result="" i open
+  while [[ "$text" == *'$('* ]]; do
+    result+="${text%%'$('*}\$"; text="${text#*'$('}"; open=1
+    for (( i = 0; i < ${#text} && open; i++ )); do
+      case "${text:i:1}" in '(') open=$(( open + 1 )) ;; ')') open=$(( open - 1 )) ;; esac
+    done
+    text="${text:i}"
+  done
+  REPLY="$result$text"
+  while [[ "$REPLY" =~ ^([^\`]*)\`[^\`]*\`(.*)$ ]]; do REPLY="${BASH_REMATCH[1]}\$${BASH_REMATCH[2]}"; done
+}
+
 # gh api [options] <address>
 check_api() {
   local word name value method="" sends=0 hidden=0 query="" has_query=0 address=""
@@ -613,7 +647,7 @@ check_api() {
     esac
   done
 
-  address="${address,,}"
+  hide_commands "$address"; address="${REPLY,,}"
   address="${address#https://api.github.com}"; address="${address%%\?*}"
   while [[ "$address" == /* ]]; do address="${address#/}"; done
   address="${address%/}"
@@ -621,13 +655,13 @@ check_api() {
 
   [[ -n "$method" ]] || { if (( sends )); then method=POST; else method=GET; fi; }
   [[ -n "$address" && "$method" != GET && "$method" != HEAD ]] || return 0
-  [[ ! "$address" =~ ^[$][^/]*$ ]] || deny "$NO_GUESS"
+  [[ ! "$address" =~ ^(repos/)?[$][^/]*$ ]] || deny "$NO_GUESS"
 
   if [[ "$address" =~ ^(repos/[^/]+/[^/]+|repositories/[^/]+)(/.*)?$ ]]; then
     check_address "$method" "${BASH_REMATCH[2]}"
   fi
   # One variable can hold the owner and the name, or everything before the rest.
-  if [[ "$address" =~ ^(repos/)?[$][^/]+(/.+)$ ]]; then check_address "$method" "${BASH_REMATCH[2]}"; fi
+  if [[ "$address" =~ ^(repos/)?[$][^/]*(/.+)$ ]]; then check_address "$method" "${BASH_REMATCH[2]}"; fi
 }
 
 # The rest of the address, after the repository
@@ -645,7 +679,10 @@ check_address() {
   [[ ! "$rest" =~ ^/(branches/$id/protection|rulesets|environments|hooks|keys|collaborators|invitations|autolinks|topics|transfer|pages|properties|interaction-limits|vulnerability-alerts|automated-security-fixes|private-vulnerability-reporting|immutable-releases|actions/(permissions|policies|secrets|variables|oidc|runners)|(dependabot|codespaces|agents)/secrets|agents/variables)(/.*)?$ ]] ||
     deny "$NO_SETTINGS"
   [[ ! "$rest" =~ ^/git/trees$ ]] || deny "$USE_GIT"
-  if [[ "$rest" == /contents/* ]]; then rest="${rest#/contents/}"; check_path "${rest//%2f//}"; fi
+  if [[ "$rest" == /contents/* ]]; then
+    [[ "$rest" != *'$'* ]] || deny "$NO_GUESS"
+    rest="${rest#/contents/}"; check_path "${rest//%2f//}"
+  fi
 }
 
 # GraphQL has one address for everything, so only the query says what it does.
@@ -664,12 +701,11 @@ check_graphql() {
     deny "$NO_SETTINGS"
 }
 
-# curl, wget and the PowerShell web commands
+# curl, wget and the PowerShell web commands: what they send, and where they save it
 check_web() {
   local tool="$1" word name value method="" body=0 as_query=0 github=0
   shift
   for word in "$@"; do [[ "${word,,}" != *api.github.com* ]] || github=1; done
-  (( github )) || return 0
 
   while (( $# )); do
     word="$1"; shift
@@ -681,17 +717,23 @@ check_web() {
       case "$name" in
         -me*|-cu*|-cm) method="$value" ;;
         -b*|-infi*|-for*) body=1 ;;
+        -ou*) check_path "$value" ;;
       esac
       continue
     fi
     case "$word" in
       --request=*|--method=*) method="${word#*=}" ;;
       --request|--method) method="${1:-}" ;;
+      --output=*|--output-dir=*|--output-document=*|--directory-prefix=*) check_path "${word#*=}" ;;
+      --output|--output-dir|--output-document|--directory-prefix) check_path "${1:-}" ;;
       --get) as_query=1 ;;
       --data*|--json*|--form*|--upload-file*|--post-data*|--post-file*|--body-data*|--body-file*) body=1 ;;
       --*) ;;
       *)
-        [[ "$tool" == curl ]] || continue
+        if [[ "$tool" == wget ]]; then
+          if [[ "$word" =~ ^-[a-zA-Z]*[OP](.*)$ ]]; then check_path "${BASH_REMATCH[1]:-${1:-}}"; fi
+          continue
+        fi
         word="${word#-}"
         while [[ -n "$word" ]]; do
           name="${word:0:1}"; word="${word:1}"
@@ -699,12 +741,14 @@ check_web() {
             X) method="${word:-${1:-}}"; method="${method#=}"; break ;;
             d|F|T) body=1; break ;;
             G) as_query=1 ;;
+            o) check_path "${word:-${1:-}}"; break ;;
             # These take a value, so the letters after them are not options.
-            [AbcCDeEhHKmoPQrtuUwxyYz]) break ;;
+            [AbcCDeEhHKmPQrtuUwxyYz]) break ;;
           esac
         done ;;
     esac
   done
+  (( github )) || return 0
   case "${method^^}" in ''|GET|HEAD) ;; *) deny "$USE_GH" ;; esac
   (( ! body || as_query )) || deny "$USE_GH"
 }
@@ -716,11 +760,16 @@ check_writes() {
   shift
   while (( $# )); do
     word="$1"
+    # Short options can be joined, as in perl -pi -e and sed -Ei.
+    if [[ "$name" == sed || "$name" == perl ]]; then
+      [[ ! "$word" =~ ^-[0-9a-df-zE]*i ]] || in_place=1
+      if [[ "$word" =~ ^-[0-9a-hj-zE]+e$ ]]; then script_given=1; shift 2 || shift; continue; fi
+    fi
     case "${word,,}" in
       -destination) destination="${2:-}"; shift ;;
       -value|-encoding|-itemtype|-type|-filter|-include|-exclude) [[ $# -lt 2 ]] || shift ;;
       -i*|--in-place*) in_place=1 ;;
-      -e|-f|--expression|--file) script_given=1; [[ "$name" != sed || $# -lt 2 ]] || shift ;;
+      -e|-f|--expression|--file) script_given=1; [[ ! "$name" =~ ^(sed|perl)$ || $# -lt 2 ]] || shift ;;
       of=*) files+=("${word#*=}") ;;
       -*) ;;
       *) IFS=, read -ra pieces <<< "$word"; files+=(${pieces[@]+"${pieces[@]}"}) ;;
@@ -728,7 +777,7 @@ check_writes() {
     shift
   done
   case "$name" in
-    sed)
+    sed|perl)
       (( in_place )) || return 0
       (( script_given )) || files=("${files[@]:1}") ;;
     cp|copy|copy-item|cpi|ln|install)
@@ -812,6 +861,11 @@ check_command() {
   # PowerShell saves the result of a command with $x = command
   local -a rest=("${all[@]}")
   if [[ "${rest[0]}" =~ ^\[[^]=]+\]$ && "${rest[1]:-}" == '$'* ]]; then rest=("${rest[@]:1}"); fi
+  # In $a, $b = command, only the last name matters.
+  while [[ "${rest[0]}" == *'$'* && ${#rest[@]} -gt 1 && ( "${rest[0]}" == *, || "${rest[1]}" == ,* ) ]]; do
+    rest=("${rest[@]:1}"); rest[0]="${rest[0]#,}"
+    if [[ -z "${rest[0]}" && ${#rest[@]} -gt 1 ]]; then rest=("${rest[@]:1}"); fi
+  done
   if [[ "${rest[0]}" =~ ^(\[[^]]+\])*[$][^=+[:space:]]+$ && "${rest[1]:-}" =~ ^\+?=(.*)$ ]]; then
     word="${BASH_REMATCH[1]}"; rest=("${rest[@]:2}")
     if [[ -n "$word" ]]; then rest=("$word" ${rest[@]+"${rest[@]}"}); fi
@@ -841,7 +895,7 @@ check_command() {
     rm|remove-item|ri|del|erase|rd|rmdir)
       check_delete "$name" ${words[@]+"${words[@]}"}
       check_writes "$name" ${words[@]+"${words[@]}"} ;;
-    sed|tee|tee-object|truncate|dd|cp|copy|copy-item|cpi|mv|move|move-item|mi|ln|install|\
+    sed|perl|tee|tee-object|truncate|dd|cp|copy|copy-item|cpi|mv|move|move-item|mi|ln|install|\
     add-content|ac|out-file|clear-content|clc|rename-item|rni)
       check_writes "$name" ${words[@]+"${words[@]}"} ;;
     cd|chdir|pushd|set-location|sl|push-location)

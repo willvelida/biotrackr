@@ -189,6 +189,25 @@ all_are pass bash 'gh api ' repos/o/r/pulls/1 repos/o/r/pulls/1/merge repos/o/r/
   '-X POST "repos/$repo/security-advisories" --input -' '-X POST repos/o/r/issues/1/comments -f body=x' \
   '-X POST repos/o/r/pulls/1/reviews -f event=COMMENT' '-X DELETE repos/o/r/actions/caches/1'
 
+# A variable or a command that stands for part of the address
+all_are deny bash 'gh api ' '-X PATCH "repos/$REPO" -f visibility=private' '-X PATCH repos/${REPO} -f visibility=private' \
+  '-X DELETE /repos/$REPO/' '-X PATCH repos/$(cat r) -f visibility=private' '-X PUT repos/$(gh repo view -q .x)/pulls/1/merge' \
+  '-X PUT repos/o/r/pulls/$(gh pr view --json number -q .number)/merge' '-X PUT repos/o/r/pulls/`cat n`/merge' \
+  'repos/o/r/actions/runs/$(cat id)/approve -X POST' 'repos/o/r/actions/runs/$(echo ")" | wc -c)/rerun --method=POST' \
+  '-X POST "repos/o/r/actions/runs/$(gh api repos/o/r/actions/runs -q ".x[0].id")/rerun"' \
+  '-X POST "repos/o/r/actions/runs/$(gh api repos/o/r/actions/runs -q .x[0].id)/rerun"' \
+  '-X POST "repos/o/r/actions/runs/`cat a/id`/rerun"' '-X PUT "repos/o/r/pulls/$(echo $(cat a/n))/merge"'
+all_are deny powershell 'gh api ' '-X PATCH "repos/$repo" -F allow_auto_merge=true' '-X POST repos/o/r/actions/runs/$($run.id)/rerun' \
+  '-X PUT repos/o/r/pulls/$(gh pr view --json number -q .number)/merge'
+all_are pass bash 'gh api ' 'repos/$REPO' 'repos/$(cat r)/pulls/1' 'repos/o/r/pulls/$(gh pr view --json number -q .number)/merge' \
+  '-X POST repos/$(cat r)/issues -f title=x' '-X PATCH repos/$REPO/issues/$(cat n) -f state=closed'
+bash_is deny 'echo $(gh pr merge 1)'
+bash_is deny 'echo $(cat x) && gh pr merge 1'
+bash_is deny 'echo `gh pr merge 1`'
+bash_is pass 'echo $(gh pr view 1) $((1 + 2))'
+bash_is pass $'x=$(cat <<\'EOF\'\n1) gh pr merge 1\nit\'s\nEOF\n)\ngh pr view 1'
+bash_is deny $'x=$(cat <<\'EOF\'\n1) a\nit\'s\nEOF\n)\ngh pr merge 1'
+bash_is deny 'gh api -X PUT repos/$(grep -m1 \" f)/pulls/1/merge'
 # GraphQL
 all_are deny bash 'gh api graphql ' "-f query='mutation{mergePullRequest(input:{}){clientMutationId}}'" \
   "-f query='mutation(\$i:ID!){enablePullRequestAutoMerge(input:{pullRequestId:\$i}){clientMutationId}}' -f i=1" \
@@ -234,6 +253,9 @@ ps_is pass 'irm -Method Post -Uri http://localhost:5000/x -Body $b'
 all_are deny powershell '' '$x = gh pr merge 1' '$x=gh pr merge 1' '[string]$x = gh pr merge 1' '[string]$x=gh pr merge 1' \
   '[string] $x = gh pr merge 1' '$script:x = gh pr merge 1' '$x += gh pr merge 1' '$x+=gh pr merge 1' '$x.y = gh pr merge 1' \
   '$x = & gh pr merge 1' '$x = irm -Method Put https://api.github.com/x'
+all_are deny powershell '' '$a, $b = gh pr merge 1' '$a,$b = gh pr merge 1' '$a , $b = gh pr merge 1' '$a ,$b=gh pr merge 1' \
+  '[string]$a, $b, $c = gh pr merge 1'
+all_are pass powershell '' '$a, $b = gh pr view 1' '$a, $b = "gh pr merge 1", 2' '$a, $b' '$a,' '$a ,'
 ps_is ask  '$x = az containerapp delete -n x -g y'
 all_are pass powershell '' '$x = "gh pr merge 1"' '$x="gh pr merge 1"' '$x = gh pr view 1' '$x = az containerapp show -n x -g y' '$x = 1'
 
@@ -301,6 +323,20 @@ all_are ask bash '' 'echo x >> .github/workflows/pr-tests.yml' "sed -i 's/a/b/' 
   'rm -rf .github/' 'rm -rf .github/*' 'git rm -r .github' 'git rm -r docs .github' 'git mv .github old' 'mv .github old' \
   'cd .github && rm -rf workflows' 'gh api -X PUT repos/o/r/contents/.github/workflows/pr-tests.yml -f content=x' \
   'gh api -X DELETE repos/o/r/contents/.github%2Fworkflows%2Fpr-tests.yml' 'gh api -X PUT repos/$REPO/contents/.github/workflows/x.yml'
+all_are ask bash '' 'curl -o .github/workflows/x.yml https://example.com/x' 'curl -fsSLo .github/workflows/x.yml https://example.com/x' \
+  'curl https://example.com/x --output .github/workflows/x.yml' 'curl --output-dir .github/workflows -O https://example.com/x.yml' \
+  'wget -O .github/workflows/x.yml https://example.com/x' 'wget -qO.github/workflows/x.yml https://example.com/x' \
+  'wget --output-document=.github/workflows/x.yml https://example.com/x' 'wget -P .github/workflows https://example.com/x.yml' \
+  'perl -pi -e s/a/b/ .github/workflows/x.yml' 'perl -i.bak -pe s/a/b/ .github/workflows/x.yml' \
+  'perl -0777 -pi -e s/a/b/ .github/workflows/x.yml' 'sed -Ei s/a/b/ .github/workflows/x.yml'
+all_are ask powershell '' 'iwr https://example.com/x -OutFile .github\workflows\x.yml' 'irm -OutFile:.github/workflows/x.yml https://example.com/x'
+all_are pass bash '' 'curl -o x.yml https://example.com/.github/workflows/x.yml' 'curl -s https://example.com/x > /dev/null' \
+  'wget -qO- https://example.com/.github/workflows/x.yml' 'perl -ne print .github/workflows/x.yml' 'perl -pe s/a/b/ .github/workflows/x.yml' \
+  'perl -pi -e s/x/.github/workflows/ README.md' 'sed -En s/a/b/p .github/workflows/x.yml'
+all_are deny bash 'gh api ' '-X PUT "repos/o/r/contents/$path" -f content=x' '-X PUT repos/o/r/contents/$path -f content=x' \
+  '-X DELETE "repos/o/r/contents/.github/$f" -f sha=x' '-X PUT repos/o/r/contents/$(cat p) -f content=x' \
+  '-X PUT "repos/$REPO/contents/${path}" -f content=x'
+all_are pass bash 'gh api ' '"repos/o/r/contents/$path"' '-X PUT repos/$REPO/contents/docs/a.md -f content=x'
 all_are ask powershell '' 'Remove-Item .github -Recurse' 'Remove-Item .github\workflows\pr-tests.yml' 'Move-Item .github old' \
   'Rename-Item .github old' 'Move-Item -Path .github -Destination old'
 bash_is deny "gh api graphql -f query='mutation{createCommitOnBranch(input:{}){commit{oid}}}'"
