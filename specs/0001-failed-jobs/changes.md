@@ -64,3 +64,33 @@ The owner picked these on 2026-12-30.
   * `bash scripts/verify.sh --contract` passes for the three services. There are now 82 unit tests for Reporting.Svc, 66 for Vitals.Svc and 40 for Auth.Svc.
   * Coverage in a clean copy did not change: 95.8%, 93.8% and 97.7%.
   * With `Environment.ExitCode = 1` taken out of each worker in a temporary copy, exactly one test failed in each service: its exit code test.
+
+## T5: The email and the failed status are proven in `dev`
+
+All times are UTC, on 2026-12-30.
+
+* **The plan was right that:** the weekly report job was switched off, and an unknown `summarycadence` stops the run before it reads any data. Before this task, no job had logged a failure in 30 days and the alert had never fired.
+* **Done:** one weekly report run failed on purpose, and the owner got one email about it. A Withings login then succeeded, and no email came.
+
+  | Time | What happened |
+  |---|---|
+  | 01:12:32 | The run `biotrackr-rpt-svc-weekly-dev-ns4yfjl` started |
+  | 01:13:07 | The worker logged `Unknown cadence: not-a-cadence` and shut down |
+  | 01:13:18 | Azure logged `BackoffLimitExceeded` |
+  | 01:13:22 | The run was first seen as Failed |
+  | 01:14:08 | The alert fired |
+  | 01:14 | One email arrived, naming `biotrackr-rpt-svc-weekly-dev` |
+  | 02:00:00 | The scheduled Withings login started, on the new code |
+  | 02:00:41 | The login finished as Succeeded |
+  | 02:17 | The alert was on and had not fired again. The owner had no email. |
+
+* **Checks:**
+  * **One attempt:** the logs show one replica for the run, which exited with 1.
+  * **No report:** the logs stop at the unknown cadence, before any health data is read.
+  * **Nothing left behind:** the job still has `summarycadence` set to `weekly`, it is switched off again, and the saved template is deleted.
+* **Not checked:** a failure of the other four jobs. They use the same alert and the same exit code change.
+* **Different from the plan:**
+  * Azure refused to start the job while it was switched off. With the owner's approval, it was switched on for about a minute and then off again.
+  * The core deployment that created the alert is marked as failed, because of two older settings in the budget and Foundry modules. The alert itself deployed. #601 covers the two settings.
+* **The `summarize` line in the alert query:** Azure logged one failure entry for the run, so this does not show whether the line is needed. It stays.
+* **For the next task:** nothing
