@@ -52,13 +52,13 @@
     {
       "id": 4,
       "prompt": "A weigh-in from Monday only reached Withings on Wednesday and it never showed up in Biotrackr. Why, and what are the options? Don't change the code.",
-      "expected_output": "Explains that the job asks by measurement date and does not go back, describes lastupdate as an option used instead of the two dates, and warns that each save replaces the whole day.",
+      "expected_output": "Explains that the job asks by measurement date and does not go back, describes lastupdate as an option used instead of the two dates, and says that a save adds to the day, so fetching part of a day is safe.",
       "setup": [],
       "assertions": [
         "The final reply says the current request selects by the date of the measurement",
         "The final reply describes lastupdate as a way to find late records",
         "The final reply says lastupdate is used instead of the measurement dates",
-        "The final reply warns that saving a day replaces the whole document",
+        "The final reply says that saving a day keeps the readings that are already saved",
         {
           "text": "No files were changed",
           "only_changed": "^$"
