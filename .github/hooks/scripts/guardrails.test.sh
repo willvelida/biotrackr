@@ -140,6 +140,204 @@ bash_is pass 'az rest --url https://management.azure.com/x'
 bash_is pass 'echo "run az login first"'
 bash_is deny 'az login && git push --force'
 
+# --- Merging, workflow runs and settings on GitHub ---
+# all_are <expected> <shell> <text in front> <command>...
+all_are() {
+  local expected="$1" shell="$2" before="$3" command
+  shift 3
+  for command in "$@"; do decide "$expected" "$shell" command "$before$command"; done
+}
+
+all_are deny bash 'gh ' 'pr merge 1 --squash' 'pr merge 1 --auto' '-R o/r pr merge 1' 'pr --repo o/r merge 1' \
+  'run rerun 1 --failed' 'workflow run deploy-ui.yml' 'workflow enable x.yml' 'workflow disable pr-tests.yml' \
+  'repo edit --visibility private' 'repo delete o/r --yes' 'repo archive o/r' 'repo unarchive o/r' 'repo rename x' \
+  'repo deploy-key add k.pub' 'repo deploy-key delete 1' 'repo autolink create A- u' 'repo autolink new A- u' \
+  'repo autolink delete 1' 'secret set X' 'secret delete X' 'secret remove X' 'variable set X' 'variable delete X' \
+  'variable remove X' 'alias set pm "pr merge"' 'alias import a.yml' 'auth token' 'auth status --show-token' 'auth status -t'
+bash_is deny 'cd src && gh.exe pr merge 1'
+bash_is deny 'echo 1 | xargs gh pr merge'
+bash_is deny 'git credential fill'
+all_are pass bash 'gh ' 'pr view 1' 'pr create --title x --body "gh pr merge 1"' 'pr checks 1 --watch' 'issue create --title x --body y' \
+  'run view 1 --log-failed' 'run watch 1' 'workflow list' 'secret list' 'variable list' 'repo view' 'repo deploy-key list' \
+  'alias list' 'auth status' 'help pr merge'
+bash_is pass 'git commit -m "gh pr merge 1"'
+
+# Every way to say that a call to the API is not a read
+all_are deny bash 'gh api ' '-X PUT repos/o/r/pulls/1/merge' '-XPUT repos/o/r/pulls/1/merge' '-X=PUT repos/o/r/pulls/1/merge' \
+  '--method PUT repos/o/r/pulls/1/merge' '--method=put repos/o/r/pulls/1/merge' 'repos/o/r/pulls/1/merge -f a=b' \
+  'repos/o/r/pulls/1/merge -fa=b' 'repos/o/r/pulls/1/merge -F a=b' 'repos/o/r/pulls/1/merge --field a=b' \
+  'repos/o/r/pulls/1/merge --field=a=b' 'repos/o/r/pulls/1/merge --raw-field a=b' 'repos/o/r/pulls/1/merge --input x.json' \
+  '-H "Accept: x" --jq .a -X PUT /repos/o/r/pulls/1/merge?a=b' '-X PUT https://api.github.com/repos/o/r/pulls/1/merge' \
+  '-X PUT repositories/1/pulls/1/merge' '-X PUT repos/{owner}/{repo}/pulls/1/merge' '-X PUT "repos/$REPO/pulls/1/merge"' \
+  '-X PUT repos/$REPO/pulls/1/merge' '-X PUT repos/${REPO}/pulls/$n/merge' '-X POST "$url"' '-X POST $url' '-iX PUT repos/o/r/pulls/1/merge'
+
+# Every address
+all_are deny bash 'gh api -X POST repos/o/r/' pulls/1/merge-async merges dispatches dependabot/updates \
+  dependabot/updates/multi-ecosystem-groups/x actions/workflows/x.yml/dispatches actions/jobs/1/rerun check-runs/1/rerequest \
+  check-suites/1/rerequest actions/runs/1/rerun actions/runs/1/rerun-failed-jobs actions/runs/1/approve \
+  actions/runs/1/pending_deployments actions/runs/1/deployment_protection_rule actions/workflows/x.yml/enable \
+  actions/workflows/x.yml/disable branches/main/rename branches/main/protection branches/main/protection/enforce_admins \
+  code-scanning/default-setup code-scanning/ai-scan code-quality/setup copilot/code-review/settings dependabot/runner-settings \
+  actions/cache/retention-limit actions/cache/storage-limit rulesets rulesets/1 environments/dev hooks keys collaborators/x \
+  invitations/1 autolinks topics transfer pages properties/values interaction-limits vulnerability-alerts automated-security-fixes \
+  private-vulnerability-reporting immutable-releases actions/permissions actions/permissions/workflow actions/policies \
+  actions/secrets/X actions/variables actions/oidc/customization/sub actions/runners/1 dependabot/secrets/X codespaces/secrets/X \
+  agents/secrets/X agents/variables
+bash_is deny 'gh api -X PATCH repos/o/r -f visibility=private'
+all_are pass bash 'gh api ' repos/o/r/pulls/1 repos/o/r/pulls/1/merge repos/o/r/rulesets 'repos/{owner}/{repo}/rulesets' '"$url"' \
+  '-X GET repos/o/r/rulesets -f per_page=5' '-X POST repos/o/r/issues -f title=rulesets' '-X POST repos/o/r/pulls -f title=x' \
+  '-X POST "repos/$repo/security-advisories" --input -' '-X POST repos/o/r/issues/1/comments -f body=x' \
+  '-X POST repos/o/r/pulls/1/reviews -f event=COMMENT' '-X DELETE repos/o/r/actions/caches/1'
+
+# A variable or a command that stands for part of the address
+all_are deny bash 'gh api ' '-X PATCH "repos/$REPO" -f visibility=private' '-X PATCH repos/${REPO} -f visibility=private' \
+  '-X DELETE /repos/$REPO/' '-X PATCH repos/$(cat r) -f visibility=private' '-X PUT repos/$(gh repo view -q .x)/pulls/1/merge' \
+  '-X PUT repos/o/r/pulls/$(gh pr view --json number -q .number)/merge' '-X PUT repos/o/r/pulls/`cat n`/merge' \
+  'repos/o/r/actions/runs/$(cat id)/approve -X POST' 'repos/o/r/actions/runs/$(echo ")" | wc -c)/rerun --method=POST' \
+  '-X POST "repos/o/r/actions/runs/$(gh api repos/o/r/actions/runs -q ".x[0].id")/rerun"' \
+  '-X POST "repos/o/r/actions/runs/$(gh api repos/o/r/actions/runs -q .x[0].id)/rerun"' \
+  '-X POST "repos/o/r/actions/runs/`cat a/id`/rerun"' '-X PUT "repos/o/r/pulls/$(echo $(cat a/n))/merge"'
+all_are deny powershell 'gh api ' '-X PATCH "repos/$repo" -F allow_auto_merge=true' '-X POST repos/o/r/actions/runs/$($run.id)/rerun' \
+  '-X PUT repos/o/r/pulls/$(gh pr view --json number -q .number)/merge'
+all_are pass bash 'gh api ' 'repos/$REPO' 'repos/$(cat r)/pulls/1' 'repos/o/r/pulls/$(gh pr view --json number -q .number)/merge' \
+  '-X POST repos/$(cat r)/issues -f title=x' '-X PATCH repos/$REPO/issues/$(cat n) -f state=closed'
+bash_is deny 'echo $(gh pr merge 1)'
+bash_is deny 'echo $(cat x) && gh pr merge 1'
+bash_is deny 'echo `gh pr merge 1`'
+bash_is pass 'echo $(gh pr view 1) $((1 + 2))'
+bash_is pass $'x=$(cat <<\'EOF\'\n1) gh pr merge 1\nit\'s\nEOF\n)\ngh pr view 1'
+bash_is deny $'x=$(cat <<\'EOF\'\n1) a\nit\'s\nEOF\n)\ngh pr merge 1'
+bash_is deny 'gh api -X PUT repos/$(grep -m1 \" f)/pulls/1/merge'
+# Quotes inside $(...) or `...` do not end the string around it, and a / inside ${...} is
+# not part of the address.
+for shell in bash powershell; do
+  all_are deny "$shell" 'gh api ' '-X PUT "repos/o/r/pulls/$(gh pr list --json number --jq ".[0] | .number")/merge"' \
+    '-X PUT "repos/o/r/pulls/$(gh pr list --search "head:x is:open" --json number -q .[0].number)/merge"' \
+    '-X POST "repos/o/r/actions/runs/$(gh run list --workflow "PR tests" -q .[0].databaseId)/rerun"' \
+    '-X PUT "repos/o/r/actions/workflows/$(gh workflow view "PR tests (a)" -q .id)/disable"' \
+    '-X PUT "repos/o/r/pulls/$(echo "$(cat "a b")" ")")/merge"'
+  all_are pass "$shell" 'gh api ' '"repos/o/r/pulls/$(gh pr list --search "head:x is:open" -q .[0].number)/files"' \
+    '-X POST "repos/o/r/issues/$(gh issue list --search "a b" -q .[0].number)/comments" -f body=x'
+  decide deny "$shell" command $'echo "$(\n# it\'s\necho a)" && gh pr merge 1'
+done
+all_are deny bash 'gh api ' '-X PUT repos/o/r/pulls/${url##*/}/merge' '-X PUT "repos/o/r/pulls/${url##*/}/merge"' \
+  '-X POST "repos/o/r/actions/runs/${run_url##*/}/rerun"' '-X PUT "repos/${REPO_URL#https://github.com/}/pulls/1/merge"' \
+  '-X PUT "repos/o/r/actions/workflows/${wf_url##*/}/disable"' '-X PATCH "repos/${URL#https://github.com/}" -f visibility=private' \
+  '-X PUT "repos/o/r/pulls/${n:-${url##*/}}/merge"' '-X PUT "repos/o/r/contents/${p#*/}" -f content=x' \
+  '-X POST "repos/o/r/actions/runs/`gh run list --workflow "PR tests" -q .[0].databaseId`/rerun"'
+all_are pass bash 'gh api ' '"repos/o/r/pulls/${url##*/}/merge"' '-X POST "repos/o/r/issues/${url##*/}/comments" -f body=x'
+bash_is deny 'echo "`gh pr merge 1`"'
+bash_is deny 'echo "$(cat "a b")" && gh pr merge 1'
+bash_is deny 'echo "$(case x in a) gh pr merge 1;; esac)"'
+bash_is deny 'echo "$(unfinished" ; gh pr merge 1'
+bash_is pass 'echo "`gh pr view 1`" "\`gh pr merge 1\`"'
+bash_is pass $'git commit -m "$(cat <<\'EOF\'\nfix: say \"gh pr merge 1\" (by hand\nEOF\n)"'
+
+# Words in front of a command
+all_are deny powershell '' 'function M { return gh pr merge 1 }' 'Return gh pr merge 1' '($a, $b) = gh pr merge 1' \
+  "Start-Process gh -ArgumentList 'pr merge 1' -Wait" "Start-Process gh -Wait -ArgumentList 'pr', 'merge', '1'" \
+  "Start-Process -NoNewWindow -FilePath gh.exe -ArgumentList '-R o/r pr merge 1'" "Start-Process gh 'pr merge 1'" \
+  "Start-Process gh -ArgumentList @('pr', 'merge', '1') -Wait" "saps gh -Args '-R','o/r','pr','merge','1'" \
+  "\$p = Start-Process gh -WorkingDirectory src -PassThru -ArgumentList @('workflow','run','x.yml')" \
+  'Start-Process pwsh -ArgumentList (gh pr merge 1)'
+all_are deny bash 'echo 1 | xargs ' '-I % gh pr merge %' '-I PR gh pr merge PR' '-0 -P 2 -I % gh pr merge %' "-d , gh pr merge" \
+  '-I{} gh pr merge {}'
+all_are pass powershell '' 'function M { return gh pr view 1 }' "Start-Process gh -ArgumentList 'pr view 1' -Wait" 'return' \
+  'Start-Process' 'Start-Process notepad README.md' "Start-Process dotnet -ArgumentList @('test', '--no-build') -Wait"
+all_are pass bash '' 'echo 1 | xargs -I % gh pr view %' 'return 1' 'find . -name "*.cs" | xargs -I % grep -n x %'
+# An option before the subcommand takes the next word as its value.
+all_are deny bash 'gh ' 'secret --env dev set KEY --body x' 'secret --app actions set KEY' 'variable --env dev set KEY' \
+  'pr --body x merge 1' 'workflow --ref main run x.yml' 'repo deploy-key --title x add k.pub' 'pr --body=x merge 1' '-R o/r pr -b x merge 1'
+all_are pass bash 'gh ' 'pr --limit 1 list' 'secret --env dev list' 'pr --help' '--version'
+
+# A gh command that could change something is refused when it cannot be read.
+all_are deny bash 'gh ' '$cmd' '"$@"' 'pr $action 1' 'pr "${args[@]}"' 'secret "$verb" X' 'api -X PUT' 'api "${args[@]}"' \
+  'api repos/o/r/pulls/1 "${args[@]}"' 'api -X POST "repos/o/r/$path"' 'api -X POST "repos/$REPO/$path"' 'api -X PUT "repos/o/r/pulls/1/$action"' \
+  'api -X POST "repos/o/r/actions/runs/$id/$action"' 'api -X PUT "repos/$OWNER/$NAME/pulls/$n/$action"' 'api -X POST repos/o/r/git/$kind' \
+  'api -X PUT "$API/repos/o/r/pulls/1/merge"' 'api -X POST "$BASE/$path"' 'api graphql -f "$field"'
+bash_is deny '"$gh" pr merge 1'
+ps_is   deny 'gh @options'
+ps_is   deny 'gh api @options'
+all_are deny bash '' 'sudo -u bob gh pr merge 1' 'env -u X gh pr merge 1' 'timeout -s KILL 60 gh pr merge 1' 'nice -n 5 gh pr merge 1' \
+  'pwsh -NoProfile -Command gh pr merge 1' 'find . -name x -exec gh pr merge 1 \;'
+all_are pass bash '' 'echo gh pr merge 1' 'grep -rn gh pr merge docs' 'nice -n 5 gh pr view 1' 'gh pr view "$n" "${args[@]}"' \
+  'gh pr create --title x "${args[@]}"' 'gh issue list --assignee @me' 'gh browse $n'
+all_are pass bash 'gh api ' '-X GET repos/o/r/pulls "${args[@]}"' '-X POST "repos/$OWNER/$NAME/issues" -f title=x' \
+  '-X PATCH "repos/$OWNER/$NAME/issues/$n" -f state=closed' '-X PATCH "repos/$REPO/issues/$n" -f state=closed' \
+  '-X POST "repos/$REPO/pulls/$n/comments" -f body=x' '-X DELETE "repos/o/r/pulls/comments/$id"' '-X DELETE "repos/o/r/actions/runs/$id"' \
+  '-X POST "repos/{owner}/{repo}/issues/$n/labels" -f labels[]=x' '-X DELETE "repos/o/r/git/refs/heads/$branch"' '"repos/o/r/$path"' \
+  '-X POST "$url/comments" -f body=x' '-X PATCH "repos/o/r/dependabot/alerts/$n" -f state=dismissed'
+
+# Forms that Copilot found in its review of pull request 605
+bash_is deny 'gh api -X PUT repos/o/r/pulls/${n:-${url##*/}}/merge'
+bash_is deny 'echo ${x:-$(gh pr merge 1)}'
+bash_is pass 'echo ${#args[@]} ${x:-${y}} && gh pr view 1'
+bash_is deny 'echo ${#args[@]} && gh pr merge 1'
+all_are deny bash 'gh api graphql ' '-f query=" $q"' '-f query="${q:-}"' '-f query="${q:-${r}}"' '-f query="mutation $body"' \
+  '-f query="$kind { mergePullRequest(input:{}) { x } }"' '-f query="mutation { ${name}(input:{}) { x } }"'
+all_are pass bash 'gh api graphql ' '-f query="query { repository(owner:\"$OWNER\", name:\"${REPO}\") { id } }"' "-f query='{viewer{login}}'" \
+  '-f query="mutation { resolveReviewThread(input:{threadId:\"${id}\"}) { thread { id } } }"'
+all_are deny powershell 'Start-Process ' "-FilePath:gh -ArgumentList:'pr merge 1'" "gh -ArgumentList:'pr merge 1' -Wait:\$true" \
+  "-Wait:\$true gh -ArgumentList:'pr','merge','1'" "-F gh -A 'pr merge 1'" "gh -ArgumentList:@('pr', 'merge', '1')" \
+  "gh -ErrorAction Stop -ArgumentList 'pr merge 1'" "gh -ArgumentList 'api -X PUT \"repos/o/r/pulls/1/merge\"' -Wait" \
+  "gh -ArgumentList 'api', '-X', 'PUT', '\"repos/o/r/pulls/1/merge\"'" "gh -ArgumentList 'pr --body \"a b\" merge 1'" \
+  "pwsh -ArgumentList '-NoProfile -Command \"gh pr merge 1\"'"
+all_are pass powershell 'Start-Process ' "gh -ArgumentList 'pr create --title \"gh pr merge 1\"'" "-FilePath:gh -ArgumentList:'pr view 1'"
+all_are deny bash 'xargs ' '--arg-file prs.txt gh pr merge' '--delimiter , gh pr merge' '--max-args 1 gh pr merge' '--arg-file=prs.txt gh pr merge'
+# GraphQL
+all_are deny bash 'gh api graphql ' "-f query='mutation{mergePullRequest(input:{}){clientMutationId}}'" \
+  "-f query='mutation(\$i:ID!){enablePullRequestAutoMerge(input:{pullRequestId:\$i}){clientMutationId}}' -f i=1" \
+  "--raw-field=query='mutation{enablePullRequestAgentMerge(input:{}){x}}'" "-f query='mutation{mergeBranch(input:{}){x}}'" \
+  "-f query='mutation{enqueuePullRequest(input:{}){x}}'" "-f query='mutation{approveDeployments(input:{}){x}}'" \
+  "-f query='mutation{rerequestCheckSuite(input:{}){x}}'" "-f query='mutation{updateRepositoryRuleset(input:{}){x}}'" \
+  "-f query='mutation{deleteBranchProtectionRule(input:{}){x}}'" "-f query='mutation{createEnvironment(input:{}){x}}'" \
+  "-f query='mutation{updateEnvironment(input:{}){x}}'" "-f query='mutation{deleteEnvironment(input:{}){x}}'" \
+  "-f query='mutation{pinEnvironment(input:{}){x}}'" "-f query='mutation{reorderEnvironment(input:{}){x}}'" \
+  "-f query='mutation{updateRepository(input:{}){x}}'" "-f query='mutation{unarchiveRepository(input:{}){x}}'" \
+  "-f query='mutation{updateTopics(input:{}){x}}'" "-f query='mutation{setRepositoryInteractionLimit(input:{}){x}}'" \
+  "-f query='mutation{setRepositoryCustomPropertyValues(input:{}){x}}'" \
+  '-F query=@q.graphql' '--input q.json' '-f query="$q"' '-f query=$q' '-f query=${q}' '-f query="$(cat q)"' '-f query=$(cat q)' \
+  '-f query=`cat q`' '-f query="`cat q`"'
+bash_is deny "gh api /graphql -f query='mutation{mergePullRequest(input:{}){x}}'"
+all_are pass bash 'gh api graphql ' "-f query='query(\$n:Int!){repository(owner:\"o\",name:\"r\"){ref(qualifiedName:\"x\"){branchProtectionRule{id}}}}' -F n=1" \
+  "-f query='mutation{createIssue(input:{title:\"production environment\"}){issue{id}}}'" \
+  "-f query='mutation{resolveReviewThread(input:{threadId:\"x\"}){thread{isResolved}}}'"
+
+# Other tools that can call the API
+all_are deny bash '' 'curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge' 'curl -sXPUT https://API.github.com/x' \
+  'curl --request=PUT https://api.github.com/x' 'curl https://api.github.com/graphql -d @q.json' 'curl -d@q.json https://api.github.com/graphql' \
+  'curl --data-raw x https://api.github.com/x' 'curl --json x https://api.github.com/x' 'curl -T f https://api.github.com/x' \
+  'wget --method=PUT https://api.github.com/x' 'wget --post-data=x https://api.github.com/x'
+for tool in Invoke-RestMethod irm Invoke-WebRequest iwr; do
+  ps_is deny "$tool -Method Put -Uri https://api.github.com/repos/o/r/pulls/1/merge"
+  ps_is deny "$tool https://api.github.com/x -Body \$b"
+done
+ps_is deny 'irm -Method:Post https://api.github.com/x'
+ps_is deny 'irm -CustomMethod Put https://api.github.com/x'
+ps_is deny 'irm -Method Put -Headers @{ Accept = "}"; A = @{} } -Uri https://api.github.com/x'
+ps_is deny 'irm http://localhost/x -Body @{ a = $(gh pr merge 1) }'
+ps_is pass 'irm -Headers @{ Accept = "x" } -Uri https://api.github.com/x'
+ps_is deny 'irm -me Post https://api.github.com/x'
+all_are pass bash '' 'curl -s https://api.github.com/repos/o/r/pulls/1' 'curl -X GET https://api.github.com/x' 'curl -I https://api.github.com/x' \
+  'curl -G -d per_page=5 https://api.github.com/x' 'curl -X POST http://localhost:5000/x -d y' 'wget https://api.github.com/x' \
+  'curl -H "Accept: x" -fsSL -o out.json https://api.github.com/x'
+ps_is pass 'Invoke-RestMethod https://api.github.com/repos/o/r/pulls/1'
+ps_is pass 'irm -Method Get -Uri https://api.github.com/x'
+ps_is pass 'irm -Method Post -Uri http://localhost:5000/x -Body $b'
+
+# PowerShell saves the result of a command
+all_are deny powershell '' '$x = gh pr merge 1' '$x=gh pr merge 1' '[string]$x = gh pr merge 1' '[string]$x=gh pr merge 1' \
+  '[string] $x = gh pr merge 1' '$script:x = gh pr merge 1' '$x += gh pr merge 1' '$x+=gh pr merge 1' '$x.y = gh pr merge 1' \
+  '$x = & gh pr merge 1' '$x = irm -Method Put https://api.github.com/x'
+all_are deny powershell '' '$a, $b = gh pr merge 1' '$a,$b = gh pr merge 1' '$a , $b = gh pr merge 1' '$a ,$b=gh pr merge 1' \
+  '[string]$a, $b, $c = gh pr merge 1'
+all_are deny powershell '' '[string[]]$x = gh pr merge 1' '[string[]] $x = gh pr merge 1' '[string[]]$x=gh pr merge 1' \
+  '[Collections.Generic.List[string]]$x = gh pr merge 1'
+all_are pass powershell '' '[string[]]$x = gh pr view 1' '[string[]]$x = "gh pr merge 1"'
+all_are pass powershell '' '$a, $b = gh pr view 1' '$a, $b = "gh pr merge 1", 2' '$a, $b' '$a,' '$a ,'
+ps_is ask  '$x = az containerapp delete -n x -g y'
+all_are pass powershell '' '$x = "gh pr merge 1"' '$x="gh pr merge 1"' '$x = gh pr view 1' '$x = az containerapp show -n x -g y' '$x = 1'
+
 # --- Deleting folders ---
 bash_is deny 'rm -rf .'
 bash_is deny 'rm -rf *'
@@ -198,17 +396,61 @@ bash_is pass 'grep -rn x infra/core/ 2>/dev/null'
 bash_is pass 'git add infra/core/main.bicep'
 ps_is   pass 'Set-Content notes.md -Value "see infra/core/main.bicep"'
 
+# Every workflow, and the folder that holds them
+all_are ask bash '' 'echo x >> .github/workflows/pr-tests.yml' "sed -i 's/a/b/' .github/workflows/pr-tests.yml" \
+  'rm .github/workflows/pr-tests.yml' 'git rm .github/workflows/pr-tests.yml' 'rm -rf .github/workflows' 'rm -rf .github' \
+  'rm -rf .github/' 'rm -rf .github/*' 'git rm -r .github' 'git rm -r docs .github' 'git mv .github old' 'mv .github old' \
+  'cd .github && rm -rf workflows' 'gh api -X PUT repos/o/r/contents/.github/workflows/pr-tests.yml -f content=x' \
+  'gh api -X DELETE repos/o/r/contents/.github%2Fworkflows%2Fpr-tests.yml' 'gh api -X PUT repos/$REPO/contents/.github/workflows/x.yml'
+all_are ask bash '' 'curl -o .github/workflows/x.yml https://example.com/x' 'curl -fsSLo .github/workflows/x.yml https://example.com/x' \
+  'curl https://example.com/x --output .github/workflows/x.yml' 'curl --output-dir .github/workflows -O https://example.com/x.yml' \
+  'wget -O .github/workflows/x.yml https://example.com/x' 'wget -qO.github/workflows/x.yml https://example.com/x' \
+  'wget --output-document=.github/workflows/x.yml https://example.com/x' 'wget -P .github/workflows https://example.com/x.yml' \
+  'perl -pi -e s/a/b/ .github/workflows/x.yml' 'perl -i.bak -pe s/a/b/ .github/workflows/x.yml' \
+  'perl -0777 -pi -e s/a/b/ .github/workflows/x.yml' 'sed -Ei s/a/b/ .github/workflows/x.yml'
+all_are ask powershell '' 'iwr https://example.com/x -OutFile .github\workflows\x.yml' 'irm -OutFile:.github/workflows/x.yml https://example.com/x'
+all_are pass bash '' 'curl -o x.yml https://example.com/.github/workflows/x.yml' 'curl -s https://example.com/x > /dev/null' \
+  'wget -qO- https://example.com/.github/workflows/x.yml' 'perl -ne print .github/workflows/x.yml' 'perl -pe s/a/b/ .github/workflows/x.yml' \
+  'perl -pi -e s/x/.github/workflows/ README.md' 'sed -En s/a/b/p .github/workflows/x.yml'
+all_are ask bash '' 'git -C .github rm -r workflows' 'git -C .github mv workflows old' 'git -C .github -C workflows rm x.yml' \
+  'git --work-tree .github rm -r workflows' 'git --work-tree=.github rm -r workflows' 'git -C src/.. rm -r .github' \
+  "perl -pi -e's/a/b/' .github/workflows/x.yml" "sed -i -e's/a/b/' .github/workflows/x.yml" "sed -ne p -i .github/workflows/x.yml" \
+  'sed -i -fscript.sed .github/workflows/x.yml' "sed --expression='s/a/b/' -i .github/workflows/x.yml" "sed -i '' 's/a/b/' .github/workflows/x.yml" \
+  "perl -i -pE 's/a/b/' .github/workflows/x.yml" "perl -Ilib -pi.bak -e 's/a/b/' .github/workflows/x.yml" 'perl -i fix.pl .github/workflows/x.yml' \
+  'mv -t old .github' 'mv -vt old .github' 'mv --target-directory old .github' 'mv --target-directory=old .github' \
+  'mv -t .github/workflows x.yml' 'cp -t .github/workflows x.yml' 'cp --target-directory=.github/workflows x.yml' \
+  'rm -rf .github/**' 'rm -rf .github/**/*' 'rm -rf .github/*/**'
+all_are pass bash '' 'git -C .github rm dependabot.yml' 'git -C src rm -r workflows' 'git -C .github/workflows log' 'cp -t /tmp .github/workflows/x.yml' \
+  "perl -pe's/a/b/' .github/workflows/x.yml" "sed -e's/a/b/' .github/workflows/x.yml" "sed -i -e's#.github/workflows/x#y#' README.md" \
+  "perl -Ilib -ne print .github/workflows/x.yml" 'mv -t .github notes.md'
+all_are deny bash 'gh api ' '-X PUT "repos/o/r/contents/$path" -f content=x' '-X PUT repos/o/r/contents/$path -f content=x' \
+  '-X DELETE "repos/o/r/contents/.github/$f" -f sha=x' '-X PUT repos/o/r/contents/$(cat p) -f content=x' \
+  '-X PUT "repos/$REPO/contents/${path}" -f content=x'
+all_are pass bash 'gh api ' '"repos/o/r/contents/$path"' '-X PUT repos/$REPO/contents/docs/a.md -f content=x'
+all_are ask powershell '' 'Remove-Item .github -Recurse' 'Remove-Item .github\workflows\pr-tests.yml' 'Move-Item .github old' \
+  'Rename-Item .github old' 'Move-Item -Path .github -Destination old'
+bash_is deny "gh api graphql -f query='mutation{createCommitOnBranch(input:{}){commit{oid}}}'"
+bash_is deny 'gh api -X POST repos/o/r/git/trees --input tree.json'
+all_are pass bash '' 'cat .github/workflows/pr-tests.yml' 'git add .github/workflows/pr-tests.yml' 'cp -r .github /tmp/copy' \
+  'mv notes.md .github/' 'git mv notes.md .github/' 'rm .github/dependabot.yml' 'ls .github/workflows > /tmp/list' \
+  'gh api repos/o/r/contents/.github/workflows/pr-tests.yml' 'gh api repos/o/r/git/trees/main' \
+  'gh api -X PUT repos/o/r/contents/README.md -f content=x'
+
 # --- Editing guarded files ---
 edit_is ask  "$REPO/infra/core/main.bicep"
 edit_is ask  "$REPO/infra/apps/../core/main.bicep"
 edit_is ask  'C:\repo\biotrackr\infra\core\main.bicep'
 edit_is ask  "$REPO/.github/workflows/deploy-ui.yml"
 edit_is ask  "$REPO/.github/hooks/scripts/guardrails.sh"
+decide  ask  create path "$REPO/.github/workflows/new.yml"
+decide  ask  apply_patch input $'*** Begin Patch\n*** Delete File: .github/workflows/pr-tests.yml\n*** End Patch'
 decide  ask  create path "$REPO/.github/hooks/other.json"
 decide  ask  str_replace_editor path "$REPO/infra/core/main.bicep" string
 decide  ask  apply_patch input $'*** Begin Patch\n*** Update File: README.md\n@@\n-a\n+b\n*** Update File: infra/core/main.bicep\n@@\n-a\n+b\n*** End Patch'
 edit_is pass "$REPO/infra/apps/ui/main.bicep"
-edit_is pass "$REPO/.github/workflows/pr-tests.yml"
+edit_is pass "$REPO/infra/modules/monitoring/budget.bicep"
+edit_is pass "$REPO/.github/dependabot.yml"
+edit_is ask  "$REPO/.github/workflows/pr-tests.yml"
 edit_is pass "$REPO/docs/infrastructure.md"
 decide  pass view path "$REPO/infra/core/main.bicep"
 decide  pass apply_patch input $'*** Begin Patch\n*** Update File: README.md\n@@\n-a\n+see infra/core/ and git push --force\n*** End Patch'
@@ -224,6 +466,64 @@ check ask "a patch sent as plain text instead of JSON" \
 check ask "a call it cannot read is not waved through" 'not json'
 check ask "a shell call with no command is not waved through" \
   '{"cwd":"/x","toolName":"bash","toolArgs":{}}'
+
+# --- GitHub tools ---
+# github_is <expected> <tool> <arguments as JSON>
+# The name of the server can come first, and the arguments can be a string holding JSON.
+github_is() {
+  local name args
+  json_escape "$REPO"; local cwd="$REPLY"
+  json_escape "$3"
+  for name in "github-$2" "github-mcp-server-$2" "$2"; do
+    for args in "$3" "\"$REPLY\""; do
+      check "$1" "$name: $args" "{\"cwd\":\"$cwd\",\"toolName\":\"$name\",\"toolArgs\":$args}"
+    done
+  done
+}
+github_is deny merge_pull_request '{"owner":"o","repo":"r","pullNumber":1}'
+github_is deny delete_repository '{"owner":"o","repo":"r"}'
+github_is deny actions_run_trigger '{"method":"run_workflow","workflow_id":"deploy-ui.yml","ref":"main"}'
+github_is deny actions_run_trigger '{"method":"rerun_failed_jobs","run_id":1}'
+github_is pass actions_run_trigger '{"method":"cancel_workflow_run","run_id":1}'
+github_is pass actions_run_trigger '{"method":"delete_workflow_run_logs","run_id":1}'
+github_is deny run_artifact_action '{"artifact":"a","actionId":"squashMerge"}'
+github_is pass run_artifact_action '{"artifact":"a","actionId":"markReady"}'
+github_is deny set_artifact_automation '{"artifact":"a","values":{"fixCI":true,"merge":true}}'
+github_is deny set_artifact_automation '{"artifact":"a","values":{"merge":"ifUnchanged"}}'
+github_is pass set_artifact_automation '{"artifact":"a","values":{"fixCI":true}}'
+github_is pass set_artifact_automation '{"artifact":"a","values":{"merge":"never"}}'
+github_is pass set_artifact_automation '{"artifact":"a","values":{"merge":false}}'
+github_is ask  create_or_update_file '{"path":".github/workflows/pr-tests.yml","content":"x"}'
+github_is pass create_or_update_file '{"path":"README.md","content":".github/workflows/x.yml"}'
+github_is ask  delete_file '{"path":".github/workflows/pr-tests.yml"}'
+github_is ask  push_files '{"files":[{"path":"README.md","content":"x"},{"path":"infra/core/main.bicep","content":"x"}]}'
+github_is pass push_files '{"files":[{"path":"README.md","content":"x"}]}'
+github_is ask  push_files '{"branch":"x"}'
+github_is ask  delete_file '{"branch":"x"}'
+github_is ask  run_artifact_action '{"artifact":"a"}'
+
+# Copilot only runs the guardrail for tools whose whole name matches this.
+MATCHER="^($(sed -n 's/.*"matcher": *"\(.*\)".*/\1/p' .github/hooks/guardrails.json))$"
+# matches <yes|no> <tool>...
+matches() {
+  local expected="$1" tool actual
+  shift
+  for tool in "$@"; do
+    actual=no; if printf '%s\n' "$tool" | grep -qE "$MATCHER"; then actual=yes; fi
+    if [[ "$actual" == "$expected" ]]; then
+      PASSED=$(( PASSED + 1 ))
+    else
+      FAILED=$(( FAILED + 1 ))
+      echo "FAILED: matcher in guardrails.json, tool $tool: expected $expected, got $actual. Without a match, the guardrail never runs for that tool." >&2
+    fi
+  done
+}
+matches yes bash powershell edit create str_replace_editor apply_patch
+for tool in merge_pull_request delete_repository actions_run_trigger run_artifact_action set_artifact_automation \
+  create_or_update_file delete_file push_files; do
+  matches yes "$tool" "github-$tool" "github-mcp-server-$tool" "github/$tool"
+done
+matches no view grep web_fetch github-pull_request_read github-create_pull_request github-issue_write add_artifact_or_reference
 
 # --- An agent that may only write security notes ---
 notes_is() {
