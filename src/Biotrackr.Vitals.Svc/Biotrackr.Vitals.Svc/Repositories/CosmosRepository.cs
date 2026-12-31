@@ -33,10 +33,15 @@ namespace Biotrackr.Vitals.Svc.Repositories
                     PartitionKey = new PartitionKey("Vitals")
                 });
 
-                if (iterator.HasMoreResults)
+                // A page can be empty while more results follow.
+                while (iterator.HasMoreResults)
                 {
                     var response = await iterator.ReadNextAsync();
-                    return response.FirstOrDefault();
+                    var document = response.FirstOrDefault();
+                    if (document is not null)
+                    {
+                        return document;
+                    }
                 }
 
                 return null;
