@@ -59,7 +59,7 @@ Parts 2 to 4 each cross several services, because an area's job, API, MCP tools,
 * **Proof:** a personal key is exchanged for a token that lasts 24 hours. There is no refresh token. The owner picks a key life of 30, 90 or 180 days, or one year ([FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)). The token comes back as plain text, not JSON ([`auth.py`](https://github.com/garmin/connect-personal-api-python/blob/main/src/garmin_personal_api/auth.py) in Garmin's own client).
 * **Likely:** only one key can exist at a time, so the old one must be deleted before a new one is made. This comes from [a third-party review](https://appsforstrava.com/blog/garmin-connect-developer-program-personal-api-key).
 * **Unknown:** whether a new token cancels an earlier one. The sleep and food jobs both start at 01:10 UTC (`main.bicep:63` in each), so they could collide.
-* **Why it matters:** the login only has to exchange the key, but data stops if the owner does not replace the key in time. Doing it in Auth.Svc means one job holds the key and the others share its token, so they cannot cancel each other's. Withings already works this way.
+* **Why it matters:** the login has to run often enough that a missed run leaves time to spare. Every six hours leaves about 12 hours after one missed run. Every 12 hours leaves none. Data also stops if the owner does not replace the key in time. Doing it in Auth.Svc means one job holds the key and the others share its token, so they cannot cancel each other's. Withings already works this way.
 
 ### Reusing Fitbit's secret name would send Garmin's token to Fitbit
 
@@ -95,7 +95,9 @@ The table is written from Fitbit's side. Converting saved days goes the other wa
 | `activityCalories` | `calories.burnedActive` | **Different.** Fitbit includes resting calories |
 | Workout `duration` | `duration` | Seconds to milliseconds |
 | Workout `logId` | `activityId` | Not Fitbit's `activityId`, which is the kind of workout |
-| `minutesAsleep`, `stages.*` | `sleepTimeSeconds`, and `deep`, `light`, `rem` and `awakeSleepSeconds` | Divide by 60 |
+| `minutesAsleep` | `sleepTimeSeconds` | Divide by 60 |
+| `stages.deep`, `stages.light`, `stages.rem` | `deepSleepSeconds`, `lightSleepSeconds`, `remSleepSeconds` | Divide by 60 |
+| `stages.wake`, `minutesAwake` | `awakeSleepSeconds` | Divide by 60 |
 | `timeInBed` | Sleep start and end | Calculate |
 | Food `calories`, `carbs`, `fat`, `protein` | `dailyNutritionContent` | Copy |
 | `fiber`, `sodium` | Each logged food | Add up, once the unit and serving basis are known |

@@ -25,19 +25,19 @@ Every test uses made-up keys and tokens, and none contacts Garmin.
 | AC1 | The Garmin login exchanges the owner's key for a token and saves it in Key Vault as `GarminAccessToken` | A test with a fake Garmin that returns a plain-text token |
 | AC2 | The token is never saved as `AccessToken`, which the old jobs still send to Fitbit | A test that lists every secret written |
 | AC3 | If Garmin refuses the key, or answers with something that is not a token, the saved token is left alone and the job exits with 1 | A test for each case |
-| AC4 | One failed run does not leave the other jobs without a token. The login runs at least every 12 hours, and a token lasts 24 | The schedule in the compiled Bicep |
-| AC5 | The owner gets an email when the Garmin login fails | The job's name in the compiled alert list |
+| AC4 | One failed run does not leave the other jobs without a token. The login runs every six hours, so the next run starts with about 12 of the token's 24 hours left | The schedule in the compiled Bicep, and the expiry time in the log of the first real run |
+| AC5 | The owner gets an email when the Garmin login fails | The job's name in the compiled alert list, then one run in `dev` that is made to fail without contacting Garmin or changing the saved token |
 | AC6 | The key and token never appear in the logs, including when a run fails | A test that reads the log output |
 | AC7 | A missing or misspelled `provider` starts no login and exits with 1 | A test for each case |
 | AC8 | The Withings login behaves as before | Its existing tests pass unchanged |
 | AC9 | No Fitbit login is left in `src/Biotrackr.Auth.Svc/`, `infra/` or `.github/workflows/` | A search for `fitbit`, ignoring case, finds nothing there |
-| AC10 | It works with the real Garmin | After deployment, the owner sees one successful run and a new version of `GarminAccessToken` |
+| AC10 | It works with the real Garmin | After deployment, one run succeeds, `GarminAccessToken` has a new version, and Garmin answers one read-only request with status 200 when it is sent that token. Only the status is recorded |
 
 ## Ideas for the plan
 
 Nothing here is decided.
 
-* Keep the current six-hour schedule, which allows three failed runs in a row.
+* Keep the current six-hour schedule. Two runs in a row can fail before the token gets close to running out.
 * Follow the Withings worker, which already exits with 1 when it fails.
 * Two pull requests: add the Garmin login first, then remove the Fitbit one.
 
@@ -46,7 +46,7 @@ Nothing here is decided.
 1. Create a 180-day key in Garmin Connect and save it in Key Vault as `GarminApiKey`, before the first run.
 2. After deployment, delete the old Fitbit login job in Azure. Deploying does not remove it.
 3. Delete the secrets `RefreshToken`, `FitbitCredentials` and `AccessToken` once the first Garmin run has worked.
-4. Create a new key before the old one expires. Garmin sends an email about a week before.
+4. Create a new key before the old one expires, save it as `GarminApiKey`, and start the login by hand to check that it works. Garmin sends an email about a week before. A token never outlasts its key, so do not wait for the last day.
 
 ## Not included
 
