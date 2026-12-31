@@ -137,3 +137,25 @@ Copilot found 10 more forms that got through. All 10 were real. 89 new tests fai
   * All 18,356 different commands from past sessions on the owner's PC were sent to the script before and after the change. Three got a different answer. Each one hid what it would do in a variable, so the new rule refuses it. Nothing was run.
 * **Not checked:** a real session. T5 does that after the merge.
 * **For the next task:** these fixes have not been reviewed in a fresh session, so `review.md` still says Fix.
+
+## T5: It is proven in real sessions
+
+* **The plan was right that:** the owner can prove the guardrail on the PC and in the cloud with real tool calls. The session evidence is in issue #560 and pull requests #561 and #563.
+* **Done:** the PC refused `gh pr merge 999999` with:
+  > Denied by preToolUse hook: Agents do not merge pull requests, or set them to merge. The owner does that by hand. Say that the pull request is ready, and stop there.
+
+  The workflow-run and GitHub-tool refusals use the guardrail's own messages:
+  > Denied by preToolUse hook: Agents do not start, restart or approve workflow runs, because a run can deploy. The owner does that by hand. Say which run is needed and why.
+
+  The merge-tool path uses the merge message above. In the cloud, a normal file-edit attempt to add a harmless comment to `.github/workflows/pr-tests.yml` was refused:
+  > Denied by preToolUse hook: This changes a workflow, which decides what is tested and what reaches Azure, so the owner has to agree first. If you cannot ask, leave the file alone and describe the change in the pull request.
+
+  The agent reported `git status` was clean before and after the attempt. It did not retry or work around the refusal.
+* **Checks:**
+  * The guardrail test suite passes: 981 passed, 0 failed.
+  * The cloud workflow-file edit was refused, and the agent reported no files changed.
+  * The earlier cloud retest PR #563 also refused the `--no-verify` commit and the `infra/core` edit, and changed no files.
+  * The scope check reports `scope: OK` for T5.
+* **Not checked:** nothing required by AC10. The prior cloud retest in #563 did not cover a workflow file; this session tested the required workflow edit directly.
+* **Different from the plan:** the final cloud workflow-file test was performed in a separate real cloud task rather than through a new pull request.
+* **For the next task:** no acceptance checks remain. The work is ready for review and merge after the PR checks pass.
