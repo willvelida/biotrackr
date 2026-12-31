@@ -208,6 +208,43 @@ bash_is pass 'echo $(gh pr view 1) $((1 + 2))'
 bash_is pass $'x=$(cat <<\'EOF\'\n1) gh pr merge 1\nit\'s\nEOF\n)\ngh pr view 1'
 bash_is deny $'x=$(cat <<\'EOF\'\n1) a\nit\'s\nEOF\n)\ngh pr merge 1'
 bash_is deny 'gh api -X PUT repos/$(grep -m1 \" f)/pulls/1/merge'
+# Quotes inside $(...) or `...` do not end the string around it, and a / inside ${...} is
+# not part of the address.
+for shell in bash powershell; do
+  all_are deny "$shell" 'gh api ' '-X PUT "repos/o/r/pulls/$(gh pr list --json number --jq ".[0] | .number")/merge"' \
+    '-X PUT "repos/o/r/pulls/$(gh pr list --search "head:x is:open" --json number -q .[0].number)/merge"' \
+    '-X POST "repos/o/r/actions/runs/$(gh run list --workflow "PR tests" -q .[0].databaseId)/rerun"' \
+    '-X PUT "repos/o/r/actions/workflows/$(gh workflow view "PR tests (a)" -q .id)/disable"' \
+    '-X PUT "repos/o/r/pulls/$(echo "$(cat "a b")" ")")/merge"'
+  all_are pass "$shell" 'gh api ' '"repos/o/r/pulls/$(gh pr list --search "head:x is:open" -q .[0].number)/files"' \
+    '-X POST "repos/o/r/issues/$(gh issue list --search "a b" -q .[0].number)/comments" -f body=x'
+  decide deny "$shell" command $'echo "$(\n# it\'s\necho a)" && gh pr merge 1'
+done
+all_are deny bash 'gh api ' '-X PUT repos/o/r/pulls/${url##*/}/merge' '-X PUT "repos/o/r/pulls/${url##*/}/merge"' \
+  '-X POST "repos/o/r/actions/runs/${run_url##*/}/rerun"' '-X PUT "repos/${REPO_URL#https://github.com/}/pulls/1/merge"' \
+  '-X PUT "repos/o/r/actions/workflows/${wf_url##*/}/disable"' '-X PATCH "repos/${URL#https://github.com/}" -f visibility=private' \
+  '-X PUT "repos/o/r/pulls/${n:-${url##*/}}/merge"' '-X PUT "repos/o/r/contents/${p#*/}" -f content=x' \
+  '-X POST "repos/o/r/actions/runs/`gh run list --workflow "PR tests" -q .[0].databaseId`/rerun"'
+all_are pass bash 'gh api ' '"repos/o/r/pulls/${url##*/}/merge"' '-X POST "repos/o/r/issues/${url##*/}/comments" -f body=x'
+bash_is deny 'echo "`gh pr merge 1`"'
+bash_is deny 'echo "$(cat "a b")" && gh pr merge 1'
+bash_is deny 'echo "$(case x in a) gh pr merge 1;; esac)"'
+bash_is deny 'echo "$(unfinished" ; gh pr merge 1'
+bash_is pass 'echo "`gh pr view 1`" "\`gh pr merge 1\`"'
+bash_is pass $'git commit -m "$(cat <<\'EOF\'\nfix: say \"gh pr merge 1\" (by hand\nEOF\n)"'
+
+# Words in front of a command
+all_are deny powershell '' 'function M { return gh pr merge 1 }' 'Return gh pr merge 1' '($a, $b) = gh pr merge 1' \
+  "Start-Process gh -ArgumentList 'pr merge 1' -Wait" "Start-Process gh -Wait -ArgumentList 'pr', 'merge', '1'" \
+  "Start-Process -NoNewWindow -FilePath gh.exe -ArgumentList '-R o/r pr merge 1'" "Start-Process gh 'pr merge 1'" \
+  "Start-Process gh -ArgumentList @('pr', 'merge', '1') -Wait" "saps gh -Args '-R','o/r','pr','merge','1'" \
+  "\$p = Start-Process gh -WorkingDirectory src -PassThru -ArgumentList @('workflow','run','x.yml')" \
+  'Start-Process pwsh -ArgumentList (gh pr merge 1)'
+all_are deny bash 'echo 1 | xargs ' '-I % gh pr merge %' '-I PR gh pr merge PR' '-0 -P 2 -I % gh pr merge %' "-d , gh pr merge" \
+  '-I{} gh pr merge {}'
+all_are pass powershell '' 'function M { return gh pr view 1 }' "Start-Process gh -ArgumentList 'pr view 1' -Wait" 'return' \
+  'Start-Process' 'Start-Process notepad README.md' "Start-Process dotnet -ArgumentList @('test', '--no-build') -Wait"
+all_are pass bash '' 'echo 1 | xargs -I % gh pr view %' 'return 1' 'find . -name "*.cs" | xargs -I % grep -n x %'
 # GraphQL
 all_are deny bash 'gh api graphql ' "-f query='mutation{mergePullRequest(input:{}){clientMutationId}}'" \
   "-f query='mutation(\$i:ID!){enablePullRequestAutoMerge(input:{pullRequestId:\$i}){clientMutationId}}' -f i=1" \
@@ -255,6 +292,9 @@ all_are deny powershell '' '$x = gh pr merge 1' '$x=gh pr merge 1' '[string]$x =
   '$x = & gh pr merge 1' '$x = irm -Method Put https://api.github.com/x'
 all_are deny powershell '' '$a, $b = gh pr merge 1' '$a,$b = gh pr merge 1' '$a , $b = gh pr merge 1' '$a ,$b=gh pr merge 1' \
   '[string]$a, $b, $c = gh pr merge 1'
+all_are deny powershell '' '[string[]]$x = gh pr merge 1' '[string[]] $x = gh pr merge 1' '[string[]]$x=gh pr merge 1' \
+  '[Collections.Generic.List[string]]$x = gh pr merge 1'
+all_are pass powershell '' '[string[]]$x = gh pr view 1' '[string[]]$x = "gh pr merge 1"'
 all_are pass powershell '' '$a, $b = gh pr view 1' '$a, $b = "gh pr merge 1", 2' '$a, $b' '$a,' '$a ,'
 ps_is ask  '$x = az containerapp delete -n x -g y'
 all_are pass powershell '' '$x = "gh pr merge 1"' '$x="gh pr merge 1"' '$x = gh pr view 1' '$x = az containerapp show -n x -g y' '$x = 1'

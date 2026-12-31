@@ -151,12 +151,17 @@ function split_child(s, ps, depth, keeps_folder,   saved) {
 }
 
 # Finds the } or ) that closes a block, or the end of the text.
-function block_end(s, i, ps, opener, closer,   n, c, open, quote, word) {
-  n = length(s); open = 1; quote = ""
+function block_end(s, i, ps, opener, closer,   n, c, open, quote, word, start) {
+  n = length(s); open = 1; quote = ""; start = i
   for (; i <= n; i++) {
     c = substr(s, i, 1)
     if (quote != "\047" && c == (ps ? "`" : "\\")) i++
+    else if (quote == "\"" && substr(s, i, 2) == "$(") i = block_end(s, i + 2, ps, "(", ")")
     else if (quote != "") { if (c == quote) quote = "" }
+    # A quote or a bracket in a comment does not count.
+    else if (c == "#" && (i == start || substr(s, i - 1, 1) ~ /[ \t\n;|&(]/)) {
+      while (i < n && substr(s, i + 1, 1) != "\n") i++
+    }
     else if (!ps && substr(s, i, 3) == "<<<") i += 2
     # A bracket in the text of a here-document closes nothing.
     else if (!ps && c == "<" && match(substr(s, i, 80), /^<<-?[ \t]*["\047]?[A-Za-z_][A-Za-z0-9_]*["\047]?/)) {
@@ -168,6 +173,13 @@ function block_end(s, i, ps, opener, closer,   n, c, open, quote, word) {
     else if (c == closer && --open == 0) return i
   }
   return n + 1
+}
+
+# Finds the ` that closes a command in bash, or the end of the text.
+function tick_end(s, i,   n) {
+  n = length(s)
+  for (; i <= n && substr(s, i, 1) != "`"; i++) if (substr(s, i, 1) == "\\") i++
+  return i > n ? n + 1 : i
 }
 
 # Prints one simple command, then looks inside anything handed to another shell.
@@ -193,7 +205,7 @@ function flush(T, count, depth,   i, j, word, line, kind, name) {
   }
 }
 
-function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, inner, end_word) {
+function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, inner, end_word, raw, open) {
   n = length(s); i = 1; word = ""; has = 0; count = 0; end_word = ""
   while (i <= n) {
     c = substr(s, i, 1); d = substr(s, i + 1, 1)
@@ -220,16 +232,26 @@ function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, i
     }
 
     if (c == "\"") {
-      i++; has = 1; inner = ""; e = ps ? "`" : "\\"
+      i++; has = 1; inner = ""; raw = ""; open = 0; e = ps ? "`" : "\\"
       while (i <= n) {
         c = substr(s, i, 1); d = substr(s, i + 1, 1)
         if (c == "\"") { i++; break }
-        if (c == e && d ~ /["$`\\]/) { inner = inner d; i += 2; continue }
-        inner = inner c; i++
+        if (c == e && d ~ /["$`\\]/) { inner = inner d; raw = raw d; i += 2; continue }
+        # A command has its own quotes, which do not end this string.
+        if (depth < 4 && !open && ((c == "$" && d == "(") || (!ps && c == "`"))) {
+          q = (c == "$") ? block_end(s, i + 2, ps, "(", ")") : tick_end(s, i + 1)
+          if (q <= n) {
+            if (c == "`") split_child(substr(s, i + 1, q - i - 1), ps, depth + 1, ps)
+            inner = inner "$()"; raw = raw substr(s, i, q - i + 1); i = q + 1
+            continue
+          }
+          open = 1
+        }
+        inner = inner c; raw = raw c; i++
       }
       word = word inner
-      q = index(inner, "$(")
-      if (q && depth < 4) split_child(substr(inner, q + 2), ps, depth + 1, ps)
+      q = index(raw, "$(")
+      if (q && depth < 4) split_child(substr(raw, q + 2), ps, depth + 1, ps)
       continue
     }
 
@@ -255,12 +277,16 @@ function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, i
       continue
     }
 
+    # A list of texts after -ArgumentList is not a command.
+    if (ps && c == "@" && d == "(" && count && tolower(T[count]) ~ /^-arg/ &&
+        substr(s, i + 2, 80) ~ /^[ \t\r\n]*["\047]/) { i += 2; continue }
+
     # The result of a command is part of the word around it, as in repos/$(cat x)/merges.
     # Without this, the rest of the outer command would be lost.
     if (depth < 4 && ((c == "$" && d == "(") || (!ps && c == "`"))) {
       e = (c == "$") ? 2 : 1
       if (e == 2) q = block_end(s, i + 2, ps, "(", ")")
-      else { q = index(substr(s, i + 1), "`"); q = q ? i + q : n + 1 }
+      else q = tick_end(s, i + 1)
       word = word "$()"; has = 1
       split_child(substr(s, i + e, q - i - e), ps, depth + 1, ps)
       i = q + 1
@@ -603,19 +629,18 @@ check_github() {
   esac
 }
 
-# Sets REPLY to the text with $ in place of each $(...) and `...`, because a / or a ?
-# inside a command is not part of the address.
-hide_commands() {
+# Sets REPLY to the text with $ in place of each ${...}, because a / or a ? inside it is
+# not part of the address. The parser has already done this for $(...) and `...`.
+hide_variables() {
   local text="$1" result="" i open
-  while [[ "$text" == *'$('* ]]; do
-    result+="${text%%'$('*}\$"; text="${text#*'$('}"; open=1
+  while [[ "$text" == *'${'* ]]; do
+    result+="${text%%'${'*}\$"; text="${text#*'${'}"; open=1
     for (( i = 0; i < ${#text} && open; i++ )); do
-      case "${text:i:1}" in '(') open=$(( open + 1 )) ;; ')') open=$(( open - 1 )) ;; esac
+      case "${text:i:1}" in '{') open=$(( open + 1 )) ;; '}') open=$(( open - 1 )) ;; esac
     done
     text="${text:i}"
   done
   REPLY="$result$text"
-  while [[ "$REPLY" =~ ^([^\`]*)\`[^\`]*\`(.*)$ ]]; do REPLY="${BASH_REMATCH[1]}\$${BASH_REMATCH[2]}"; done
 }
 
 # gh api [options] <address>
@@ -647,7 +672,7 @@ check_api() {
     esac
   done
 
-  hide_commands "$address"; address="${REPLY,,}"
+  hide_variables "$address"; address="${REPLY,,}"
   address="${address#https://api.github.com}"; address="${address%%\?*}"
   while [[ "$address" == /* ]]; do address="${address#/}"; done
   address="${address%/}"
@@ -831,6 +856,29 @@ check_delete() {
   done
 }
 
+# Start-Process <program> [-ArgumentList <text>[, <text>...]]
+check_start() {
+  local word program="" more=0
+  local -a arguments=() pieces=()
+  while (( $# )); do
+    word="$1"; shift
+    if (( ! more )); then
+      case "${word,,}" in
+        -fi*) program="${1:-}"; (( $# == 0 )) || shift; continue ;;
+        -ar*) more=1; continue ;;
+        -wo*|-redirect*|-verb|-wi*|-cr*|-en*) (( $# == 0 )) || shift; continue ;;
+        -*) continue ;;
+      esac
+      if [[ -z "$program" ]]; then program="$word"; continue; fi
+    fi
+    # The next word is part of the same list when there is a comma between them.
+    more=0; if [[ "$word" == *, || "${1:-}" == ,* ]]; then more=1; fi
+    read -ra pieces <<< "${word//,/ }"
+    arguments+=(${pieces[@]+"${pieces[@]}"})
+  done
+  [[ -z "$program" ]] || check_command "$program" ${arguments[@]+"${arguments[@]}"}
+}
+
 check_command() {
   local -a words=("$@")
   local i=0 name word previous=""
@@ -840,9 +888,12 @@ check_command() {
     word="${words[i]}"
     if [[ "$word" == [Bb][Ii][Oo][Tt][Rr][Aa][Cc][Kk][Rr]_SKIP_HOOKS=* ]]; then deny "$BYPASS"; fi
     if [[ "$word" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then i=$(( i + 1 )); continue; fi
-    case "$word" in
-      sudo|env|command|exec|time|nohup|then|do|else|if|while|until|'!'|xargs|timeout|wsl)
-        previous="$word"; i=$(( i + 1 )); continue ;;
+    # These options of xargs take a value.
+    if [[ "$previous" == xargs && "$word" =~ ^-[0oprtx]*[adEILnPs]$ ]]; then i=$(( i + 2 )); continue; fi
+    # In ($a, $b) = command, the parser has already cut off what is in the brackets.
+    case "${word,,}" in
+      sudo|env|command|exec|time|nohup|then|do|else|if|while|until|'!'|xargs|timeout|wsl|return|=)
+        previous="${word,,}"; i=$(( i + 1 )); continue ;;
       -*|[0-9]*)
         if [[ -n "$previous" ]]; then i=$(( i + 1 )); continue; fi ;;
     esac
@@ -859,18 +910,20 @@ check_command() {
   fi
 
   # PowerShell saves the result of a command with $x = command
+  # and can put a type in front, such as [string] or [string[]].
+  local type='\[[^]=]+\]+'
   local -a rest=("${all[@]}")
-  if [[ "${rest[0]}" =~ ^\[[^]=]+\]$ && "${rest[1]:-}" == '$'* ]]; then rest=("${rest[@]:1}"); fi
+  if [[ "${rest[0]}" =~ ^$type$ && "${rest[1]:-}" == '$'* ]]; then rest=("${rest[@]:1}"); fi
   # In $a, $b = command, only the last name matters.
   while [[ "${rest[0]}" == *'$'* && ${#rest[@]} -gt 1 && ( "${rest[0]}" == *, || "${rest[1]}" == ,* ) ]]; do
     rest=("${rest[@]:1}"); rest[0]="${rest[0]#,}"
     if [[ -z "${rest[0]}" && ${#rest[@]} -gt 1 ]]; then rest=("${rest[@]:1}"); fi
   done
-  if [[ "${rest[0]}" =~ ^(\[[^]]+\])*[$][^=+[:space:]]+$ && "${rest[1]:-}" =~ ^\+?=(.*)$ ]]; then
+  if [[ "${rest[0]}" =~ ^($type)*[$][^=+[:space:]]+$ && "${rest[1]:-}" =~ ^\+?=(.*)$ ]]; then
     word="${BASH_REMATCH[1]}"; rest=("${rest[@]:2}")
     if [[ -n "$word" ]]; then rest=("$word" ${rest[@]+"${rest[@]}"}); fi
     check_command ${rest[@]+"${rest[@]}"}; return
-  elif [[ "${rest[0]}" =~ ^(\[[^]]+\])*[$][^=+[:space:]]+\+?=(.*)$ ]]; then
+  elif [[ "${rest[0]}" =~ ^($type)*[$][^=+[:space:]]+\+?=(.*)$ ]]; then
     word="${BASH_REMATCH[2]}"; rest=("${rest[@]:1}")
     if [[ -n "$word" ]]; then rest=("$word" ${rest[@]+"${rest[@]}"}); fi
     check_command ${rest[@]+"${rest[@]}"}; return
@@ -891,6 +944,7 @@ check_command() {
     az|azd) check_azure "$name" ${words[@]+"${words[@]}"} ;;
     gh) check_github ${words[@]+"${words[@]}"} ;;
     curl|wget) check_web "$name" ${words[@]+"${words[@]}"} ;;
+    start-process|saps|start) check_start ${words[@]+"${words[@]}"} ;;
     invoke-restmethod|irm|invoke-webrequest|iwr) check_web powershell ${words[@]+"${words[@]}"} ;;
     rm|remove-item|ri|del|erase|rd|rmdir)
       check_delete "$name" ${words[@]+"${words[@]}"}
