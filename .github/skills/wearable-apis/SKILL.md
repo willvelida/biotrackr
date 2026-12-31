@@ -33,7 +33,7 @@ The owner decides if this changes. Garmin also returns weight, so do not read it
 5. Changing a stored field or document shape is a Hard limit, so it needs a spec.
 6. When you explain or design one of these, always include the fact beside it, because the design breaks without it:
    * **Signing in to Garmin:** the owner has to create a new key by hand before the old one expires. Exchanging the key again does not renew the key.
-   * **Finding late Withings readings:** `lastupdate` is sent instead of `startdate` and `enddate`, never together with them. Whichever fix you suggest, even a longer look-back or one rerun, warn that saving a day replaces its whole document, so the run must fetch every reading for that day.
+   * **Finding late Withings readings:** `lastupdate` is sent instead of `startdate` and `enddate`, never together with them. Whichever fix you suggest, say that saving a day in Vitals adds to what is already saved, so fetching only part of a day is safe.
 
 ## Gotchas
 

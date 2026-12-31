@@ -637,6 +637,33 @@ namespace Biotrackr.Vitals.Svc.UnitTests.WorkerTests
         }
 
         [Fact]
+        public async Task ExecuteAsync_ShouldSetExitCodeToOne_WhenUpsertVitalsDocumentThrows()
+        {
+            // Arrange
+            _withingsServiceMock
+                .Setup(w => w.GetMeasurements(It.IsAny<string>(), It.IsAny<string>()))
+                .ReturnsAsync(CreateWeightMeasureResponse(1));
+            _vitalsServiceMock
+                .Setup(w => w.UpsertVitalsDocument(It.IsAny<VitalsDocument>()))
+                .ThrowsAsync(new InvalidOperationException("Cosmos DB error"));
+
+            var worker = new VitalsWorker(
+                _withingsServiceMock.Object,
+                _vitalsServiceMock.Object,
+                _loggerMock.Object,
+                _appLifetimeMock.Object,
+                _settings);
+
+            // Act
+            await worker.StartAsync(CancellationToken.None);
+            await worker.ExecuteTask!;
+
+            // Assert
+            Environment.ExitCode.Should().Be(1,
+                "VitalsWorker must set Environment.ExitCode to 1 when a day cannot be read or saved, or Azure shows the failed run as succeeded");
+        }
+
+        [Fact]
         public async Task ExecuteAsync_ShouldLeaveExitCodeAtZero_WhenMeasurementsAreSaved()
         {
             // Arrange

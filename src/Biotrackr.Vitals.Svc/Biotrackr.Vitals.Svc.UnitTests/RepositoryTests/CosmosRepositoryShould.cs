@@ -61,6 +61,33 @@ namespace Biotrackr.Vitals.Svc.UnitTests.RepositoryTests
         }
 
         [Fact]
+        public async Task GetVitalsDocumentByDate_ShouldReturnDocument_WhenFirstPageIsEmpty()
+        {
+            // Arrange
+            var saved = new VitalsDocument { Id = "saved-day", Date = "2024-05-06", DocumentType = "Vitals" };
+            var pages = new Queue<FeedResponse<VitalsDocument>>([BuildPage(), BuildPage(saved)]);
+            var iteratorMock = new Mock<FeedIterator<VitalsDocument>>();
+            iteratorMock.Setup(x => x.HasMoreResults).Returns(() => pages.Count > 0);
+            iteratorMock.Setup(x => x.ReadNextAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => pages.Dequeue());
+            _containerMock.Setup(x => x.GetItemQueryIterator<VitalsDocument>(It.IsAny<QueryDefinition>(), It.IsAny<string>(), It.IsAny<QueryRequestOptions>()))
+                .Returns(iteratorMock.Object);
+
+            // Act
+            var result = await _cosmosRepository.GetVitalsDocumentByDate("2024-05-06");
+
+            // Assert
+            result.Should().BeSameAs(saved,
+                "Cosmos DB can return an empty page with more to come, and treating the day as new would save a second document for it");
+        }
+
+        private static FeedResponse<VitalsDocument> BuildPage(params VitalsDocument[] documents)
+        {
+            var page = new Mock<FeedResponse<VitalsDocument>>();
+            page.Setup(x => x.GetEnumerator()).Returns(() => documents.AsEnumerable().GetEnumerator());
+            return page.Object;
+        }
+
+        [Fact]
         public async Task UpsertVitalsDocument_ShouldThrowExceptionWhenFails()
         {
             // Arrange
