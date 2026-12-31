@@ -34,3 +34,20 @@ Issue: [#612](https://github.com/willvelida/biotrackr/issues/612)
   * An empty key fails before anything is sent to Garmin.
   * The login takes the time from `TimeProvider`, as the activity and food jobs do.
 * **For the next task:** `AGENTS.md` in Auth.Svc still says that a wrong provider starts the Fitbit login. T3 corrects it.
+
+## T2: The Garmin login is deployed in place of the Fitbit one, and a failure sends an email
+
+* **The plan was right that:** the Fitbit login had its own Bicep folder and workflow, and the alert list in `infra/core/main.bicep` named five jobs. Compiled before the change, none of the five was a Garmin job.
+* **Done:**
+  * The Bicep folder and the workflow are renamed, and now deploy `biotrackr-auth-garmin-svc-dev` with `provider` set to `garmin`. The schedule, the image name and the pinned versions are the same.
+  * The alert watches the Garmin login as well, so a failed run sends an email.
+* **Checks:**
+  * `az bicep build` and `az bicep build-params` succeed for `infra/apps/auth-garmin-service/` and `infra/core/`.
+  * The compiled Garmin template runs at `0 */6 * * *` (AC4).
+  * The compiled core template names six jobs (AC5). With the `dev` parameters filled in, each one matches the name in a `main.dev.bicepparam`.
+  * `git grep -i fitbit -- infra .github/workflows` prints nothing.
+  * The workflow is the same as the Withings one, apart from the name. All the paths in it exist.
+  * `bash scripts/check-spec-scope.sh 0004` passes.
+* **Not checked:** the workflow with `zizmor`, which is not installed here. The pull request runs it. The `what-if` preview runs after the merge, and T5 proves the schedule and the email in `dev`.
+* **Different from the plan:** nothing
+* **For the next task:** `fitbit` is still an accepted `provider` in Auth.Svc until T3, but nothing deploys it any more.

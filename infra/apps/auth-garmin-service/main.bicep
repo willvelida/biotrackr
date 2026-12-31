@@ -1,28 +1,28 @@
-@description('The name of the Auth Fitbit Service application')
+@description('The name of the Auth Garmin Service application')
 param name string
 
-@description('The image that the Auth Fitbit Service will use')
+@description('The image that the Auth Garmin Service will use')
 param imageName string
 
-@description('The region where the Auth Fitbit Service application will be deployed')
+@description('The region where the Auth Garmin Service application will be deployed')
 param location string
 
-@description('The tags that will be applied to the Auth Fitbit Service application')
+@description('The tags that will be applied to the Auth Garmin Service application')
 param tags object
 
-@description('The name of the Container App Environment that this Auth Fitbit Service Application will use')
+@description('The name of the Container App Environment that this Auth Garmin Service Application will use')
 param containerAppEnvironmentName string
 
-@description('The name of the Container Registry this Auth Fitbit Service will pull images from')
+@description('The name of the Container Registry this Auth Garmin Service will pull images from')
 param containerRegistryName string
 
-@description('The name of the user-assigned identity that the Auth Fitbit Service will use')
+@description('The name of the user-assigned identity that the Auth Garmin Service will use')
 param uaiName string
 
-@description('The name of the Key Vault that will be used by the Auth Fitbit Service')
+@description('The name of the Key Vault that will be used by the Auth Garmin Service')
 param keyVaultName string
 
-@description('The name of the App Insights workspace that the Auth Fitbit Service sends logs to')
+@description('The name of the App Insights workspace that the Auth Garmin Service sends logs to')
 param appInsightsName string
 
 resource uai 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
@@ -37,8 +37,8 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' existing = {
   name: appInsightsName
 }
 
-module authFitbitService '../../modules/host/container-app-jobs.bicep' = {
-  name: 'auth-fitbit-svc'
+module authGarminService '../../modules/host/container-app-jobs.bicep' = {
+  name: 'auth-garmin-svc'
   params: {
     name: name
     location: location
@@ -61,7 +61,7 @@ module authFitbitService '../../modules/host/container-app-jobs.bicep' = {
       }
       {
         name: 'provider'
-        value: 'fitbit'
+        value: 'garmin'
       }
     ]
     imageName: imageName
