@@ -48,6 +48,7 @@ The guardrail in `.github/hooks/` can refuse an action, or ask the owner first. 
 * The rest of `infra/`. A pull request, a `what-if` and a deployment approval all come between an edit there and Azure. Refusing it would also stop the cloud agent making fixes that the owner has agreed, such as #603.
 * Making the existing questions, about Azure and `infra/core/`, work with automatic approval on. AC11 warns about it.
 * A command hidden inside a script or an extension, or a web address held in a variable. The guardrail only reads the text of the command it is given.
+* A command that the guardrail does not know, such as `find -delete`, `yq -i` or `[IO.File]::WriteAllText`. There is always another command that can change a file or start a program, so a list cannot be complete. A changed workflow still shows in the pull request. The owner agreed this on 2026-12-31, after the second review.
 * Bringing back an old version of a workflow with `git checkout` or `git restore`. Agents use these all the time, and the change still shows in the pull request.
 * Anything done outside Copilot
 

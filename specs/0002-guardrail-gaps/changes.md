@@ -83,3 +83,37 @@ These fix the findings in [review.md](review.md). 53 new tests failed before the
   * A real session. T5 does that.
   * A very large command can take longer than the 15-second limit, and Copilot then lets it through. One of about 100 KB with 9,000 inner commands took 27 seconds, and 28 before these fixes. The spec lists this risk.
 * **For the next task:** this needs a second review in a fresh session. T5 starts after the merge.
+
+## Second review findings, 2026-12-31
+
+These fix the findings of the second review in [review.md](review.md). 37 new tests failed before the change, each with "got: pass".
+
+### High: quotes inside a command in the address still hide the rest of it
+
+* **Done:** quotes inside `$(...)` or backticks no longer end the text around them, in bash and in PowerShell. The whole address is now seen.
+* **Different from the plan:** a command in backticks inside double quotes, such as ``echo "`gh pr merge 1`"``, was never checked in bash. It is the same part of the parser, so it is fixed too.
+
+### High: a `/` inside `${...}` hides the address
+
+* **Done:** `${url##*/}` and similar count as one part of the address.
+
+### Low: a PowerShell array type hides the command
+
+* **Done:** `[string[]]$x = gh pr merge 1` is refused, and so is `($a, $b) = gh pr merge 1`.
+
+### Low: some words in front of a command hide it
+
+* **Done:** the guardrail looks past `return`, `Start-Process` and the options of `xargs` that take a value.
+
+### Low: a few more commands that change a workflow are not checked
+
+* **Done:** nothing in the code. The owner chose to leave out commands that the guardrail does not know, and `spec.md` now says so under "Not included".
+* **Different from the plan:** `check-spec-scope.sh` reports `spec.md` as changed until this is merged, because merging is the approval.
+
+### For all of them
+
+* **Checks:**
+  * The guardrail tests pass, 836 of 836 on Windows. On Ubuntu, 829 of 829 pass with both `gawk` and `mawk`, because 7 need `pwsh`.
+  * 7,329 different commands from past sessions on the owner's PC use something this change touches. They were sent to the script before and after it, and every one got the same answer. Nothing was run.
+* **Not checked:** a real session. T5 does that.
+* **For the next task:** this needs another review in a fresh session. T5 starts after the merge.
