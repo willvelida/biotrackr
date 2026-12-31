@@ -30,13 +30,13 @@ namespace Biotrackr.Auth.Svc.IntegrationTests.Contract
 
             // Act
             var secretClient = serviceProvider.GetService<SecretClient>();
-            var refreshTokenService = serviceProvider.GetService<IRefreshTokenService>();
-            var authWorker = serviceProvider.GetServices<IHostedService>().OfType<AuthWorker>().FirstOrDefault();
+            var garminTokenService = serviceProvider.GetService<IGarminTokenService>();
+            var garminAuthWorker = serviceProvider.GetServices<IHostedService>().OfType<GarminAuthWorker>().FirstOrDefault();
 
             // Assert
             secretClient.Should().NotBeNull("SecretClient should be registered");
-            refreshTokenService.Should().NotBeNull("IRefreshTokenService should be registered");
-            authWorker.Should().NotBeNull("AuthWorker should be registered as IHostedService");
+            garminTokenService.Should().NotBeNull("IGarminTokenService should be registered");
+            garminAuthWorker.Should().NotBeNull("GarminAuthWorker should be registered as IHostedService");
         }
 
         [Fact]
@@ -56,39 +56,39 @@ namespace Biotrackr.Auth.Svc.IntegrationTests.Contract
         }
 
         [Fact]
-        public void GetService_ShouldReturnDifferentRefreshTokenServiceInstances_WhenResolvedMultipleTimes()
+        public void GetService_ShouldReturnDifferentGarminTokenServiceInstances_WhenResolvedMultipleTimes()
         {
             // Arrange
             // Services registered with AddHttpClient are Transient by default
             var serviceProvider = _fixture.ServiceProvider;
 
             // Act
-            var refreshTokenService1 = serviceProvider.GetService<IRefreshTokenService>();
-            var refreshTokenService2 = serviceProvider.GetService<IRefreshTokenService>();
+            var garminTokenService1 = serviceProvider.GetService<IGarminTokenService>();
+            var garminTokenService2 = serviceProvider.GetService<IGarminTokenService>();
 
             // Assert
-            refreshTokenService1.Should().NotBeNull();
-            refreshTokenService2.Should().NotBeNull();
-            refreshTokenService1.Should().NotBeSameAs(refreshTokenService2, 
-                "IRefreshTokenService should be registered as Transient (via AddHttpClient)");
+            garminTokenService1.Should().NotBeNull();
+            garminTokenService2.Should().NotBeNull();
+            garminTokenService1.Should().NotBeSameAs(garminTokenService2, 
+                "IGarminTokenService should be registered as Transient (via AddHttpClient)");
         }
 
         [Fact]
-        public void GetServices_ShouldReturnSingleRefreshTokenServiceRegistration_WhenResolved()
+        public void GetServices_ShouldReturnSingleGarminTokenServiceRegistration_WhenResolved()
         {
             // Arrange
             var serviceProvider = _fixture.ServiceProvider;
 
             // Act
-            var registrations = serviceProvider.GetServices<IRefreshTokenService>().ToList();
+            var registrations = serviceProvider.GetServices<IGarminTokenService>().ToList();
 
             // Assert
             registrations.Should().HaveCount(1, 
-                "IRefreshTokenService should have exactly one registration (no duplicate AddScoped + AddHttpClient)");
+                "IGarminTokenService should have exactly one registration (no duplicate AddScoped + AddHttpClient)");
         }
 
         [Fact]
-        public void CreateHandler_ShouldIncludeResilienceHandlerInPipeline_WhenRefreshTokenClientIsBuilt()
+        public void CreateHandler_ShouldIncludeResilienceHandlerInPipeline_WhenGarminTokenClientIsBuilt()
         {
             // Arrange
             const string ResilienceHandlerTypeName = "Microsoft.Extensions.Http.Resilience.ResilienceHandler";
@@ -96,7 +96,7 @@ namespace Biotrackr.Auth.Svc.IntegrationTests.Contract
 
             // Act
             var pipeline = new List<string>();
-            HttpMessageHandler? handler = handlerFactory.CreateHandler(nameof(IRefreshTokenService));
+            HttpMessageHandler? handler = handlerFactory.CreateHandler(nameof(IGarminTokenService));
             while (handler is not null)
             {
                 pipeline.Add(handler.GetType().FullName!);
@@ -105,8 +105,8 @@ namespace Biotrackr.Auth.Svc.IntegrationTests.Contract
 
             // Assert
             pipeline.Should().Contain(ResilienceHandlerTypeName,
-                "AGENT FIX: the IRefreshTokenService HttpClient must be registered with "
-                + ".AddStandardResilienceHandler() so Fitbit token refreshes retry on transient failure. "
+                "AGENT FIX: the IGarminTokenService HttpClient must be registered with "
+                + ".AddStandardResilienceHandler() so Garmin token requests retry on transient failure. "
                 + $"Handler pipeline was: {string.Join(" -> ", pipeline)}.");
         }
     }

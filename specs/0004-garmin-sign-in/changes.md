@@ -51,3 +51,22 @@ Issue: [#612](https://github.com/willvelida/biotrackr/issues/612)
 * **Not checked:** the workflow with `zizmor`, which is not installed here. The pull request runs it. The `what-if` preview runs after the merge, and T5 proves the schedule and the email in `dev`.
 * **Different from the plan:** nothing
 * **For the next task:** `fitbit` is still an accepted `provider` in Auth.Svc until T3, but nothing deploys it any more.
+
+## T3: No Fitbit code is left in Auth.Svc
+
+* **The plan was right that:** the Fitbit login was `AuthWorker`, `RefreshTokenService` and their interface and model, and that the contract tests were built on it. Before the change, 12 files in Auth.Svc mentioned Fitbit.
+* **Done:**
+  * The Fitbit login and its tests are deleted. `fitbit` is now a wrong `provider` like any other: the real program says so and exits with 1.
+  * The contract tests use the Garmin login, through the same method as `Program.cs`.
+  * `AGENTS.md` and the integration tests' `README.md` describe the two logins that are left.
+* **Checks:**
+  * `git grep -i fitbit -- src/Biotrackr.Auth.Svc infra .github/workflows` prints nothing (AC9).
+  * `bash scripts/verify.sh --contract Biotrackr.Auth.Svc` passes, with 55 unit tests and 13 contract tests. The end-to-end tests pass, 8 of 8. There are fewer than after T1 because the Fitbit ones are gone.
+  * No file with Withings in its name changed since `main`, and its tests pass (AC8). The real program still starts the Withings login.
+  * Line coverage of the unit tests is 93.3%.
+  * `bash scripts/check-spec-scope.sh 0004` passes.
+* **Not checked:** the container image build, which `PR Tests` runs
+* **Different from the plan:**
+  * `MockHttpMessageHandlerBuilder.cs` is deleted, not trimmed. No test used any of it, before or after this change.
+  * The AutoFixture package is removed from the integration tests, because only the Fitbit tests used it. The unit tests still do.
+* **For the next task:** nothing

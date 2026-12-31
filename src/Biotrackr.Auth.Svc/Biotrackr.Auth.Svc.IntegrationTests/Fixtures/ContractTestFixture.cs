@@ -1,8 +1,6 @@
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
-using Biotrackr.Auth.Svc;
-using Biotrackr.Auth.Svc.Services;
-using Biotrackr.Auth.Svc.Services.Interfaces;
+using Biotrackr.Auth.Svc.Extensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -49,15 +47,12 @@ namespace Biotrackr.Auth.Svc.IntegrationTests.Fixtures
                     // Register services as they are in Program.cs
                     services.AddSingleton(new SecretClient(new Uri(keyVaultUrl!), new DefaultAzureCredential(defaultCredentialOptions)));
 
-                    services.AddHttpClient<IRefreshTokenService, RefreshTokenService>()
-                        .AddStandardResilienceHandler();
+                    services.AddProviderLogin("garmin");
 
                     services.AddApplicationInsightsTelemetryWorkerService(options =>
                     {
                         options.ConnectionString = context.Configuration["applicationinsightsconnectionstring"];
                     });
-
-                    services.AddHostedService<AuthWorker>();
                 });
 
             var host = hostBuilder.Build();

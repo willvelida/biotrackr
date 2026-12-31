@@ -25,14 +25,9 @@ namespace Biotrackr.Auth.Svc.Extensions
                         .AddStandardResilienceHandler();
                     services.AddHostedService<WithingsAuthWorker>();
                     break;
-                case "fitbit":
-                    services.AddHttpClient<IRefreshTokenService, RefreshTokenService>()
-                        .AddStandardResilienceHandler();
-                    services.AddHostedService<AuthWorker>();
-                    break;
                 default:
                     throw new InvalidOperationException(
-                        $"The setting 'provider' is '{provider}'. It must be 'garmin', 'withings' or 'fitbit'.");
+                        $"The setting 'provider' is '{provider}'. It must be 'garmin' or 'withings'.");
             }
 
             return services;
