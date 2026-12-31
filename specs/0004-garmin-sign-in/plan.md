@@ -169,10 +169,10 @@ Merging starts three deployments, and each waits for the owner:
 ## If it goes wrong
 
 * **The Withings login fails.** Deal with this first. Its token lasts three hours and is renewed every two, so about an hour is left after the first failed run. Do not wait for a new build:
-  1. Put back the image that was checked before the merge, and start the job once. Avoid the start of an even hour in UTC, when the scheduled run could overlap. Run this inside the repository, because Git fills in the full tag:
+  1. Put back the image that was checked before the merge, and start the job once. Avoid the start of an even hour in UTC, when the scheduled run could overlap. Run this inside the repository, because Git fills in the full tag. The registry is the first part of the image that the command before the merge showed:
 
      ```powershell
-     az containerapp job update --name biotrackr-auth-withings-svc-dev --resource-group <resource group> --image "acrbiotrackrdev.azurecr.io/biotrackr-auth-svc:$(git rev-parse 86e5444)"
+     az containerapp job update --name biotrackr-auth-withings-svc-dev --resource-group <resource group> --image "<registry>/biotrackr-auth-svc:$(git rev-parse 86e5444)"
      az containerapp job start --name biotrackr-auth-withings-svc-dev --resource-group <resource group>
      ```
 
