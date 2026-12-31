@@ -1,0 +1,36 @@
+# Changes: Garmin sign-in
+
+Plan: [plan.md](plan.md)
+
+Issue: [#612](https://github.com/willvelida/biotrackr/issues/612)
+
+## T1: Auth.Svc can sign in to Garmin, and a wrong provider fails
+
+* **The plan was right that:** nothing in Auth.Svc mentioned Garmin, and a wrong provider started the Fitbit login. Before the change, the real program was run with no `provider` and with `garmni`, and a Key Vault address that leads nowhere. Both times it tried the Fitbit login, failed, and exited with 0.
+* **Done:**
+  * With `provider` set to `garmin`, the job exchanges the key in `GarminApiKey` for a token, checks it, and saves it as `GarminAccessToken`. It writes no other secret, and logs when the token runs out.
+  * If Garmin refuses the key, or the answer is not a token that can be used, nothing is saved and the job exits with 1.
+  * A missing or misspelled `provider` starts no login. The program says which setting is wrong and exits with 1.
+* **Checks:**
+  * `bash scripts/verify.sh --contract Biotrackr.Auth.Svc` passes, with 73 unit tests and 13 contract tests.
+  * The end-to-end tests pass, 15 of 15. They use a fake Key Vault and a fake Garmin.
+  * Line coverage of the unit tests is 93.3%.
+  * No file with Withings in its name changed (AC8), and its tests pass. The real program still starts the Withings login.
+  * The code was broken in six ways to see the tests fail, then put back:
+
+    | Broken on purpose | Tests that failed |
+    |---|---|
+    | No token check | All 16 AC3 cases, one more unit test and one end-to-end test |
+    | No status check | 3 unit tests and one end-to-end test |
+    | Garmin's answer put in the error message | The end-to-end test that reads the logs (AC6) |
+    | The program returns 0 | All 3 tests of the program |
+    | A wrong provider starts the Fitbit login | 2 tests of the program and 2 of the registration (AC7) |
+    | The worker does not set the exit code | 2 unit tests and 2 end-to-end tests |
+
+  * `bash scripts/check-spec-scope.sh 0004` passes.
+* **Not checked:** the real Garmin, which T5 covers. The container image build, which `PR Tests` runs.
+* **Different from the plan:**
+  * The tests of the real program give it a Key Vault address that leads nowhere. Without one, the old program crashed before it started a login, and that also gives an error code, so the tests could have passed for the wrong reason.
+  * An empty key fails before anything is sent to Garmin.
+  * The login takes the time from `TimeProvider`, as the activity and food jobs do.
+* **For the next task:** `AGENTS.md` in Auth.Svc still says that a wrong provider starts the Fitbit login. T3 corrects it.
