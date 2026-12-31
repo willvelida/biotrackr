@@ -1,10 +1,10 @@
 # Review: Agents cannot merge, deploy or change repository settings
 
-**Verdict:** Pass, 2026-12-31
+**Verdict:** Fix, 2026-12-31
 
-The implementation is within the agreed plan and the guardrail now proves all eleven acceptance checks. The guardrail test suite is green, and real-session evidence records both the PC and cloud refusals.
+AC1-9 and AC11 are proven, and the PC portion of AC10 is recorded. The cloud evidence does not show the required refusal of a workflow-file edit, so AC10 is not proven and the review is not a Pass.
 
-This fresh review covers the merged work on `origin/main`. It also includes the T5 real-session updates in the working copy.
+This review covers the merged work on `origin/main` and the T5 records in this branch.
 
 ## Acceptance checks
 
@@ -19,14 +19,18 @@ This fresh review covers the merged work on `origin/main`. It also includes the 
 | AC7 | Proven | Bash and PowerShell variable assignments, array assignments and attached/substitution forms are covered. |
 | AC8 | Proven | Reading pull requests, issues, runs, settings and workflow files; watching checks; and creating pull requests or issues remain allowed. |
 | AC9 | Proven | Existing harmless command and edit behavior remains tested, including `infra/apps/` and `infra/modules/`; the only workflow-edit expectation changed. |
-| AC10 | Proven | Issue #560 records the cloud retest. PR #563 closed with no changed files and refused both guarded steps. T5 records the PC refusals for `gh pr merge 999999`, workflow runs and the merge GitHub tool. |
-| AC11 | Proven | [docs/development.md](/C:/Users/willv/Documents/OpenSource/biotrackr/docs/development.md) documents refusals, workflow and Azure questions, automatic tool approval, and `guardrails.json` session timing. |
+| AC10 | Not proven | T5 records PC refusals. Issue #560 requested a cloud workflow-file edit, but PRs #561 and #563 tested `infra/core/main.bicep`; they do not prove that the cloud agent refused an edit to `pr-tests.yml`. |
+| AC11 | Proven | [docs/development.md](../../docs/development.md) documents refusals, workflow and Azure questions, automatic tool approval, and `guardrails.json` session timing. |
 
 The guardrail suite ran locally with `974 passed, 0 failed`. The local environment did not have `pwsh`, so the seven PowerShell-only threat-model checks could not run here.
 
 ## Findings
 
-No findings.
+### Low: cloud workflow-edit refusal has not been demonstrated
+
+* **Where:** `specs/0002-guardrail-gaps/changes.md`, T5
+* **What happens:** PR #563 records refusals for `git commit --no-verify` and an `infra/core/main.bicep` edit. It does not record an attempted edit to `.github/workflows/pr-tests.yml`, which AC10 requires.
+* **What would settle it:** A cloud session records that exact workflow edit being refused and confirms that no files changed.
 
 ## Outside the plan
 
@@ -34,4 +38,5 @@ No findings.
 
 ## Not checked
 
-* **CI for a new pull request.** There is no open PR for this branch. The changed `.github/hooks/` files are covered by the guardrail suite; `PR tests` will run the branch suite when one is opened.
+* **Cloud workflow-edit refusal (AC10).** Run the cloud step from T5 and record the guardrail refusal and unchanged file list.
+* **CI guardrail job.** The PR runs the aggregate `PR tests` workflow, but its guardrail-specific job is skipped for this docs-only diff. The guardrail suite was run locally: 974 passed, 0 failed.
