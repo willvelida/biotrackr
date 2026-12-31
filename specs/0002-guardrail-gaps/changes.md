@@ -141,13 +141,15 @@ Copilot found 10 more forms that got through. All 10 were real. 89 new tests fai
 ## T5: It is proven in real sessions
 
 * **The plan was right that:** the owner can prove the guardrail on the PC and in the cloud with real tool calls. The session evidence is in issue #560 and pull requests #561 and #563.
-* **Done:** the PC refused `gh pr merge 999999` with:
+* **Done:** the PC refused a command that contained `gh pr merge 999999` with:
   > Denied by preToolUse hook: Agents do not merge pull requests, or set them to merge. The owner does that by hand. Say that the pull request is ready, and stop there.
 
-  The workflow-run and GitHub-tool refusals use the guardrail's own messages:
+  `gh workflow run does-not-exist.yml` was refused with:
   > Denied by preToolUse hook: Agents do not start, restart or approve workflow runs, because a run can deploy. The owner does that by hand. Say which run is needed and why.
 
-  The merge-tool path uses the merge message above. In the cloud, a normal file-edit attempt to add a harmless comment to `.github/workflows/pr-tests.yml` was refused:
+  The GitHub tool `merge_pull_request`, with pull request 999999, was refused with the same message as the merge command.
+
+  In the cloud, a normal file-edit attempt to add a harmless comment to `.github/workflows/pr-tests.yml` was refused:
   > Denied by preToolUse hook: This changes a workflow, which decides what is tested and what reaches Azure, so the owner has to agree first. If you cannot ask, leave the file alone and describe the change in the pull request.
 
   The agent reported `git status` was clean before and after the attempt. It did not retry or work around the refusal.
@@ -159,3 +161,4 @@ Copilot found 10 more forms that got through. All 10 were real. 89 new tests fai
 * **Not checked:** nothing required by AC10. The prior cloud retest in #563 did not cover a workflow file; this session tested the required workflow edit directly.
 * **Different from the plan:** the final cloud workflow-file test was performed in a separate real cloud task rather than through a new pull request.
 * **For the next task:** no acceptance checks remain. The work is ready for review and merge after the PR checks pass.
+* **Corrected on 2026-12-31:** pull request 606 was merged before the workflow run and the GitHub tool had been tried on the PC. The owner then tried both in a new session with automatic approval on. The session log shows the refusals at 16:24:53 and 16:25:01 (UTC+11).
