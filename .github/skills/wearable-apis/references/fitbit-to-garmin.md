@@ -2,7 +2,7 @@
 
 ## Fitbit has been retired
 
-Google [turned off](https://developers.google.com/health/about) the Fitbit Web API and its sign-in endpoints on 2 November 2026. Requests to them now fail with HTTP 410. `Activity.Svc`, `Sleep.Svc`, `Food.Svc` and the Fitbit side of `Auth.Svc` still call `api.fitbit.com`. Do not add features to that code. The replacement for people keeping a Fitbit is the Google Health API, which is not planned here.
+Google [turned off](https://developers.google.com/health/about) the Fitbit Web API and its sign-in endpoints on 2 November 2026. Requests to them now fail with HTTP 410. `Activity.Svc`, `Sleep.Svc` and `Food.Svc` still call `api.fitbit.com`. Do not add features to that code. The replacement for people keeping a Fitbit is the Google Health API, which is not planned here.
 
 Data already in Cosmos DB is unaffected. Garmin cannot supply days before the owner wore a Garmin device.
 
@@ -62,4 +62,4 @@ Workouts: Fitbit `duration` is in milliseconds and Garmin's is in seconds. Garmi
 3. **Trends.** Decide whether charts and reports compare days across the change for the fields marked Different.
 4. **Overlap.** Choose the exact change-over day, and which device wins if both have it.
 5. **Missing fields.** Show nothing, not zero, for fields Garmin does not have. `efficiency` is used in the UI and the MCP Server.
-6. **Cleaning up.** The Fitbit token job and its secrets can go once nothing calls Fitbit.
+6. **Cleaning up.** The Fitbit login is gone from `Auth.Svc`. Each job's own Fitbit code goes when that job moves to Garmin.

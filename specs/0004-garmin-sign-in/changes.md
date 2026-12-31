@@ -70,3 +70,20 @@ Issue: [#612](https://github.com/willvelida/biotrackr/issues/612)
   * `MockHttpMessageHandlerBuilder.cs` is deleted, not trimmed. No test used any of it, before or after this change.
   * The AutoFixture package is removed from the integration tests, because only the Fitbit tests used it. The unit tests still do.
 * **For the next task:** nothing
+
+## T4: The documents describe the Garmin login
+
+* **The plan was right that:** every passage it named still described the Fitbit login. A search for other descriptions of sign-in in the README, `docs/` and the `wearable-apis` skill found one more, `docs/product.md:33`, which is in a file the task lists.
+* **Done:** the README, the architecture, product and security pages, and the Garmin notes for Copilot describe the Garmin and Withings logins. They say that the owner replaces the Garmin key every 180 days, and that no job uses the Garmin token yet. The sentences that name Fitbit as the source of activity, sleep and food are unchanged.
+* **Checks:**
+  * `git grep -n -i "auth.fitbit" -- README.md docs`, without the decision records and the diagram, prints nothing.
+  * `pwsh scripts/run-skill-evals.ps1 -Skill wearable-apis -Mode check` passes.
+  * `pwsh scripts/check-ai-bom-safety.ps1` passes.
+  * The schedules in the text match the Bicep, and the new link to Garmin's client works.
+  * `bash scripts/check-spec-scope.sh 0004` passes.
+* **Not checked:** the README's new badge, which shows no status until the Garmin workflow has run on `main`
+* **Different from the plan:** the README's coverage and test numbers are updated for both Auth rows, because they are the same project.
+* **For the next task:**
+  * T5 is for the owner, after the merge and the deployments.
+  * Task 1 in `.github/skills/wearable-apis/evals/evals.json` still asks about "the Fitbit refresh worker in Auth.Svc", which is gone. The plan does not list that file, so it is unchanged.
+  * `fitbit-to-garmin.md:60` still asks which shape to store. The owner has decided that, and it is in [research.md](research.md). Part 2 can correct it.

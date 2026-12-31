@@ -24,11 +24,13 @@ Base address: `https://personal.connectapi.garmin.com`. Every data endpoint is a
 
 3. Data calls use the access token. It lasts 24 hours, or until the key expires if that is sooner.
 
-There is no refresh token. When a token expires, exchange the key again. This differs from Fitbit and Withings, so do not copy the refresh worker in `Biotrackr.Auth.Svc` for it. A daily job can exchange the key at the start of its run.
+There is no refresh token. When a token expires, exchange the key again. `Biotrackr.Auth.Svc` does this every six hours, with the key in the secret `GarminApiKey`, and saves the token as `GarminAccessToken`. Other jobs read that token and never exchange the key themselves. Withings does have a refresh token, so do not copy its worker for Garmin.
 
 A new key has to be created by hand before the old one expires. Garmin emails about a week before. Deleting a key also stops its tokens.
 
-Not confirmed: the field names in the token response, and whether a new token cancels an earlier one.
+The token comes back as plain text, not JSON. This is how [Garmin's own client](https://github.com/garmin/connect-personal-api-python/blob/main/src/garmin_personal_api/auth.py) reads it.
+
+Not confirmed: whether a new token cancels an earlier one.
 
 ## Endpoints for Biotrackr
 

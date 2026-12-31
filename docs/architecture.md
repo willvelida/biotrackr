@@ -1,7 +1,7 @@
 ---
 title: Architecture
 description: Service topology, service type classification, APIM routing model, data flow, and the independent-build model for the 14 Biotrackr services
-ms.date: 2026-12-24
+ms.date: 2027-01-01
 ms.topic: concept
 ---
 
@@ -30,7 +30,7 @@ The service name tells you the domain. The type tells you the runtime shape, and
 |----------------------------|----------------|----------------------------------------------------------------|
 | `Biotrackr.Activity.Api`   | Domain API     | Activity data queries                                          |
 | `Biotrackr.Activity.Svc`   | Domain Service | Fitbit activity data ingestion                                 |
-| `Biotrackr.Auth.Svc`       | Domain Service | Fitbit and Withings OAuth token management                     |
+| `Biotrackr.Auth.Svc`       | Domain Service | Sign-in to Garmin and Withings                                 |
 | `Biotrackr.Chat.Api`       | AI Component   | Conversational AI agent (Claude via MAF)                       |
 | `Biotrackr.Food.Api`       | Domain API     | Nutrition data queries                                         |
 | `Biotrackr.Food.Svc`       | Domain Service | Fitbit food data ingestion                                     |
@@ -54,7 +54,7 @@ Type determines hosting and lifecycle:
 
 Two services fan out into multiple deployments, so the source tree and the infrastructure tree do not line up one to one:
 
-* `Biotrackr.Auth.Svc` deploys twice, as `auth-fitbit-service` and `auth-withings-service`, one job per provider.
+* `Biotrackr.Auth.Svc` deploys twice, as `auth-garmin-service` and `auth-withings-service`, one job per provider.
 * `Biotrackr.Reporting.Svc` deploys three times, as `reporting-service-weekly`, `-monthly`, and `-yearly`, one job per cadence.
 
 A change to either source project therefore affects several deployment templates and several workflows. Editing one and not the others produces a partial rollout that passes CI.
@@ -79,7 +79,7 @@ Route structure rationale is recorded in `docs/decision-records/2025-10-28-backe
 
 ```text
 Fitbit / Withings
-      │  (OAuth tokens refreshed by Auth.Svc, stored in Key Vault)
+      │  (Garmin and Withings tokens from Auth.Svc, stored in Key Vault)
       ▼
 Domain Services (scheduled jobs)  ──writes──▶  Cosmos DB (serverless)
                                                     │

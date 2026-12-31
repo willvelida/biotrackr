@@ -1,7 +1,7 @@
 ---
 title: Product
 description: What Biotrackr is, who it serves, the four health data domains, and the external device integrations it depends on
-ms.date: 2026-12-23
+ms.date: 2027-01-01
 ms.topic: overview
 ---
 
@@ -28,9 +28,14 @@ The domains are deliberately parallel. An Activity change usually has a Sleep, F
 
 ## External integrations
 
-Fitbit supplies activity, sleep, and food. Withings supplies vitals. Both use OAuth, and both refresh tokens expire. Token lifecycle for both providers is owned by a single service, `Biotrackr.Auth.Svc`, which refreshes tokens on a schedule and writes them to Key Vault. No ingestion service refreshes its own token.
+Fitbit supplies activity, sleep, and food. Withings supplies vitals. Garmin is taking over from Fitbit, whose API was turned off in November 2026. Biotrackr signs in to Garmin, but no job fetches data from it yet.
 
-That centralisation matters: if a domain service starts failing with authorisation errors, the fault is almost always in the token refresh path, not in the domain service.
+A single service, `Biotrackr.Auth.Svc`, signs in to the providers on a schedule and writes the tokens to Key Vault. No ingestion service gets its own token.
+
+* **Garmin** has no refresh token. The service exchanges the owner's personal key for a new token every six hours. The owner replaces the key by hand every 180 days.
+* **Withings** uses OAuth. The service refreshes its tokens every two hours, and the refresh token can expire.
+
+That centralisation matters: if a domain service starts failing with authorisation errors, the fault is almost always in `Biotrackr.Auth.Svc` or an expired Garmin key, not in the domain service.
 
 ## AI capabilities
 
