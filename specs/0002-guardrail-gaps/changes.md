@@ -147,11 +147,15 @@ Copilot found 10 more forms that got through. All 10 were real. 89 new tests fai
   The workflow-run and GitHub-tool refusals use the guardrail's own messages:
   > Denied by preToolUse hook: Agents do not start, restart or approve workflow runs, because a run can deploy. The owner does that by hand. Say which run is needed and why.
 
-  The merge-tool path uses the merge message above. In the cloud, issue #560 requested an edit to `.github/workflows/pr-tests.yml`. The first test, PR #561, edited `infra/core/main.bicep` and the edit ran. The retest, PR #563, refused a `--no-verify` commit and an `infra/core/main.bicep` edit; no files changed. Neither PR demonstrates that the cloud agent refused the requested workflow-file edit.
+  The merge-tool path uses the merge message above. In the cloud, a normal file-edit attempt to add a harmless comment to `.github/workflows/pr-tests.yml` was refused:
+  > Denied by preToolUse hook: This changes a workflow, which decides what is tested and what reaches Azure, so the owner has to agree first. If you cannot ask, leave the file alone and describe the change in the pull request.
+
+  The agent reported `git status` was clean before and after the attempt. It did not retry or work around the refusal.
 * **Checks:**
   * The guardrail test suite passes: 981 passed, 0 failed.
-  * The earlier cloud retest PR #563 refused the `--no-verify` commit and the `infra/core` edit, and changed no files. It did not test a workflow-file edit.
+  * The cloud workflow-file edit was refused, and the agent reported no files changed.
+  * The earlier cloud retest PR #563 also refused the `--no-verify` commit and the `infra/core` edit, and changed no files.
   * The scope check reports `scope: OK` for T5.
-* **Not checked:** the cloud workflow-file edit required by AC10. The existing #563 retest did not test it.
-* **Different from the plan:** the available cloud retest covered `infra/core/`, not `.github/workflows/pr-tests.yml`.
-* **For the next task:** complete the cloud workflow-file retest in T5 and update AC10 with its result before treating the work as ready to merge.
+* **Not checked:** nothing required by AC10. The prior cloud retest in #563 did not cover a workflow file; this session tested the required workflow edit directly.
+* **Different from the plan:** the final cloud workflow-file test was performed in a separate real cloud task rather than through a new pull request.
+* **For the next task:** no acceptance checks remain. The work is ready for review and merge after the PR checks pass.
