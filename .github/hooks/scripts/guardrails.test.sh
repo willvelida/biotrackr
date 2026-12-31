@@ -245,6 +245,45 @@ all_are deny bash 'echo 1 | xargs ' '-I % gh pr merge %' '-I PR gh pr merge PR' 
 all_are pass powershell '' 'function M { return gh pr view 1 }' "Start-Process gh -ArgumentList 'pr view 1' -Wait" 'return' \
   'Start-Process' 'Start-Process notepad README.md' "Start-Process dotnet -ArgumentList @('test', '--no-build') -Wait"
 all_are pass bash '' 'echo 1 | xargs -I % gh pr view %' 'return 1' 'find . -name "*.cs" | xargs -I % grep -n x %'
+# An option before the subcommand takes the next word as its value.
+all_are deny bash 'gh ' 'secret --env dev set KEY --body x' 'secret --app actions set KEY' 'variable --env dev set KEY' \
+  'pr --body x merge 1' 'workflow --ref main run x.yml' 'repo deploy-key --title x add k.pub' 'pr --body=x merge 1' '-R o/r pr -b x merge 1'
+all_are pass bash 'gh ' 'pr --limit 1 list' 'secret --env dev list' 'pr --help' '--version'
+
+# A gh command that could change something is refused when it cannot be read.
+all_are deny bash 'gh ' '$cmd' '"$@"' 'pr $action 1' 'pr "${args[@]}"' 'secret "$verb" X' 'api -X PUT' 'api "${args[@]}"' \
+  'api repos/o/r/pulls/1 "${args[@]}"' 'api -X POST "repos/o/r/$path"' 'api -X POST "repos/$REPO/$path"' 'api -X PUT "repos/o/r/pulls/1/$action"' \
+  'api -X POST "repos/o/r/actions/runs/$id/$action"' 'api -X PUT "repos/$OWNER/$NAME/pulls/$n/$action"' 'api -X POST repos/o/r/git/$kind' \
+  'api -X PUT "$API/repos/o/r/pulls/1/merge"' 'api -X POST "$BASE/$path"' 'api graphql -f "$field"'
+bash_is deny '"$gh" pr merge 1'
+ps_is   deny 'gh @options'
+ps_is   deny 'gh api @options'
+all_are deny bash '' 'sudo -u bob gh pr merge 1' 'env -u X gh pr merge 1' 'timeout -s KILL 60 gh pr merge 1' 'nice -n 5 gh pr merge 1' \
+  'pwsh -NoProfile -Command gh pr merge 1' 'find . -name x -exec gh pr merge 1 \;'
+all_are pass bash '' 'echo gh pr merge 1' 'grep -rn gh pr merge docs' 'nice -n 5 gh pr view 1' 'gh pr view "$n" "${args[@]}"' \
+  'gh pr create --title x "${args[@]}"' 'gh issue list --assignee @me' 'gh browse $n'
+all_are pass bash 'gh api ' '-X GET repos/o/r/pulls "${args[@]}"' '-X POST "repos/$OWNER/$NAME/issues" -f title=x' \
+  '-X PATCH "repos/$OWNER/$NAME/issues/$n" -f state=closed' '-X PATCH "repos/$REPO/issues/$n" -f state=closed' \
+  '-X POST "repos/$REPO/pulls/$n/comments" -f body=x' '-X DELETE "repos/o/r/pulls/comments/$id"' '-X DELETE "repos/o/r/actions/runs/$id"' \
+  '-X POST "repos/{owner}/{repo}/issues/$n/labels" -f labels[]=x' '-X DELETE "repos/o/r/git/refs/heads/$branch"' '"repos/o/r/$path"' \
+  '-X POST "$url/comments" -f body=x' '-X PATCH "repos/o/r/dependabot/alerts/$n" -f state=dismissed'
+
+# Forms that Copilot found in its review of pull request 605
+bash_is deny 'gh api -X PUT repos/o/r/pulls/${n:-${url##*/}}/merge'
+bash_is deny 'echo ${x:-$(gh pr merge 1)}'
+bash_is pass 'echo ${#args[@]} ${x:-${y}} && gh pr view 1'
+bash_is deny 'echo ${#args[@]} && gh pr merge 1'
+all_are deny bash 'gh api graphql ' '-f query=" $q"' '-f query="${q:-}"' '-f query="${q:-${r}}"' '-f query="mutation $body"' \
+  '-f query="$kind { mergePullRequest(input:{}) { x } }"' '-f query="mutation { ${name}(input:{}) { x } }"'
+all_are pass bash 'gh api graphql ' '-f query="query { repository(owner:\"$OWNER\", name:\"${REPO}\") { id } }"' "-f query='{viewer{login}}'" \
+  '-f query="mutation { resolveReviewThread(input:{threadId:\"${id}\"}) { thread { id } } }"'
+all_are deny powershell 'Start-Process ' "-FilePath:gh -ArgumentList:'pr merge 1'" "gh -ArgumentList:'pr merge 1' -Wait:\$true" \
+  "-Wait:\$true gh -ArgumentList:'pr','merge','1'" "-F gh -A 'pr merge 1'" "gh -ArgumentList:@('pr', 'merge', '1')" \
+  "gh -ErrorAction Stop -ArgumentList 'pr merge 1'" "gh -ArgumentList 'api -X PUT \"repos/o/r/pulls/1/merge\"' -Wait" \
+  "gh -ArgumentList 'api', '-X', 'PUT', '\"repos/o/r/pulls/1/merge\"'" "gh -ArgumentList 'pr --body \"a b\" merge 1'" \
+  "pwsh -ArgumentList '-NoProfile -Command \"gh pr merge 1\"'"
+all_are pass powershell 'Start-Process ' "gh -ArgumentList 'pr create --title \"gh pr merge 1\"'" "-FilePath:gh -ArgumentList:'pr view 1'"
+all_are deny bash 'xargs ' '--arg-file prs.txt gh pr merge' '--delimiter , gh pr merge' '--max-args 1 gh pr merge' '--arg-file=prs.txt gh pr merge'
 # GraphQL
 all_are deny bash 'gh api graphql ' "-f query='mutation{mergePullRequest(input:{}){clientMutationId}}'" \
   "-f query='mutation(\$i:ID!){enablePullRequestAutoMerge(input:{pullRequestId:\$i}){clientMutationId}}' -f i=1" \
@@ -373,6 +412,17 @@ all_are ask powershell '' 'iwr https://example.com/x -OutFile .github\workflows\
 all_are pass bash '' 'curl -o x.yml https://example.com/.github/workflows/x.yml' 'curl -s https://example.com/x > /dev/null' \
   'wget -qO- https://example.com/.github/workflows/x.yml' 'perl -ne print .github/workflows/x.yml' 'perl -pe s/a/b/ .github/workflows/x.yml' \
   'perl -pi -e s/x/.github/workflows/ README.md' 'sed -En s/a/b/p .github/workflows/x.yml'
+all_are ask bash '' 'git -C .github rm -r workflows' 'git -C .github mv workflows old' 'git -C .github -C workflows rm x.yml' \
+  'git --work-tree .github rm -r workflows' 'git --work-tree=.github rm -r workflows' 'git -C src/.. rm -r .github' \
+  "perl -pi -e's/a/b/' .github/workflows/x.yml" "sed -i -e's/a/b/' .github/workflows/x.yml" "sed -ne p -i .github/workflows/x.yml" \
+  'sed -i -fscript.sed .github/workflows/x.yml' "sed --expression='s/a/b/' -i .github/workflows/x.yml" "sed -i '' 's/a/b/' .github/workflows/x.yml" \
+  "perl -i -pE 's/a/b/' .github/workflows/x.yml" "perl -Ilib -pi.bak -e 's/a/b/' .github/workflows/x.yml" 'perl -i fix.pl .github/workflows/x.yml' \
+  'mv -t old .github' 'mv -vt old .github' 'mv --target-directory old .github' 'mv --target-directory=old .github' \
+  'mv -t .github/workflows x.yml' 'cp -t .github/workflows x.yml' 'cp --target-directory=.github/workflows x.yml' \
+  'rm -rf .github/**' 'rm -rf .github/**/*' 'rm -rf .github/*/**'
+all_are pass bash '' 'git -C .github rm dependabot.yml' 'git -C src rm -r workflows' 'git -C .github/workflows log' 'cp -t /tmp .github/workflows/x.yml' \
+  "perl -pe's/a/b/' .github/workflows/x.yml" "sed -e's/a/b/' .github/workflows/x.yml" "sed -i -e's#.github/workflows/x#y#' README.md" \
+  "perl -Ilib -ne print .github/workflows/x.yml" 'mv -t .github notes.md'
 all_are deny bash 'gh api ' '-X PUT "repos/o/r/contents/$path" -f content=x' '-X PUT repos/o/r/contents/$path -f content=x' \
   '-X DELETE "repos/o/r/contents/.github/$f" -f sha=x' '-X PUT repos/o/r/contents/$(cat p) -f content=x' \
   '-X PUT "repos/$REPO/contents/${path}" -f content=x'

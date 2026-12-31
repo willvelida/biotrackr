@@ -22,6 +22,7 @@ Copilot has its own guardrail in `.github/hooks/`, which needs no setup. It runs
 * It refuses attempts to skip the git hooks, force push, load secrets with `pull-dev-secrets.sh`, or delete the repository, `src`, your home folder or a drive.
 * It refuses to merge a pull request or set one to merge by itself, to start, restart or approve a workflow run, to change the repository's settings on GitHub, and to print your GitHub login. You do these by hand, even if you told the agent to.
 * It refuses calls to GitHub's API that commit files without showing which ones, because one could be a workflow. The agent should commit with `git` instead.
+* It refuses a `gh` command that could change something when it cannot tell what, such as `gh pr $action 1`. The agent should write the command out in full.
 * It asks you before Azure changes, and before edits to any workflow, `infra/core/` or the guardrail itself. It can only ask on Windows. The cloud agent ignores "ask", so there, and on macOS and Linux, these are refused.
 
 **A chat that approves tools automatically also answers those questions for you.** Turn that off before you give an agent work on Azure, `infra/core/` or workflows. What it refuses stays refused.

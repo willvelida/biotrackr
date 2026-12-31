@@ -159,7 +159,7 @@ function block_end(s, i, ps, opener, closer,   n, c, open, quote, word, start) {
     else if (quote == "\"" && substr(s, i, 2) == "$(") i = block_end(s, i + 2, ps, "(", ")")
     else if (quote != "") { if (c == quote) quote = "" }
     # A quote or a bracket in a comment does not count.
-    else if (c == "#" && (i == start || substr(s, i - 1, 1) ~ /[ \t\n;|&(]/)) {
+    else if (c == "#" && ((i == start && opener == "(") || substr(s, i - 1, 1) ~ /[ \t\n;|&(]/)) {
       while (i < n && substr(s, i + 1, 1) != "\n") i++
     }
     else if (!ps && substr(s, i, 3) == "<<<") i += 2
@@ -278,7 +278,7 @@ function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, i
     }
 
     # A list of texts after -ArgumentList is not a command.
-    if (ps && c == "@" && d == "(" && count && tolower(T[count]) ~ /^-arg/ &&
+    if (ps && c == "@" && d == "(" && tolower(has ? word : T[count]) ~ (has ? "^-a[a-z]*:$" : "^-a[a-z]*:?$") &&
         substr(s, i + 2, 80) ~ /^[ \t\r\n]*["\047]/) { i += 2; continue }
 
     # The result of a command is part of the word around it, as in repos/$(cat x)/merges.
@@ -293,9 +293,16 @@ function split_commands(s, ps, depth,   n, i, c, d, q, e, word, has, count, T, i
       continue
     }
 
+    # One ${...} can hold another, or a command.
     if (c == "$" && d == "{") {
-      q = index(substr(s, i), "}")
-      if (q) { word = word substr(s, i, q); has = 1; i += q; continue }
+      q = ps ? n + 1 : block_end(s, i + 2, ps, "{", "}")
+      if (q > n) { q = index(substr(s, i), "}"); q = q ? i + q - 1 : n + 1 }
+      if (q <= n) {
+        inner = substr(s, i, q - i + 1); word = word inner; has = 1; i = q + 1
+        q = index(inner, "$(")
+        if (q && depth < 4) split_child(substr(inner, q + 2), ps, depth + 1, ps)
+        continue
+      }
     }
 
     # Bash here-document: remember the end word, read the body at the newline.
@@ -454,6 +461,10 @@ resolve() {
   canonical "$path" "$CURRENT"
 }
 
+enter_folder() {
+  if resolve "$1"; then CURRENT="$REPLY"; else CURRENT="/unknown/folder"; fi
+}
+
 readonly ASK_WORKFLOW="This changes a workflow, which decides what is tested and what reaches Azure, so the owner has to agree first. If you cannot ask, leave the file alone and describe the change in the pull request."
 
 # Used for edits, and for commands that write to or delete a file.
@@ -484,15 +495,19 @@ readonly BYPASS="Do not bypass the git hooks. Fix what they report, then check w
 check_git() {
   local sub="" word lower i
   local -a args=("$@")
+  # git -C changes the folder for this command only.
+  local CURRENT="$CURRENT"
 
   for (( i = 0; i < ${#args[@]}; i++ )); do
     word="${args[i]}"; lower="${word,,}"
     case "$word" in
+      -C|--work-tree) enter_folder "${args[i+1]:-}"; i=$(( i + 1 )) ;;
+      --work-tree=*) enter_folder "${word#*=}" ;;
       -c)
         lower="${args[i+1]:-}"; lower="${lower,,}"
         [[ "$lower" != core.hookspath=* || "$lower" == core.hookspath=.githooks ]] || deny "$BYPASS"
         i=$(( i + 1 )) ;;
-      -C|--git-dir|--work-tree|--namespace) i=$(( i + 1 )) ;;
+      --git-dir|--namespace) i=$(( i + 1 )) ;;
       -*) ;;
       *) sub="$lower"; break ;;
     esac
@@ -594,7 +609,7 @@ readonly NO_RUN="Agents do not start, restart or approve workflow runs, because 
 readonly NO_SETTINGS="Agents do not change the settings of the repository on GitHub. The owner does that by hand. Describe the change you need."
 readonly NO_LOGIN="This prints the login of the owner. Use gh for GitHub and git for pushing, which sign in by themselves."
 readonly NO_ALIAS="Agents do not add names for gh commands, because the guardrail would not know them. Write the command in full."
-readonly NO_GUESS="The guardrail cannot see what this call would change. Write the address and the query in the command itself, not in a variable or a file."
+readonly NO_GUESS="The guardrail cannot see what this would change. Write the subcommand, the address and the query in the command itself, not in a variable or a file."
 readonly USE_GIT="This commits files straight to GitHub, where the guardrail cannot see which ones. Commit with git and push instead."
 readonly USE_GH="Agents only read from the GitHub API with this tool. To change something, use gh, which the guardrail can check."
 
@@ -604,13 +619,18 @@ check_github() {
   for (( i = 0; i < ${#args[@]}; i++ )); do
     word="${args[i]}"
     case "$word" in
-      -R|--repo|--hostname) i=$(( i + 1 )) ;;
+      -h|--help|--version|-*=*) ;;
+      # gh takes the word after any other option as its value, until it has a subcommand.
+      -?|--*) i=$(( i + 1 )) ;;
       -*) ;;
       *)
         names+=("${word,,}")
         if [[ "${names[0]}" == api ]]; then check_api "${args[@]:i+1}"; return; fi ;;
     esac
   done
+  case "${names[0]:-} ${names[1]:-}" in
+    [@$]*|pr\ [@$]*|run\ [@$]*|workflow\ [@$]*|repo\ [@$]*|secret\ [@$]*|variable\ [@$]*|alias\ [@$]*|auth\ [@$]*) deny "$NO_GUESS" ;;
+  esac
   case "${names[0]:-} ${names[1]:-} ${names[2]:-}" in
     'pr merge '*) deny "$NO_MERGE" ;;
     'run rerun '*|'workflow run '*) deny "$NO_RUN" ;;
@@ -645,7 +665,7 @@ hide_variables() {
 
 # gh api [options] <address>
 check_api() {
-  local word name value method="" sends=0 hidden=0 query="" has_query=0 address=""
+  local word name value method="" sends=0 hidden=0 query="" has_query=0 address="" list=0 owner repo rest sure=1
   while (( $# )); do
     word="$1"; shift
     case "$word" in
@@ -661,6 +681,8 @@ check_api() {
         name="-${word:0:1}"; value="${word:1}"
         if [[ -n "$value" ]]; then value="${value#=}"
         else value="${1:-}"; (( $# == 0 )) || shift; fi ;;
+      # A list of arguments in a variable can hold anything, such as another method.
+      @[a-zA-Z_]*|*'[@]'*|*'[*]'*|'$@'|'$*') list=1; continue ;;
       *) [[ -n "$address" ]] || address="$word"; continue ;;
     esac
     case "$name" in
@@ -676,22 +698,35 @@ check_api() {
   address="${address#https://api.github.com}"; address="${address%%\?*}"
   while [[ "$address" == /* ]]; do address="${address#/}"; done
   address="${address%/}"
-  if [[ "$address" == graphql ]]; then check_graphql "$query" "$has_query" "$hidden"; return; fi
+  if [[ "$address" =~ ^[$][^/]*/((repos|repositories)/.*|graphql)$ ]]; then address="${BASH_REMATCH[1]}"; fi
+  (( ! list )) || [[ "$method" == GET ]] || deny "$NO_GUESS"
+  if [[ "$address" == graphql ]]; then check_graphql "$query" "$has_query" "$(( hidden || (sends && ! has_query) ))"; return; fi
 
   [[ -n "$method" ]] || { if (( sends )); then method=POST; else method=GET; fi; }
-  [[ -n "$address" && "$method" != GET && "$method" != HEAD ]] || return 0
-  [[ ! "$address" =~ ^(repos/)?[$][^/]*$ ]] || deny "$NO_GUESS"
+  [[ "$method" != GET && "$method" != HEAD ]] || return 0
+  # A write is refused when it is not clear what it writes to.
+  word="${address//\{owner\}/}"; word="${word//\{repo\}/}"; word="${word//\{branch\}/}"
+  [[ -n "$address" && "$word" != *[\"\'{}[:space:]]* && ! "$address" =~ ^(repos/)?[$][^/]*$ ]] || deny "$NO_GUESS"
 
-  if [[ "$address" =~ ^(repos/[^/]+/[^/]+|repositories/[^/]+)(/.*)?$ ]]; then
-    check_address "$method" "${BASH_REMATCH[2]}"
+  if [[ "$address" =~ ^repositories/[^/]+(/.*)?$ ]]; then check_address "$method" "${BASH_REMATCH[1]}" 1; fi
+  # One variable can hold the owner and the name, or everything before the rest. So
+  # repos/$x/issues/$n is read both ways, and only the likely one has to be clear.
+  if [[ "$address" =~ ^repos/([^/]+)/([^/]+)(/.*)?$ ]]; then
+    owner="${BASH_REMATCH[1]}"; repo="${BASH_REMATCH[2]}"; rest="${BASH_REMATCH[3]}"
+    if [[ "$owner" == *'$'* && "$repo" != *'$'* ]]; then sure=0; fi
+    if [[ "$owner" == *'$'* && "$repo" == *'$'* && -z "$rest" ]]; then deny "$NO_GUESS"; fi
+    check_address "$method" "$rest" "$sure"
   fi
-  # One variable can hold the owner and the name, or everything before the rest.
-  if [[ "$address" =~ ^(repos/)?[$][^/]*(/.+)$ ]]; then check_address "$method" "${BASH_REMATCH[2]}"; fi
+  if [[ "$address" =~ ^(repos/)?[$][^/]*(/.+)$ ]]; then
+    rest="${BASH_REMATCH[2]}"; sure=1
+    if [[ -n "${BASH_REMATCH[1]}" && "$rest" =~ ^/[^/]*[$] ]]; then sure=0; fi
+    check_address "$method" "$rest" "$sure"
+  fi
 }
 
-# The rest of the address, after the repository
+# check_address <method> <the address after the repository> <1 if it has to be clear>
 check_address() {
-  local id='[^/]+' rest="$2"
+  local id='[^/]+' rest="$2" sure="$3" unclear='[^/]*[$][^/]*'
   # A POST to the repository itself does not exist. It is seen here when a variable
   # holds the owner and the name, as in repos/$REPO/issues.
   if [[ -z "$rest" ]]; then [[ "$1" == POST ]] || deny "$NO_SETTINGS"; return 0; fi
@@ -704,6 +739,11 @@ check_address() {
   [[ ! "$rest" =~ ^/(branches/$id/protection|rulesets|environments|hooks|keys|collaborators|invitations|autolinks|topics|transfer|pages|properties|interaction-limits|vulnerability-alerts|automated-security-fixes|private-vulnerability-reporting|immutable-releases|actions/(permissions|policies|secrets|variables|oidc|runners)|(dependabot|codespaces|agents)/secrets|agents/variables)(/.*)?$ ]] ||
     deny "$NO_SETTINGS"
   [[ ! "$rest" =~ ^/git/trees$ ]] || deny "$USE_GIT"
+  # A variable can stand for a number or a name, but not for the part that says what is changed.
+  if (( sure )); then
+    [[ ! "$rest" =~ ^/($unclear(/.*)?|(pulls/([0-9]+|$unclear)|branches/$id|actions/(runs|workflows|jobs)/$id|check-(runs|suites)/$id)/$unclear|(git|actions|actions/cache|code-scanning|code-quality|copilot|copilot/code-review|dependabot|codespaces|agents)/$unclear(/.*)?)$ ]] ||
+      deny "$NO_GUESS"
+  fi
   if [[ "$rest" == /contents/* ]]; then
     [[ "$rest" != *'$'* ]] || deny "$NO_GUESS"
     rest="${rest#/contents/}"; check_path "${rest//%2f//}"
@@ -715,10 +755,12 @@ check_graphql() {
   local query="${1,,}" has_query="$2" hidden="$3"
   (( ! hidden )) || deny "$NO_GUESS"
   (( has_query )) || return 0
-  if [[ -z "$query" || "$query" == @* || "$query" =~ ^[$][a-z0-9_:.{}]*$ || "$query" == *'$('* || "$query" == *'`'* ]]; then
-    deny "$NO_GUESS"
-  fi
+  [[ "$query" != *'$('* && "$query" != *'`'* ]] || deny "$NO_GUESS"
+  # A variable can hold a value, but not the kind of query, all of it, or the name of a mutation.
+  hide_variables "$query"; query="$REPLY"
+  [[ "$query" == *'{'* && ! "$query" =~ ^[[:space:]]*[@$] ]] || deny "$NO_GUESS"
   [[ "$query" == *mutation* ]] || return 0
+  [[ ! "$query" =~ [{][[:space:]]*[$] ]] || deny "$NO_GUESS"
   [[ ! "$query" =~ mergepullrequest|mergebranch|pullrequestautomerge|pullrequestagentmerge|enqueuepullrequest ]] || deny "$NO_MERGE"
   [[ "$query" != *createcommitonbranch* ]] || deny "$USE_GIT"
   [[ ! "$query" =~ approvedeployments|rerequestchecksuite ]] || deny "$NO_RUN"
@@ -778,23 +820,56 @@ check_web() {
   (( ! body || as_query )) || deny "$USE_GH"
 }
 
+# sed and perl only change a file with -i. Their short options can be joined, and a
+# value can be attached, as in perl -pi -e's/a/b/'.
+check_in_place() {
+  local name="$1" word letter in_place=0 script_given=0
+  local -a files=()
+  shift
+  while (( $# )); do
+    word="$1"; shift
+    case "$word" in
+      --expression=*|--file=*) script_given=1 ;;
+      --expression|--file) script_given=1; (( $# == 0 )) || shift ;;
+      --in-place*) in_place=1 ;;
+      --*) ;;
+      -?*)
+        word="${word#-}"
+        while [[ -n "$word" ]]; do
+          letter="${word:0:1}"; word="${word:1}"
+          case "$name$letter" in
+            sedi|perli) in_place=1; break ;;
+            sede|sedf|perle|perlE) script_given=1; [[ -n "$word" || $# -eq 0 ]] || shift; break ;;
+            sedl|perlI) [[ -n "$word" || $# -eq 0 ]] || shift; break ;;
+            perl[CDFMmx]) break ;;
+          esac
+        done ;;
+      *) files+=("$word") ;;
+    esac
+  done
+  (( in_place )) || return 0
+  (( script_given )) || files=("${files[@]:1}")
+  for word in ${files[@]+"${files[@]}"}; do check_path "$word"; done
+}
+
 # Checks the files a command would change. Copying only changes the last one.
 check_writes() {
-  local name="$1" word in_place=0 script_given=0 destination=""
+  local name="$1" word destination=""
   local -a files=() pieces=()
   shift
   while (( $# )); do
     word="$1"
-    # Short options can be joined, as in perl -pi -e and sed -Ei.
-    if [[ "$name" == sed || "$name" == perl ]]; then
-      [[ ! "$word" =~ ^-[0-9a-df-zE]*i ]] || in_place=1
-      if [[ "$word" =~ ^-[0-9a-hj-zE]+e$ ]]; then script_given=1; shift 2 || shift; continue; fi
+    if [[ "$name" =~ ^(mv|cp|ln|install)$ ]]; then
+      case "$word" in
+        --target-directory=*) destination="${word#*=}"; shift; continue ;;
+        --target-directory) destination="${2:-}"; shift 2 || shift; continue ;;
+      esac
+      if [[ "$word" =~ ^-[a-zA-Z]*t$ ]]; then destination="${2:-}"; shift 2 || shift; continue; fi
+      if [[ "$word" == -t?* ]]; then destination="${word#-t}"; shift; continue; fi
     fi
     case "${word,,}" in
       -destination) destination="${2:-}"; shift ;;
       -value|-encoding|-itemtype|-type|-filter|-include|-exclude) [[ $# -lt 2 ]] || shift ;;
-      -i*|--in-place*) in_place=1 ;;
-      -e|-f|--expression|--file) script_given=1; [[ ! "$name" =~ ^(sed|perl)$ || $# -lt 2 ]] || shift ;;
       of=*) files+=("${word#*=}") ;;
       -*) ;;
       *) IFS=, read -ra pieces <<< "$word"; files+=(${pieces[@]+"${pieces[@]}"}) ;;
@@ -802,9 +877,6 @@ check_writes() {
     shift
   done
   case "$name" in
-    sed|perl)
-      (( in_place )) || return 0
-      (( script_given )) || files=("${files[@]:1}") ;;
     cp|copy|copy-item|cpi|ln|install)
       if [[ -n "$destination" ]]; then files=("$destination")
       elif (( ${#files[@]} )); then files=("${files[${#files[@]}-1]}"); fi ;;
@@ -822,7 +894,8 @@ check_writes() {
   esac
   for word in ${files[@]+"${files[@]}"}; do
     word="${word//\\//}"
-    canonical "${word%/\*}" "$CURRENT"
+    while [[ "$word" == */'*' || "$word" == */'**' ]]; do word="${word%/*}"; done
+    canonical "$word" "$CURRENT"
     [[ "$REPLY" != */.github ]] || ask "$ASK_WORKFLOW"
   done
 }
@@ -856,29 +929,53 @@ check_delete() {
   done
 }
 
+# Splits one text into WORDS the way Windows does for a program: at spaces, except in "...".
+split_text() {
+  local text="$1" word="" char quoted=0 has=0 i
+  WORDS=()
+  for (( i = 0; i < ${#text}; i++ )); do
+    char="${text:i:1}"
+    if [[ "$char" == \\ && "${text:i+1:1}" == \" ]]; then word+='"'; has=1; i=$(( i + 1 ))
+    elif [[ "$char" == \" ]]; then quoted=$(( ! quoted )); has=1
+    elif [[ "$char" == [[:space:]] ]] && (( ! quoted )); then
+      if (( has )); then WORDS+=("$word"); fi
+      word=""; has=0
+    else word+="$char"; has=1; fi
+  done
+  if (( has )); then WORDS+=("$word"); fi
+}
+
 # Start-Process <program> [-ArgumentList <text>[, <text>...]]
+# PowerShell takes any short form that is clear, and -Name:value.
 check_start() {
-  local word program="" more=0
-  local -a arguments=() pieces=()
+  local word program="" text="" more=0 attached
+  local -a WORDS=()
   while (( $# )); do
     word="$1"; shift
     if (( ! more )); then
+      attached=0
+      if [[ "$word" =~ ^(-[a-zA-Z]+):(.*)$ ]]; then
+        word="${BASH_REMATCH[1]}"
+        if [[ -n "${BASH_REMATCH[2]}" ]]; then set -- "${BASH_REMATCH[2]}" "$@"; attached=1; fi
+      fi
       case "${word,,}" in
-        -fi*) program="${1:-}"; (( $# == 0 )) || shift; continue ;;
-        -ar*) more=1; continue ;;
-        -wo*|-redirect*|-verb|-wi*|-cr*|-en*) (( $# == 0 )) || shift; continue ;;
-        -*) continue ;;
+        -f*) program="${1:-}"; (( $# == 0 )) || shift; continue ;;
+        -a*) more=1; continue ;;
+        -wo*|-wi*|-r*|-verb|-c*|-e*|-o*) (( $# == 0 )) || shift; continue ;;
+        -*) (( ! attached )) || shift; continue ;;
       esac
       if [[ -z "$program" ]]; then program="$word"; continue; fi
     fi
     # The next word is part of the same list when there is a comma between them.
     more=0; if [[ "$word" == *, || "${1:-}" == ,* ]]; then more=1; fi
-    read -ra pieces <<< "${word//,/ }"
-    arguments+=(${pieces[@]+"${pieces[@]}"})
+    text+=" ${word//,/ }"
   done
-  [[ -z "$program" ]] || check_command "$program" ${arguments[@]+"${arguments[@]}"}
+  [[ -n "$program" ]] || return 0
+  split_text "$text"
+  # Another shell splits its own text again.
+  case "${program,,}" in *pwsh*|*powershell*|*cmd*|*bash*|wsl*) split_text "${WORDS[*]}" ;; esac
+  check_command "$program" ${WORDS[@]+"${WORDS[@]}"}
 }
-
 check_command() {
   local -a words=("$@")
   local i=0 name word previous=""
@@ -889,7 +986,7 @@ check_command() {
     if [[ "$word" == [Bb][Ii][Oo][Tt][Rr][Aa][Cc][Kk][Rr]_SKIP_HOOKS=* ]]; then deny "$BYPASS"; fi
     if [[ "$word" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then i=$(( i + 1 )); continue; fi
     # These options of xargs take a value.
-    if [[ "$previous" == xargs && "$word" =~ ^-[0oprtx]*[adEILnPs]$ ]]; then i=$(( i + 2 )); continue; fi
+    if [[ "$previous" == xargs && "$word" =~ ^(-[0oprtx]*[adEILnPs]|--(arg|del|max-[apc]|proc)[a-z-]*)$ ]]; then i=$(( i + 2 )); continue; fi
     # In ($a, $b) = command, the parser has already cut off what is in the brackets.
     case "${word,,}" in
       sudo|env|command|exec|time|nohup|then|do|else|if|while|until|'!'|xargs|timeout|wsl|return|=)
@@ -942,20 +1039,21 @@ check_command() {
       case "$name" in new-item|ni|set-content) check_writes "$name" ${words[@]+"${words[@]}"} ;; esac ;;
     git) check_git ${words[@]+"${words[@]}"} ;;
     az|azd) check_azure "$name" ${words[@]+"${words[@]}"} ;;
-    gh) check_github ${words[@]+"${words[@]}"} ;;
+    gh|'$gh'|'${gh}') check_github ${words[@]+"${words[@]}"} ;;
     curl|wget) check_web "$name" ${words[@]+"${words[@]}"} ;;
     start-process|saps|start) check_start ${words[@]+"${words[@]}"} ;;
     invoke-restmethod|irm|invoke-webrequest|iwr) check_web powershell ${words[@]+"${words[@]}"} ;;
     rm|remove-item|ri|del|erase|rd|rmdir)
       check_delete "$name" ${words[@]+"${words[@]}"}
       check_writes "$name" ${words[@]+"${words[@]}"} ;;
-    sed|perl|tee|tee-object|truncate|dd|cp|copy|copy-item|cpi|mv|move|move-item|mi|ln|install|\
+    sed|perl) check_in_place "$name" ${words[@]+"${words[@]}"} ;;
+    tee|tee-object|truncate|dd|cp|copy|copy-item|cpi|mv|move|move-item|mi|ln|install|\
     add-content|ac|out-file|clear-content|clc|rename-item|rni)
       check_writes "$name" ${words[@]+"${words[@]}"} ;;
     cd|chdir|pushd|set-location|sl|push-location)
       for word in ${words[@]+"${words[@]}"}; do
         [[ "$word" != -* ]] || continue
-        if resolve "$word"; then CURRENT="$REPLY"; else CURRENT="/unknown/folder"; fi
+        enter_folder "$word"
         break
       done ;;
     pull-dev-secrets.sh|bash|sh|zsh|source|.)
@@ -963,6 +1061,13 @@ check_command() {
         word="${word//\\//}"
         [[ "${word##*/}" != pull-dev-secrets.sh ]] ||
           deny "Agents do not load secrets. Use made-up values in tests, or ask the owner to run it themselves."
+      done ;;
+    echo|printf|write-*|grep|rg|select-string|sls) ;;
+    # Another command can start gh, as in: nice -n 5 gh pr view 1
+    *)
+      for (( i = 0; i < ${#words[@]}; i++ )); do
+        word="${words[i],,}"; word="${word//\\//}"; word="${word##*/}"
+        if [[ "$word" == gh || "$word" == gh.exe ]]; then check_github "${words[@]:i+1}"; break; fi
       done ;;
   esac
 }
