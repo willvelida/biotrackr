@@ -117,3 +117,23 @@ These fix the findings of the second review in [review.md](review.md). 37 new te
   * 7,329 different commands from past sessions on the owner's PC use something this change touches. They were sent to the script before and after it, and every one got the same answer. Nothing was run.
 * **Not checked:** a real session. T5 does that.
 * **For the next task:** this needs another review in a fresh session. T5 starts after the merge.
+
+## Copilot's review of pull request 605, 2026-12-31
+
+Copilot found 10 more forms that got through. All 10 were real. 89 new tests failed before the change: 86 let something through, and 3 asked about something harmless.
+
+* **Done:** each of these is now refused, or is a question when it changes a workflow:
+  * An option before the subcommand, as in `gh secret --env dev set KEY`. This also hid merges and workflow runs, which the review did not say.
+  * `git -C .github rm -r workflows`, and the same with `--work-tree`
+  * A value attached to its option, as in `sed -i -e's/a/b/'`
+  * `Start-Process` with `-Name:value`, or with quotes inside its arguments
+  * A GraphQL query that is hidden in a variable, as in `query="${q:-}"`
+  * `rm -rf .github/**`, `mv -t old .github`, one `${...}` inside another, and the long options of `xargs`
+* **New rule, agreed by the owner:** a `gh` command that could change something is refused when the guardrail cannot tell what. Examples are `gh pr $action 1`, `gh api -X POST "repos/o/r/$path"` and `gh api @options`. A variable that only stands for a number or a name still goes through.
+* **Also done:** `gh` is found behind a command that the guardrail does not know, as in `nice -n 5 gh pr merge 1` or `pwsh -Command gh pr merge 1`.
+* **Different from the plan:** the plan lists what is refused and lets the rest through. The new rule is stricter than that, but only for `gh`. `docs/development.md` says so.
+* **Checks:**
+  * The guardrail tests pass, 981 of 981 on Windows. On Ubuntu, 974 of 974 pass with both `gawk` and `mawk`, because 7 need `pwsh`.
+  * All 18,356 different commands from past sessions on the owner's PC were sent to the script before and after the change. Three got a different answer. Each one hid what it would do in a variable, so the new rule refuses it. Nothing was run.
+* **Not checked:** a real session. T5 does that after the merge.
+* **For the next task:** these fixes have not been reviewed in a fresh session, so `review.md` still says Fix.
