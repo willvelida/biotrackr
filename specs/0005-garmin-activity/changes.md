@@ -90,7 +90,7 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
   |---|---|---|
   | `selftest` and `check` | before 09:00 | All 22 checks passed. All 3,541 days converted in memory, and nothing was written |
   | `preview` and `convert` of 2026-11-02, a day with three workouts | 09:10 | 1 converted |
-  | `undo all`, then `convert` again | 09:12 | The day was exactly as before, and then converted again |
+  | `undo all`, then `convert` again | straight after | The day was exactly as before, and then converted again |
   | The owner compared the saved day with the original (AC8) | 09:16 | "Convert the rest" |
   | `convert all` | 09:16 to 09:25 | 3,540 converted, 1 skipped, 0 failed (AC9) |
   | `verify` | 09:28 | 3,541 right, with their original intact. 0 wrong, and no day without a provider (AC7, AC9) |
@@ -117,3 +117,15 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
 * **Not checked:** the preview in Azure, which runs after the merge and before each deployment
 * **Different from the plan:** nothing
 * **For the next task:** approve the core deployment before the activity service, so that the alert watches the first run.
+
+## T5: The documents say where activity comes from
+
+* **The plan was right that:** the README, the architecture and product pages and the `wearable-apis` notes named Fitbit as the source of activity.
+* **Done:** they name Garmin for activity, and say that sleep and food still wait for it. The Garmin notes describe the daily request with its fields and types, how a day without data looks, which workout fields never arrive, and where the specification can be read. The Fitbit notes have the rules that the saved days were converted with.
+* **Checks:**
+  * `pwsh scripts/run-skill-evals.ps1 -Skill wearable-apis -Mode check` and `pwsh scripts/check-ai-bom-safety.ps1` pass.
+  * The badges for both Activity rows have the measured coverage, and the number of contract and end-to-end tests.
+  * `bash scripts/check-spec-scope.sh 0005` passes.
+* **Not checked:** the evals of the skill with a real model
+* **Different from the plan:** the first eval now asks about Sleep.Svc and the Withings worker, because Activity.Svc has already moved.
+* **For the next task:** `AI-TRANSPARENCY.md` still names only Fitbit and Withings as the devices. The plan does not list it, so it is unchanged.

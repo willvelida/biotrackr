@@ -19,7 +19,8 @@ These notes hold what an agent cannot learn from the code. They were checked on 
 
 | Data | Today | Planned |
 |---|---|---|
-| Activity, sleep, food | Fitbit Web API, which has been retired | Garmin |
+| Activity | Garmin. Days up to 2026-11-02 are from Fitbit | Garmin |
+| Sleep, food | Fitbit Web API, which has been retired | Garmin |
 | Weight, body composition, blood pressure | Withings | Withings |
 
 The owner decides if this changes. Garmin also returns weight, so do not read it into Vitals without asking, or one weigh-in could be stored twice.
@@ -37,8 +38,8 @@ The owner decides if this changes. Garmin also returns weight, so do not read it
 
 ## Gotchas
 
-* The published Garmin responses are examples with made-up values, and at least one is not valid JSON. Build models from a captured response, not from the example alone.
-* A day can change after it ends, because a watch or scale may sync hours or days later. The activity, sleep and food jobs read yesterday once.
+* The published Garmin responses are examples with made-up values, and at least one is not valid JSON. The types and field names in the specification are right for the two activity endpoints, which were checked against real answers. Check the others in the same way, and print only names and types.
+* A day can change after it ends, because a watch or scale may sync hours or days later. The activity job reads the last seven days again on each run. The sleep and food jobs read yesterday once.
 * `DateTime.Now` in the jobs is the container's time, which is UTC unless it is set otherwise. Device days follow the owner's time zone.
 * A failed ingestion job can still show as succeeded in Azure. Check the logs before deciding that a device has no data.
 * Never put a real response in a test, spec or issue. Keep its shape and replace every value and ID.

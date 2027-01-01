@@ -36,8 +36,8 @@ Not confirmed: whether a new token cancels an earlier one.
 
 | Data | Path | Parameters |
 |---|---|---|
-| Daily totals | `/usersummary-service/v2/dailysummaries` | `startDate`, `endDate` in the query |
-| One day, older shape | `/usersummary-service/usersummary/daily` | Not checked |
+| One day, used for activity | `/usersummary-service/usersummary/daily` | `calendarDate` in the query |
+| Daily totals, a range | `/usersummary-service/v2/dailysummaries` | `startDate`, `endDate` in the query |
 | Workouts | `/activitylist-service/activities/search/activities` | `startDate`, `endDate`, `start` (offset, default 0), `limit` (default 99) |
 | One workout | `/activity-service/activity/{activityId}` | Path |
 | Sleep, one night | `/sleep-service/sleep/dailySleep` | `date` in the query |
@@ -49,11 +49,24 @@ Not confirmed: whether a new token cancels an earlier one.
 | Weight | `/weight-service/weight/range/{startDate}/{endDate}` | Path |
 | Body Battery | `/wellness-service/wellness/bodyBattery/reports/daily` | Not checked |
 
-### Daily totals
+The specification is an OpenAPI document inside the script file of the reference page, in a `JSON.parse` call. Fetching the page itself returns no field names.
+
+### One day
+
+One flat object, checked against real answers on 1 January 2027. `Biotrackr.Activity.Svc` uses it, because the range below has no sedentary or active time, and its distance covers steps only.
+
+* Whole numbers: `totalSteps`, `dailyStepGoal`, `totalDistanceMeters` (steps and workouts), `wellnessDistanceMeters` (steps only), `userFloorsAscendedGoal`, `minHeartRate`, `maxHeartRate`, `restingHeartRate`, `moderateIntensityMinutes`, `vigorousIntensityMinutes`, `intensityMinutesGoal` (a week, not a day)
+* Seconds, as whole numbers: `sedentarySeconds`, `activeSeconds`, `highlyActiveSeconds`, `sleepingSeconds`
+* Decimals: `totalKilocalories`, `activeKilocalories`, `bmrKilocalories`, `floorsAscended`, `floorsDescended`, `floorsAscendedInMeters`
+* Also there, and not used yet: stress (`averageStressLevel` and others), Body Battery (`bodyBatteryHighestValue` and others), blood oxygen (`averageSpo2`, `lowestSpo2`), breathing (`avgWakingRespirationValue`) and `lastSevenDaysAvgRestingHeartRate`
+
+**A day without data is a success.** The status is 200, with the date filled in and the values null. Do not save it, or it replaces a good day.
+
+### Daily totals for a range
 
 `data[]`, one item per `calendarDate`:
 
-* `movement`: `steps`, `floorsAscended` and `floorsDescended`, each with `value` and `distanceInMeters`, and most with `goal`. The published example shows `movement` as text holding broken JSON, so confirm whether it is an object.
+* `movement`: `steps`, `floorsAscended` and `floorsDescended`, each with `value` and `distanceInMeters`, and most with `goal`. The published example shows `movement` as text, but it is an object.
 * `calories`: `burnedResting`, `burnedActive`, `burnedTotal`
 * `heartRate`: `minValue`, `maxValue`, `restingValue`
 * `intensityMinutes`: `moderate`, `vigorous`, `goal`
@@ -74,6 +87,12 @@ The date in the path is read in the owner's time zone.
 ### Workouts
 
 A plain array, newest first. Keep asking with a larger `start` until fewer than `limit` come back. `duration` is in seconds and `distance` is in metres. An empty array means there were no workouts.
+
+Checked against real answers on 1 January 2027:
+
+* `activityId` is too big for 32 bits. `startTimeLocal` is text, as `yyyy-MM-dd HH:mm:ss`, and decides the day.
+* Garmin usually names an outdoor workout after the town, so `activityName` can show where it was. Answers also hold the owner's name, account numbers and coordinates.
+* Never filled in for the owner's workouts, although they are in the specification: `aerobicTrainingEffect`, `anaerobicTrainingEffect`, `activityTrainingLoad`, `avgStress`, `avgRespirationRate` and the `fastestSplit_` fields. The request for one workout does not have them either.
 
 ## Limits
 
