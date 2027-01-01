@@ -4,6 +4,7 @@ using Biotrackr.Auth.Svc.IntegrationTests.Helpers;
 using Biotrackr.Auth.Svc.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 using Moq;
 
@@ -30,6 +31,10 @@ namespace Biotrackr.Auth.Svc.IntegrationTests.Fixtures
                     services.AddSingleton(MockSecretClient.Object);
                     services.AddHttpClient(nameof(IGarminTokenService))
                         .ConfigurePrimaryHttpMessageHandler(() => MockHttpMessageHandler.Object);
+
+                    // The retries are the real ones, without the waits between them.
+                    services.PostConfigure<HttpStandardResilienceOptions>(
+                        $"{nameof(IGarminTokenService)}-standard", options => options.Retry.Delay = TimeSpan.Zero);
 
                     services.AddLogging(logging =>
                     {

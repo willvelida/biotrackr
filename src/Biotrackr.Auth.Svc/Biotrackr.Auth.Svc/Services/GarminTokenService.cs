@@ -45,8 +45,9 @@ namespace Biotrackr.Auth.Svc.Services
                 using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
                 if (!response.IsSuccessStatusCode)
                 {
+                    var problem = (int)response.StatusCode >= 500 ? "Garmin's server failed" : "Garmin did not accept the key";
                     throw new HttpRequestException(
-                        $"Garmin did not accept the key. Status: {(int)response.StatusCode}", null, response.StatusCode);
+                        $"{problem}. Status: {(int)response.StatusCode}", null, response.StatusCode);
                 }
 
                 var token = ParseToken(await ReadAnswer(response.Content));
