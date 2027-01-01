@@ -89,7 +89,7 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
   | Step | Time | Result |
   |---|---|---|
   | `selftest` and `check` | before 09:00 | All 22 checks passed. All 3,541 days converted in memory, and nothing was written |
-  | `preview` and `convert` of 2026-11-02, a day with three workouts | 09:10 | 1 converted |
+  | `preview` and `convert` of 2026-11-02 | 09:10 | 1 converted |
   | `undo all`, then `convert` again | straight after | The day was exactly as before, and then converted again |
   | The owner compared the saved day with the original (AC8) | 09:16 | "Convert the rest" |
   | `convert all` | 09:16 to 09:25 | 3,540 converted, 1 skipped, 0 failed (AC9) |
