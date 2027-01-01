@@ -30,3 +30,21 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
   * A workout with no start time has `hasStartTime` set to false, not true, because there is no time to show.
   * The owner asked for vulnerable and outdated packages to be tidied up here. The OpenTelemetry packages move to the versions that the Chat API uses, which fixes `GHSA-g94r-2vxg-569j`. `Microsoft.AspNetCore.OpenApi` moves to 10.0.16, so the temporary pin of `Microsoft.OpenApi` is gone. `dotnet list package --vulnerable --include-transitive` finds nothing now.
 * **For the next task:** `TestData/garmin-day.json` is a full made-up day in the saved shape. T2 can copy it, so that what the job writes is what this API was tested with. The T1 deployment has to be live before T2's.
+
+## Review of #619: Different workout types can become the same legacy ID
+
+* **The plan was right that:** T1 says Garmin's IDs do not always fit the old fields, but the type IDs were cast without a check. Before the fix, `4294967297` came back as `1`, and `2147483648` as `-2147483648`.
+* **Done:** an ID that is too big for the old field becomes 0, which already means unknown. `workouts` keeps the full ID, and `activityParentName` still names the type. Workout steps had the same cast, and got the same check.
+* **Checks:** `bash scripts/verify.sh --contract Biotrackr.Activity.Api` passes, with 93 unit tests and 18 contract tests. The new test covers both IDs, at the limit and beyond it. Line coverage of the unit tests is 75.9%.
+* **Not checked:** whether Garmin has type IDs this big. Nothing suggests that it does.
+* **Different from the plan:** nothing
+* **For the next task:** nothing
+
+## Review of #619: The end-to-end checks cover only part of the legacy response
+
+* **The plan was right that:** T1 asks for every old number to be checked through all three routes. The end-to-end tests checked four numbers and one time, and an unconverted day on one route only.
+* **Done:** on all three routes, the tests now compare the whole `activity` block of a Garmin day, including its zeros and an empty distance, and read it with the old types. An unconverted day is checked on all three routes too, and the three new fields have to be there with null in them. The unit and end-to-end tests share one file with the expected values.
+* **Checks:** they compile here. `PR tests` runs them.
+* **Not checked:** nothing else
+* **Different from the plan:** nothing
+* **For the next task:** nothing

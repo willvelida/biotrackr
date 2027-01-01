@@ -1,10 +1,12 @@
 using Biotrackr.Activity.Api.IntegrationTests.Collections;
 using Biotrackr.Activity.Api.IntegrationTests.Fixtures;
+using Biotrackr.Activity.Api.Models.FitbitEntities;
 using FluentAssertions;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xunit;
 
@@ -71,17 +73,18 @@ public class SavedDaysTests : IAsyncLifetime
         var answer = await GetDayAsync(string.Format(route, saved["date"]));
 
         // Assert
-        var summary = answer["activity"]!["summary"]!;
-        summary["steps"]!.GetValue<int>().Should().Be(10500);
-        summary["caloriesOut"]!.GetValue<int>().Should().Be(2651, "the old field is a whole number");
-        var workout = answer["activity"]!["activities"]![0]!;
-        workout["activityId"]!.GetValue<int>().Should().Be(1, "the old field is the kind of workout");
-        workout["logId"]!.GetValue<long>().Should().Be(20000000001);
-        workout["startTime"]!.GetValue<string>().Should().Be("07:00");
+        var expected = ReadDay("garmin-day-old-fields.json");
+        JsonNode.DeepEquals(answer["activity"], expected).Should().BeTrue(
+            $"the dashboard, chat and reports still read these fields. Expected: {expected}. Returned: {answer["activity"]}");
+        answer["activity"].Invoking(x => x.Deserialize<ActivityResponse>()).Should().NotThrow(
+            "each old number must still fit its old type, such as a whole number");
     }
 
-    [Fact]
-    public async Task GetActivityByDate_Should_Return_An_Unconverted_Day_As_Before()
+    [Theory]
+    [InlineData("/{0}")]
+    [InlineData("/?pageNumber=1&pageSize=10")]
+    [InlineData("/range/{0}/{0}")]
+    public async Task EveryRoute_Should_Return_An_Unconverted_Day_As_Before(string route)
     {
         // Arrange
         var saved = ReadDay("converted-fitbit-day.json");
@@ -93,14 +96,16 @@ public class SavedDaysTests : IAsyncLifetime
         await SaveAsync(saved);
 
         // Act
-        var answer = await GetDayAsync($"/{saved["date"]}");
+        var answer = await GetDayAsync(string.Format(route, saved["date"]));
 
         // Assert
         JsonNode.DeepEquals(answer["activity"], saved["activity"]).Should().BeTrue(
             $"the original values must not change. Saved: {saved["activity"]}. Returned: {answer["activity"]}");
-        answer["provider"].Should().BeNull();
-        answer["dailySummary"].Should().BeNull();
-        answer["workouts"].Should().BeNull();
+        foreach (var field in NewFields)
+        {
+            answer.ContainsKey(field).Should().BeTrue($"'{field}' is part of every answer, even when it is not saved");
+            answer[field].Should().BeNull($"'{field}' is not saved for this day");
+        }
     }
 
     [Fact]

@@ -61,8 +61,8 @@ namespace Biotrackr.Activity.Api.Extensions
             return new FitbitActivity
             {
                 // Fitbit's activityId is the kind of workout. Garmin's identifies one workout, and does not fit in an int.
-                activityId = (int)(workout.ActivityType?.TypeId ?? 0),
-                activityParentId = (int)(workout.ActivityType?.ParentTypeId ?? 0),
+                activityId = ToInt(workout.ActivityType?.TypeId),
+                activityParentId = ToInt(workout.ActivityType?.ParentTypeId),
                 activityParentName = workout.ActivityType?.TypeKey ?? string.Empty,
                 logId = workout.ActivityId ?? 0,
                 name = workout.ActivityName ?? string.Empty,
@@ -70,13 +70,16 @@ namespace Biotrackr.Activity.Api.Extensions
                 calories = Round(workout.Calories),
                 duration = Round(workout.Duration * 1000),
                 distance = workout.Distance / 1000,
-                steps = (int)(workout.Steps ?? 0),
+                steps = ToInt(workout.Steps),
                 hasStartTime = hasStart,
                 startDate = hasStart ? start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty,
                 startTime = hasStart ? start.ToString("HH:mm", CultureInfo.InvariantCulture) : string.Empty,
                 lastModified = startGmt
             };
         }
+
+        // A plain cast would wrap a number that is too big into a different one that looks real.
+        private static int ToInt(long? value) => value is >= int.MinValue and <= int.MaxValue ? (int)value : 0;
 
         private static int Round(double? value) => (int)Math.Round(value ?? 0, MidpointRounding.AwayFromZero);
     }
