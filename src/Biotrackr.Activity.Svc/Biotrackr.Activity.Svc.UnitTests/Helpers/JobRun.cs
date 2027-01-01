@@ -11,6 +11,7 @@ using Biotrackr.Activity.Svc.Workers;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -63,6 +64,10 @@ namespace Biotrackr.Activity.Svc.UnitTests.Helpers
             services.AddLogging(x => x.SetMinimumLevel(LogLevel.Trace).AddProvider(new RecordingLoggerProvider(Logs)));
             services.AddGarminService();
             services.AddHttpClient(nameof(IGarminService)).ConfigurePrimaryHttpMessageHandler(() => new FakeGarmin(this));
+            // The retries are the real ones, without the waits between them.
+            services.PostConfigure<HttpStandardResilienceOptions>($"{nameof(IGarminService)}-standard", x => x.Retry.Delay = TimeSpan.Zero);
+            var clock = new FixedTimeProvider(Now);
+            services.AddSingleton<TimeProvider>(clock);
             services.AddSingleton(FakeKeyVault());
             services.AddSingleton(RealDatabase ?? FakeDatabase());
             services.AddSingleton(Options.Create(Settings));
@@ -77,9 +82,9 @@ namespace Biotrackr.Activity.Svc.UnitTests.Helpers
             Environment.ExitCode = 0;
             try
             {
-                using var worker = ActivatorUtilities.CreateInstance<ActivityWorker>(provider, new FixedTimeProvider(Now));
+                using var worker = ActivatorUtilities.CreateInstance<ActivityWorker>(provider);
                 await worker.StartAsync(CancellationToken.None);
-                await worker.ExecuteTask!;
+                await worker.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(10));
                 ExitCode = Environment.ExitCode;
             }
             finally
@@ -89,6 +94,9 @@ namespace Biotrackr.Activity.Svc.UnitTests.Helpers
 
             return this;
         }
+
+        /// <summary>An answer whose headers arrive, and whose body never does.</summary>
+        public static HttpResponseMessage Stalled() => new(HttpStatusCode.OK) { Content = new StreamContent(new StalledStream()) };
 
         public static HttpResponseMessage Json(JsonNode body) =>
             new(HttpStatusCode.OK) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
@@ -155,6 +163,24 @@ namespace Biotrackr.Activity.Svc.UnitTests.Helpers
             public override DateTimeOffset GetUtcNow() => now.ToUniversalTime();
 
             public override TimeZoneInfo LocalTimeZone { get; } = TimeZoneInfo.CreateCustomTimeZone("test", now.Offset, "test", "test");
+
+            // Lets the 30-second limit on a stalled answer pass at once. The other limits stay real.
+            public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+                base.CreateTimer(callback, state, dueTime == TimeSpan.FromSeconds(30) ? TimeSpan.FromMilliseconds(50) : dueTime, period);
+        }
+
+        private sealed class StalledStream : MemoryStream
+        {
+            public override bool CanSeek => false;
+
+            public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return 0;
+            }
+
+            public override Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken) =>
+                Task.Delay(Timeout.Infinite, cancellationToken);
         }
 
         private sealed class RecordingLoggerProvider(ConcurrentQueue<string> entries) : ILoggerProvider, ILogger

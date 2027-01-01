@@ -13,15 +13,18 @@ namespace Biotrackr.Activity.Svc.Services
         private const string AccessTokenSecretName = "GarminAccessToken";
         private const string BaseUrl = "https://personal.connectapi.garmin.com";
         private const int PageSize = 99;
+        private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(30);
 
         private readonly SecretClient _secretClient;
         private readonly HttpClient _httpClient;
+        private readonly TimeProvider _timeProvider;
         private string? _accessToken;
 
-        public GarminService(SecretClient secretClient, HttpClient httpClient)
+        public GarminService(SecretClient secretClient, HttpClient httpClient, TimeProvider timeProvider)
         {
             _secretClient = secretClient;
             _httpClient = httpClient;
+            _timeProvider = timeProvider;
         }
 
         public async Task<List<Workout>> GetWorkouts(DateOnly firstDay, DateOnly lastDay)
@@ -76,7 +79,22 @@ namespace Biotrackr.Activity.Svc.Services
                         $"Garmin answered {(int)response.StatusCode} to {path}", null, response.StatusCode);
                 }
 
-                return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+                return await ReadAnswer(response.Content, path);
+            }
+        }
+
+        // The HTTP timeouts stop once the headers arrive, so the body needs its own.
+        private async Task<JsonDocument> ReadAnswer(HttpContent content, string path)
+        {
+            using var timeout = new CancellationTokenSource(AnswerTimeout, _timeProvider);
+            try
+            {
+                await using var body = await content.ReadAsStreamAsync(timeout.Token);
+                return await JsonDocument.ParseAsync(body, cancellationToken: timeout.Token);
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                throw new TimeoutException($"Garmin's answer to {path} did not arrive within {AnswerTimeout.TotalSeconds} seconds");
             }
         }
 
@@ -85,7 +103,7 @@ namespace Biotrackr.Activity.Svc.Services
             using var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + path);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
             request.Headers.Accept.ParseAdd("application/json");
-            return await _httpClient.SendAsync(request);
+            return await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
         }
 
         private async Task<string> ReadAccessToken()

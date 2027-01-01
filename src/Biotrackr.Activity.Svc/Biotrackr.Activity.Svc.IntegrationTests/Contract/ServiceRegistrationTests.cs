@@ -5,7 +5,9 @@ using Biotrackr.Activity.Svc.Services.Interfaces;
 using Biotrackr.Activity.Svc.Configuration;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using Polly;
 
 namespace Biotrackr.Activity.Svc.IntegrationTests.Contract;
 
@@ -163,5 +165,35 @@ public class ServiceRegistrationTests(ContractTestFixture fixture)
         settings.LookbackDays.Should().Be(7,
             "AGENT FIX: read LookbackDays from the section 'Garmin'. 'Biotrackr:LookbackDays' belongs to Vitals, and is 1 (spec 0005, T2).");
         settings.FirstDay.Should().Be("2026-01-01");
+    }
+
+    [Fact]
+    public void GarminService_Should_Outlast_A_Short_Outage_Within_The_Jobs_Limit()
+    {
+        // Arrange
+        var shortOutage = TimeSpan.FromMinutes(1);
+        var answerLimit = TimeSpan.FromSeconds(30);
+        var jobLimit = TimeSpan.FromMinutes(30);
+        const int requestsInARun = 8;
+
+        // Act
+        var options = _fixture.ServiceProvider!.GetRequiredService<IOptionsMonitor<HttpStandardResilienceOptions>>()
+            .Get($"{nameof(IGarminService)}-standard");
+
+        // Assert
+        var retry = options.Retry;
+        var total = options.TotalRequestTimeout.Timeout;
+        var waits = Enumerable.Range(0, retry.MaxRetryAttempts)
+            .Select(i => retry.Delay * Math.Pow(2, i))
+            .Select(wait => wait > retry.MaxDelay ? retry.MaxDelay.Value : wait)
+            .Aggregate(TimeSpan.Zero, (sum, wait) => sum + wait);
+        var slowestRequest = waits + options.AttemptTimeout.Timeout * (retry.MaxRetryAttempts + 1);
+
+        retry.BackoffType.Should().Be(DelayBackoffType.Exponential, "AGENT FIX: this test adds up exponential waits, so update it with the backoff.");
+        retry.UseJitter.Should().BeFalse("AGENT FIX: random waits could push the last try past the total limit, which hides Garmin's status.");
+        waits.Should().BeGreaterThan(shortOutage, "AGENT FIX: raise Retry.Delay or MaxRetryAttempts so the job outlasts a one-minute Garmin outage.");
+        slowestRequest.Should().BeLessThan(total, "AGENT FIX: every try must fit inside TotalRequestTimeout, or the error hides Garmin's status.");
+        ((total + answerLimit) * requestsInARun).Should().BeLessThan(jobLimit,
+            "AGENT FIX: the workouts and seven days must finish before Azure stops the job (replicaTimeout in infra/apps/activity-service/main.bicep).");
     }
 }

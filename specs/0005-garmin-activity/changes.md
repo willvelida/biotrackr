@@ -69,3 +69,14 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
   * `OpenTelemetry.Extensions.Hosting` moves to 1.15.3, which fixes `GHSA-g94r-2vxg-569j`. The owner asked for this on #619.
   * The old end-to-end tests faked Fitbit and never ran the worker. They are replaced by tests that run the whole job.
 * **For the next task:** `JobRun.cs` in the unit tests runs the job with fakes, or with a real database in the end-to-end tests. `converted-fitbit-day.json` in the tests of Activity.Api is a finished example of what T3 has to produce.
+
+## T2, again: The job outlasts a short Garmin outage, and a stalled answer
+
+* **The plan was right that:** T2 asks for the same client setup as the login in Auth.Svc. That changed in #621, after a real run failed with two 504 answers and a limit of 30 seconds. This job still had the old setup.
+* **Done:**
+  * Each request now tries six times over about two minutes, with the same settings as the login. If Garmin is still down, its status is in the log.
+  * An answer that stops arriving after its headers is given up after 30 seconds. Before, the job would have hung until Azure stopped it. That is the fault that #613 fixed in the login.
+* **Checks:** `bash scripts/verify.sh --contract Biotrackr.Activity.Svc` passes, with 41 unit tests and 11 contract tests. The five new ones failed before the change, and the stalled answer did hang the job. Line coverage of the unit tests is 99.5%.
+* **Not checked:** the real waits. The tests use the real number of tries without the waits between them, and a contract test adds up the real settings.
+* **Different from the plan:** nothing
+* **For the next task:** T4 has to set `replicaTimeout: 1800` in `infra/apps/activity-service/main.bicep`. Eight requests that all use up their limits take 28 minutes, and the default stops the job after 10. The weekly, monthly and yearly report jobs already use 1800.

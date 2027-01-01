@@ -1,5 +1,6 @@
 using Biotrackr.Activity.Svc.UnitTests.Helpers;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 
 namespace Biotrackr.Activity.Svc.UnitTests.WorkerTests
@@ -233,6 +234,83 @@ namespace Biotrackr.Activity.Svc.UnitTests.WorkerTests
             run.Saved.Should().BeEmpty("a day saved without its workouts would look complete");
             run.ExitCode.Should().Be(1);
             run.Stopped.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldSaveTheDay_WhenGarminRecoversAfterFiveFailures()
+        {
+            // Arrange
+            var failures = 0;
+            var run = new JobRun { AnswerDay = date => ++failures <= 5 ? new HttpResponseMessage(HttpStatusCode.GatewayTimeout) : JobRun.Json(JobRun.DayAnswer(date)) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Should().ContainSingle("a short Garmin outage must not cost a day");
+            run.ExitCode.Should().Be(0);
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldLogGarminsStatus_WhenTheOutageOutlastsTheRetries()
+        {
+            // Arrange
+            var run = new JobRun { AnswerDay = _ => new HttpResponseMessage(HttpStatusCode.GatewayTimeout) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.DaysRead.Should().HaveCount(6);
+            run.ExitCode.Should().Be(1);
+            run.Logs.Should().Contain(x => x.StartsWith("Error") && x.Contains("Garmin answered 504"), "the owner must see that Garmin is down");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldKeepItsOwnWaits_WhenGarminAsksForALongOne()
+        {
+            // Arrange
+            var requests = 0;
+            var run = new JobRun
+            {
+                AnswerDay = date =>
+                {
+                    if (++requests > 1)
+                    {
+                        return JobRun.Json(JobRun.DayAnswer(date));
+                    }
+
+                    var busy = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+                    busy.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromMinutes(3));
+                    return busy;
+                }
+            };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Should().ContainSingle("waiting as long as Garmin asks would use up the limit before the next try");
+            run.ExitCode.Should().Be(0);
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldGiveUpOnThatDayOnly_WhenAnAnswerStalls()
+        {
+            // Arrange
+            var run = new JobRun
+            {
+                LookbackDays = 2,
+                AnswerDay = date => date == "2026-01-14" ? JobRun.Stalled() : JobRun.Json(JobRun.DayAnswer(date))
+            };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Select(x => x["date"]!.GetValue<string>()).Should().Equal(["2026-01-15"], "the job must not wait until Azure stops it");
+            run.ExitCode.Should().Be(1);
+            run.Logs.Should().Contain(x => x.Contains("did not arrive within 30 seconds"));
         }
 
         [Fact]

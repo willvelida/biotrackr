@@ -83,6 +83,7 @@ public class ContractTestFixture : IntegrationTestFixture
         services.AddScoped<ICosmosRepository, CosmosRepository>();
         services.AddScoped<IActivityService, ActivityService>();
 
+        services.AddSingleton(TimeProvider.System);
         services.AddGarminService();
 
         ServiceProvider = services.BuildServiceProvider();
