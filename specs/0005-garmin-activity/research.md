@@ -17,6 +17,7 @@ On 2027-01-01:
 * The first full day with the Garmin was 2026-11-23.
 * Fitbit's active minutes are converted to the closest Garmin field, although the two measure differently.
 * Chat and reports may send Garmin data to the AI models.
+* Workouts also keep Garmin's fields that Fitbit never gave Biotrackr, where the watch fills them in. Daily stress, Body Battery, blood oxygen and breathing go to Vitals later, and hydration to Food.
 * A workout's name and description are saved as Garmin sends them, although they can include a place or a name.
 
 ## Findings
@@ -38,6 +39,14 @@ On 2027-01-01:
 | Workouts in a range | `GET /activitylist-service/activities/search/activities?startDate=&endDate=&start=&limit=` | A list of `SummarizedActivityDTO`. Dates are inclusive and use the workout's local start time |
 
 * **Why it matters:** there is a newer daily endpoint, `v2/dailysummaries`, that takes a range. It has no sedentary or active time, and its distance covers steps only, so it would lose what the dashboard shows. The cost of the older one is a request for each day.
+
+### Garmin sends more about a workout, but not everything it lists
+
+* **Status:** Confirmed for the owner's workouts from 2026-11-23 to 2026-12-31
+* **Proof:** the same kind of check, which printed only names and types:
+  * **Filled in for some or all workouts:** the training effect texts, VO2 max, speed, elevation loss, laps, the change in Body Battery, sets and repetitions, running cadence and form, and power with its first five zones
+  * **Never filled in:** the training effect scores, training load, stress and breathing during a workout, fastest splits, `avgGradeAdjustedSpeed`, `avgGroundContactBalance`, and power zones 6 and 7. `/activity-service/activity/{activityId}` did not have them either, for 12 workouts with up to three of each kind
+* **Why it matters:** only the first group is worth saving. If Garmin starts to send the others, they can be added, and the workouts read again.
 
 ### A day without data looks like a success
 
