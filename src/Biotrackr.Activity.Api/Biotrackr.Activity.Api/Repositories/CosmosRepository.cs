@@ -105,7 +105,7 @@ namespace Biotrackr.Activity.Api.Repositories
 
                 var totalCount = await GetTotalActivityCount();
 
-                QueryDefinition queryDefinition = new QueryDefinition("SELECT * FROM c ORDER BY c._ts DESC OFFSET @offset LIMIT @limit")
+                QueryDefinition queryDefinition = new QueryDefinition("SELECT * FROM c ORDER BY c.date DESC OFFSET @offset LIMIT @limit")
                     .WithParameter("@offset", request.Skip)
                     .WithParameter("@limit", request.PageSize);
 
