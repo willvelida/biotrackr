@@ -41,7 +41,7 @@ jobs:
             - name: Checkout Repository code
               uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
 
-            - uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2
+            - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v2
               name: Login to Azure
               with:
                 client-id: ${{ secrets.client-id }}
