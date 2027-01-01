@@ -55,7 +55,7 @@ namespace Biotrackr.Activity.Svc.Workers
 
             // Read first, because a day saved without its workouts would look complete.
             var workouts = (await _garminService.GetWorkouts(firstDay, yesterday))
-                .ToLookup(x => x.StartTimeLocal?.Split(' ')[0]);
+                .ToLookup(x => GetWorkoutDay(x?.StartTimeLocal, firstDay, yesterday));
 
             int saved = 0, empty = 0, failed = 0;
             for (var day = firstDay; day <= yesterday; day = day.AddDays(1))
@@ -65,7 +65,7 @@ namespace Biotrackr.Activity.Svc.Workers
                 try
                 {
                     var summary = await _garminService.GetDailySummary(day);
-                    var dayWorkouts = workouts[date].ToList();
+                    var dayWorkouts = workouts[day].ToList();
 
                     // Garmin answers 200 with nulls for a day without data. Saving that could replace a good day.
                     if (summary.TotalSteps is null && summary.TotalKilocalories is null && dayWorkouts.Count == 0)
@@ -90,6 +90,22 @@ namespace Biotrackr.Activity.Svc.Workers
             {
                 Environment.ExitCode = 1;
             }
+        }
+
+        private static DateOnly GetWorkoutDay(string? startTimeLocal, DateOnly firstDay, DateOnly lastDay)
+        {
+            if (!DateTime.TryParseExact(startTimeLocal, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start))
+            {
+                throw new InvalidOperationException("Garmin returned a workout without a valid startTimeLocal");
+            }
+
+            var day = DateOnly.FromDateTime(start);
+            if (day < firstDay || day > lastDay)
+            {
+                throw new InvalidOperationException("Garmin returned a workout outside the requested date range");
+            }
+
+            return day;
         }
 
         private DateOnly GetFirstDayToRead(DateOnly yesterday)

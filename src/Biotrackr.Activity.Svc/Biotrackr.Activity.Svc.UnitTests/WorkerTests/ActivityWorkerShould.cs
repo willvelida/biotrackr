@@ -136,6 +136,46 @@ namespace Biotrackr.Activity.Svc.UnitTests.WorkerTests
         }
 
         [Fact]
+        public async Task ExecuteAsync_ShouldKeepTheSavedDay_WhenAWorkoutLosesItsLocalTime()
+        {
+            // Arrange
+            var workouts = JobRun.ReadFile("garmin-workouts.json");
+            var run = new JobRun { AnswerWorkouts = _ => JobRun.Json(workouts) };
+            await run.RunAsync();
+            workouts[0]!["startTimeLocal"] = null;
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.ExitCode.Should().Be(1, "a missing local time makes the workout list incomplete");
+            var saved = run.Saved.Should().ContainSingle("only the first run should write the day").Subject;
+            saved["workouts"]!.AsArray().Should().HaveCount(2);
+        }
+
+        [Theory]
+        [InlineData("not-a-local-time")]
+        [InlineData("2026-01-13 23:59:59")]
+        [InlineData("2026-01-16 00:00:00")]
+        public async Task ExecuteAsync_ShouldFailBeforeSavingAnyDay_WhenAWorkoutCannotBePlacedInTheRange(string startTimeLocal)
+        {
+            // Arrange
+            var run = new JobRun
+            {
+                LookbackDays = 2,
+                AnswerWorkouts = _ => JobRun.Json(new JsonArray(Workout(1, "2026-01-14 07:00:00"), Workout(2, startTimeLocal)))
+            };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.ExitCode.Should().Be(1);
+            run.Saved.Should().BeEmpty("neither day can be replaced with an incomplete workout list");
+            run.Logs.Should().NotContain(entry => entry.Contains(startTimeLocal), "workout times must not be logged");
+        }
+
+        [Fact]
         public async Task ExecuteAsync_ShouldAskForMoreWorkouts_WhenAPageIsFull()
         {
             // Arrange

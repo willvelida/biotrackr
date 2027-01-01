@@ -129,3 +129,12 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
 * **Not checked:** the evals of the skill with a real model
 * **Different from the plan:** the first eval now asks about Sleep.Svc and the Withings worker, because Activity.Svc has already moved.
 * **For the next task:** `AI-TRANSPARENCY.md` still names only Fitbit and Withings as the devices. The plan does not list it, so it is unchanged.
+
+## Review: a missing local time silently drops a workout on a repeat save
+
+* **The plan was right that:** T2 must read the whole workout list before saving any day. The worker grouped missing or invalid local times under keys it never read. Before the fix, all four new cases exited 0 instead of 1.
+* **Done:** the worker checks each `startTimeLocal` against `yyyy-MM-dd HH:mm:ss` and the requested date range while grouping workouts. If it cannot place a workout, it exits 1 before writing any day. The error does not include the workout time.
+* **Checks:** the repeat-run test recorded only the original write with both workouts. The missing, malformed, early and late cases and the existing midnight case all passed. `bash scripts/verify.sh --contract Biotrackr.Activity.Svc` printed `verify: OK`. All 45 unit and 11 contract tests passed. Unit line coverage was 99.51%. The Fitbit URL search returned no matches and `bash scripts/check-spec-scope.sh 0005` passed.
+* **Not checked:** the local Cosmos emulator was unavailable. `PR tests` runs the job's end-to-end tests. No live Garmin or Azure calls were made for this fix.
+* **Different from the plan:** nothing
+* **For the next task:** a fresh review before merge

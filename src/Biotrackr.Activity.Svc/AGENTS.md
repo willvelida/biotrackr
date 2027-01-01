@@ -5,6 +5,7 @@ A scheduled job that copies activity days and workouts from Garmin to Cosmos DB.
 * The job reads the token in the secret `GarminAccessToken`. Only `Biotrackr.Auth.Svc` exchanges the key, so do not do it here.
 * **`LookbackDays` is in the section `Garmin`, not `Biotrackr`.** Every service reads the shared `Biotrackr` section, and Vitals sets a `LookbackDays` of 1 there.
 * A day without data comes back from Garmin as status 200 with nulls. The job skips it, because saving it could replace a good day.
+* Every workout needs a valid `startTimeLocal` in the requested range. If one cannot be placed, the job fails before saving any day so it cannot overwrite a complete workout list.
 * A Garmin day has the ID `garmin-<date>`, so saving it again replaces it. Saved Fitbit days have other IDs.
 * A Garmin day is saved without the old `activity` field. `Biotrackr.Activity.Api` fills it in for the dashboard, chat and reports, so deploy a change to the saved shape there first.
 * The JSON names come from the C# property names in `Models/GarminEntities/`, and Activity.Api has its own copy. `TestData/garmin-day.json` is the same file in both test projects. Change both.
