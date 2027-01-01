@@ -18,7 +18,13 @@ Fitbit's API was turned off on 2026-11-02, so no activity has been saved since. 
 
 * **`provider`**: `Garmin` or `Fitbit`
 * **`dailySummary`**, with Garmin's names and units: `totalSteps`, `dailyStepGoal`, `totalDistanceMeters`, `wellnessDistanceMeters`, `totalKilocalories`, `activeKilocalories`, `bmrKilocalories`, `floorsAscended`, `floorsAscendedInMeters`, `floorsDescended`, `userFloorsAscendedGoal`, `sedentarySeconds`, `activeSeconds`, `highlyActiveSeconds`, `sleepingSeconds`, `moderateIntensityMinutes`, `vigorousIntensityMinutes`, `intensityMinutesGoal`, `minHeartRate`, `maxHeartRate`, `restingHeartRate`
-* **`workouts`**, a list with Garmin's names and units: `activityId`, `activityName`, `description`, `activityType` (`typeId`, `typeKey`, `parentTypeId`), `startTimeLocal`, `startTimeGMT`, `duration`, `elapsedDuration`, `movingDuration`, `distance`, `calories`, `bmrCalories`, `averageHR`, `maxHR`, `steps`, `elevationGain`, `moderateIntensityMinutes`, `vigorousIntensityMinutes`, and `hrTimeInZone_1` to `hrTimeInZone_5`
+* **`workouts`**, a list with Garmin's names and units: `activityId`, `activityName`, `description`, `activityType` (`typeId`, `typeKey`, `parentTypeId`), `startTimeLocal`, `startTimeGMT`, `duration`, `elapsedDuration`, `movingDuration`, `distance`, `calories`, `bmrCalories`, `averageHR`, `maxHR`, `steps`, `elevationGain`, `moderateIntensityMinutes`, `vigorousIntensityMinutes`, and `hrTimeInZone_1` to `hrTimeInZone_5`. These are new to Biotrackr as well:
+  * Training: `trainingEffectLabel`, `aerobicTrainingEffectMessage`, `anaerobicTrainingEffectMessage`, `vO2MaxValue`
+  * Speed and climb: `averageSpeed`, `maxSpeed`, `elevationLoss`, `lapCount`
+  * Effect on the body: `differenceBodyBattery`
+  * Strength: `totalSets`, `activeSets`, `totalReps`
+  * Running: `averageRunningCadenceInStepsPerMinute`, `maxRunningCadenceInStepsPerMinute`, `avgStrideLength`, `avgGroundContactTime`, `avgVerticalOscillation`, `avgVerticalRatio`
+  * Power: `avgPower`, `maxPower`, `normPower`, and `powerTimeInZone_1` to `powerTimeInZone_5`
 
 A value that the device did not give is null, never 0.
 
@@ -58,7 +64,10 @@ Nothing here is decided.
   * Activity reports still say "Powered by Fitbit data".
   * Garmin days show no heart rate zones, and no goal for calories or active minutes, because Garmin has no match for them.
 * The days from 2026-11-02 to 2026-11-22. Neither device has them.
-* Stress, Body Battery, blood oxygen, breathing and hydration, which come in the same Garmin response
+* Stress, Body Battery, blood oxygen, breathing and the seven-day resting heart rate for a whole day. They come in the same Garmin response, but the owner wants them in Vitals, later.
+* Hydration, which belongs with food
+* Training effect scores, training load, fastest splits, and stress and breathing during a workout. Garmin does not send them for the owner's workouts.
+* Each exercise in a strength workout. Only the totals are saved.
 * Sleep and food, which are parts 3 and 4
 * Repairing repeated dates in the old data, if there are any
 

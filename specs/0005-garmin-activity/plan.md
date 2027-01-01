@@ -23,8 +23,8 @@ Checked on 2027-01-01: the build, unit tests and contract tests of both services
 * Files: `src/Biotrackr.Activity.Api/`
 * Covers: AC4, AC5, AC6
 * Do:
-  * **Models.** Add `DailySummary`, `Workout` and `WorkoutType` in `Models/GarminEntities/`, with exactly the fields in the spec. Every field can be null. Use `long?` for `activityId`, `steps`, `typeId` and `parentTypeId` in a workout, `int?` for the whole numbers in `dailySummary`, and `double?` for calories, floors, distances in a workout, durations, heart rates in a workout and `hrTimeInZone_1` to `_5`. `moderateIntensityMinutes` and `vigorousIntensityMinutes` are `int?` in both.
-  * Name the properties so that the camel case setting gives Garmin's name: `StartTimeGMT`, `AverageHR`, `MaxHR`, `HrTimeInZone_1`. Both serialisers are in use here, Newtonsoft for the database and `System.Text.Json` for the answer, so tests have to check the names in the real JSON.
+  * **Models.** Add `DailySummary`, `Workout` and `WorkoutType` in `Models/GarminEntities/`, with exactly the fields in the spec. Every field can be null. Use `long?` for `activityId`, `steps`, `typeId` and `parentTypeId` in a workout, `int?` for the whole numbers in `dailySummary`, and `double?` for calories, floors, distances in a workout, durations, heart rates in a workout and `hrTimeInZone_1` to `_5`. `moderateIntensityMinutes` and `vigorousIntensityMinutes` are `int?` in both. So are `lapCount`, `differenceBodyBattery`, `totalSets`, `activeSets` and `totalReps`. The three training texts are text, and the other new workout fields are `double?`.
+  * Name the properties so that the camel case setting gives Garmin's name: `StartTimeGMT`, `AverageHR`, `MaxHR`, `HrTimeInZone_1`, `VO2MaxValue`. Both serialisers are in use here, Newtonsoft for the database and `System.Text.Json` for the answer, so tests have to check the names in the real JSON.
   * Add `Provider`, `DailySummary` and `Workouts` to `ActivityDocument`. All three are null for a day that has not been converted.
   * **Old fields for Garmin days.** Add a class that fills in `Activity` when it is null and `DailySummary` is not. Call it in all three handlers in `ActivityHandlers.cs`. Never change `Activity` when it is already there. Treat a missing value as 0, and round decimals to the nearest whole number where the old field is whole:
 
@@ -197,4 +197,4 @@ A fresh subagent, 2027-01-01. Each finding was checked and was right.
 
 ## Changes to this plan
 
-None
+* 2027-01-01, asked for by the owner before T1 started: 26 more workout fields in T1 and T2. The list is in the spec. They are only saved and returned. The old fields, the conversion and the order of work do not change.
