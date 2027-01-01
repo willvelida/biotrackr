@@ -138,3 +138,26 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
 * **Not checked:** the local Cosmos emulator was unavailable. `PR tests` runs the job's end-to-end tests. No live Garmin or Azure calls were made for this fix.
 * **Different from the plan:** nothing
 * **For the next task:** a fresh review before merge
+
+## T6: New days are proven in `dev`
+
+* **The plan was right that:** the job had never run with Garmin in Azure, and no Garmin day was saved.
+* **Done:** #623 is deployed, the core deployment as well as the activity service. The owner asked the agent to start the run on 2027-01-01. Times are in UTC.
+
+  | Step | Time | Result |
+  |---|---|---|
+  | The owner looked at older Fitbit days on the Activity page (step 1), after the API was deployed and the days were converted | by 09:42 | "I'm happy" |
+  | The live job before the run | 10:27 | The image of #623, a limit of 30 minutes, and both settings as in T4. The deployed alert rule names the job (AC10) |
+  | One run with `Garmin__LookbackDays` set to 1000 | 10:27:36 to 10:28:42 | Succeeded. The log says 39 days saved, 0 without data, 0 failed |
+  | The saved Garmin days | after 10:28 | 39, one for each day from 2026-11-23 to 2026-12-31. None is missing or repeated (AC11) |
+  | Their fields | after 10:28 | All fields of the spec. No old `activity` block, and no field for a name, an account number or a place |
+  | The saved Fitbit days | after 10:28 | 3,541, as before. No activity day is without a provider |
+  | Telemetry after the package updates | 10:45 | Requests, dependencies, traces and metrics arrive from the API, and all of its requests since #620 was deployed returned 200. The logs of the job arrive too |
+  | The owner looked at a Garmin day, a week of them, and asked chat for the latest activity | by 10:32 | "The checks look good!" (AC11) |
+
+* **Checks:** the job's own `Garmin__LookbackDays` is still 7. The temporary file with the job's template was deleted. Only counts, dates and field names were read from the database.
+* **Not checked:** the first scheduled run, at 01:00 on 2027-01-02. A failure sends an email.
+* **Different from the plan:** the agent ran the steps in Azure, at the owner's request.
+* **For the next task:**
+  * The MCP Server, UI and reports can move to the new fields. After that, the old fields and the original Fitbit blocks can go.
+  * Sleep is part 3, and food is part 4. Daily stress and recovery in Vitals are in #618.
