@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -35,6 +35,8 @@
     <None Update="appsettings.Test.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="..\Biotrackr.Activity.Svc.UnitTests\TestData\*.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\Biotrackr.Activity.Svc.UnitTests\Helpers\JobRun.cs" Link="Helpers\JobRun.cs" />
   </ItemGroup>
 
 </Project>

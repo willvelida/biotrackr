@@ -2,8 +2,10 @@ using Biotrackr.Activity.Svc.IntegrationTests.Collections;
 using Biotrackr.Activity.Svc.IntegrationTests.Fixtures;
 using Biotrackr.Activity.Svc.Repositories.Interfaces;
 using Biotrackr.Activity.Svc.Services.Interfaces;
+using Biotrackr.Activity.Svc.Configuration;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Biotrackr.Activity.Svc.IntegrationTests.Contract;
 
@@ -117,19 +119,49 @@ public class ServiceRegistrationTests(ContractTestFixture fixture)
     }
 
     [Fact]
-    public void FitbitService_Should_BeRegisteredAsTransient()
+    public void GarminService_Should_BeRegisteredAsTransient()
     {
         // Arrange
         var serviceProvider = _fixture.ServiceProvider;
 
         // Act - Resolve service twice within same scope
         using var scope = serviceProvider.CreateScope();
-        var instance1 = scope.ServiceProvider.GetService<IFitbitService>();
-        var instance2 = scope.ServiceProvider.GetService<IFitbitService>();
+        var instance1 = scope.ServiceProvider.GetService<IGarminService>();
+        var instance2 = scope.ServiceProvider.GetService<IGarminService>();
 
         // Assert - Transient services return different instances every time
-        instance1.Should().NotBeNull("IFitbitService should be registered");
-        instance2.Should().NotBeNull("IFitbitService should be registered");
-        instance1.Should().NotBeSameAs(instance2, "IFitbitService should be registered as Transient (HttpClient-based service)");
+        instance1.Should().NotBeNull("IGarminService should be registered");
+        instance2.Should().NotBeNull("IGarminService should be registered");
+        instance1.Should().NotBeSameAs(instance2, "IGarminService should be registered as Transient (HttpClient-based service)");
+    }
+
+    [Fact]
+    public void GarminService_Should_Not_Follow_Redirects()
+    {
+        // Arrange
+        var factory = _fixture.ServiceProvider!.GetRequiredService<IHttpMessageHandlerFactory>();
+
+        // Act
+        var handler = factory.CreateHandler(nameof(IGarminService));
+        while (handler is DelegatingHandler wrapper)
+        {
+            handler = wrapper.InnerHandler!;
+        }
+
+        // Assert
+        handler.Should().BeOfType<SocketsHttpHandler>().Which.AllowAutoRedirect.Should().BeFalse(
+            "AGENT FIX: disable redirects on the Garmin client, so that an answer from another address is never saved (spec 0005, T2).");
+    }
+
+    [Fact]
+    public void GarminSettings_Should_Not_Read_The_LookbackDays_That_Vitals_Shares()
+    {
+        // Act
+        var settings = _fixture.ServiceProvider!.GetRequiredService<IOptions<GarminSettings>>().Value;
+
+        // Assert
+        settings.LookbackDays.Should().Be(7,
+            "AGENT FIX: read LookbackDays from the section 'Garmin'. 'Biotrackr:LookbackDays' belongs to Vitals, and is 1 (spec 0005, T2).");
+        settings.FirstDay.Should().Be("2026-01-01");
     }
 }

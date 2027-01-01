@@ -43,8 +43,8 @@ public class ProgramStartupTests(ContractTestFixture fixture)
         var activityService = serviceProvider.GetService<Biotrackr.Activity.Svc.Services.Interfaces.IActivityService>();
         activityService.Should().NotBeNull("IActivityService should be registered");
 
-        var fitbitService = serviceProvider.GetService<Biotrackr.Activity.Svc.Services.Interfaces.IFitbitService>();
-        fitbitService.Should().NotBeNull("IFitbitService should be registered");
+        var garminService = serviceProvider.GetService<Biotrackr.Activity.Svc.Services.Interfaces.IGarminService>();
+        garminService.Should().NotBeNull("IGarminService should be registered");
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using Biotrackr.Activity.Svc.Configuration;
+using Biotrackr.Activity.Svc.Extensions;
 using Biotrackr.Activity.Svc.Repositories;
 using Biotrackr.Activity.Svc.Repositories.Interfaces;
 using Biotrackr.Activity.Svc.Services;
@@ -32,7 +33,11 @@ public class ContractTestFixture : IntegrationTestFixture
             { "cosmosdbendpoint", "https://localhost:8081" },
             { "applicationinsightsconnectionstring", "InstrumentationKey=test-key" },
             { "Biotrackr:DatabaseName", "TestDatabase" },
-            { "Biotrackr:ContainerName", "TestContainer" }
+            { "Biotrackr:ContainerName", "TestContainer" },
+            // Vitals puts this in the configuration that every service shares.
+            { "Biotrackr:LookbackDays", "1" },
+            { "Garmin:FirstDay", "2026-01-01" },
+            { "Garmin:LookbackDays", "7" }
         };
 
         Configuration = new ConfigurationBuilder()
@@ -78,8 +83,7 @@ public class ContractTestFixture : IntegrationTestFixture
         services.AddScoped<ICosmosRepository, CosmosRepository>();
         services.AddScoped<IActivityService, ActivityService>();
 
-        services.AddHttpClient<IFitbitService, FitbitService>()
-            .AddStandardResilienceHandler();
+        services.AddGarminService();
 
         ServiceProvider = services.BuildServiceProvider();
     }

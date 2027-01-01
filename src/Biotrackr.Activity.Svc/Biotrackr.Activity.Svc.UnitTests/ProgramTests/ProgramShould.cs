@@ -1,4 +1,4 @@
-﻿using Azure.Identity;
+using Azure.Identity;
 using Azure.Monitor.OpenTelemetry.Exporter;
 using Azure.Security.KeyVault.Secrets;
 using Biotrackr.Activity.Svc.Services.Interfaces;
@@ -33,7 +33,7 @@ namespace Biotrackr.Activity.Svc.UnitTests.ProgramTests
             Assert.NotNull(services.GetService<SecretClient>());
             Assert.NotNull(services.GetService<CosmosClient>());
             Assert.NotNull(services.GetService<ICosmosRepository>());
-            Assert.NotNull(services.GetService<IFitbitService>());
+            Assert.NotNull(services.GetService<IGarminService>());
             Assert.NotNull(services.GetService<IActivityService>());
             Assert.NotNull(services.GetService<IHostedService>());
         }
@@ -76,10 +76,10 @@ namespace Biotrackr.Activity.Svc.UnitTests.ProgramTests
 
                     var mockCosmosRepository = new Mock<ICosmosRepository>();
                     var mockActivityService = new Mock<IActivityService>();
-                    var mockFitbitService = new Mock<IFitbitService>();
+                    var mockGarminService = new Mock<IGarminService>();
                     services.AddScoped<ICosmosRepository>(_ => mockCosmosRepository.Object);
                     services.AddScoped<IActivityService>(_ => mockActivityService.Object);
-                    services.AddScoped<IFitbitService>(_ => mockFitbitService.Object);
+                    services.AddScoped<IGarminService>(_ => mockGarminService.Object);
 
                     services.AddSingleton(TimeProvider.System);
 

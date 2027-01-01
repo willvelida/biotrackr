@@ -48,3 +48,24 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
 * **Not checked:** nothing else
 * **Different from the plan:** nothing
 * **For the next task:** nothing
+
+## T2: The job saves activity days from Garmin
+
+* **The plan was right that:** the job read yesterday only, from Fitbit, made a new ID for every save, and returned 1 from a method whose result nobody reads, so a failed run looked like a success. Nothing in the service mentioned Garmin.
+* **Done:**
+  * Each run reads the last days up to yesterday from Garmin, and none before the first day. T4 sets both numbers.
+  * A day is saved once, as `garmin-<date>`, with `provider`, `dailySummary` and `workouts`. Reading it again replaces it. No other field that Garmin sends is saved.
+  * A day without data is skipped. If one day fails, the others are still saved, and the run exits with 1. If the workouts cannot be read, nothing is saved.
+  * The Fitbit code is gone. `Models/FitbitEntities/` stays for T3.
+* **Checks:**
+  * `bash scripts/verify.sh --contract Biotrackr.Activity.Svc` passes, with 37 unit tests and 10 contract tests. The unit tests run the real job, with a fake Garmin, Key Vault and database behind it.
+  * `git grep -i "api.fitbit.com" -- src/Biotrackr.Activity.Svc` prints nothing (AC13).
+  * The saved day is the same file that Activity.Api was tested with in T1. The made-up answers have 107 fields that must not be saved, such as a name, an account number and coordinates (AC1).
+  * The code was broken in nine ways, then put back: a new ID for every save, an empty day saved, no exit code, the first day ignored, Garmin's answer in the error message, only the first page of workouts, no second try after a 401, the old `activity` field saved as null, and the day in the answer not checked. Each one failed at least one test.
+  * `dotnet list package --vulnerable --include-transitive` finds nothing. `bash scripts/check-spec-scope.sh 0005` passes.
+* **Not checked:** the 3 new end-to-end tests compile, but this machine has no Cosmos DB emulator. `PR tests` runs them. T6 runs the job against the real Garmin.
+* **Different from the plan:**
+  * `Program.cs` no longer counts towards coverage, as the [decision record](../../docs/decision-records/2025-10-28-program-entry-point-coverage-exclusion.md) says and the other five scheduled jobs already do. With it, the figure was 65.7%. Without it, it is 100%. This is what #534 was about.
+  * `OpenTelemetry.Extensions.Hosting` moves to 1.15.3, which fixes `GHSA-g94r-2vxg-569j`. The owner asked for this on #619.
+  * The old end-to-end tests faked Fitbit and never ran the worker. They are replaced by tests that run the whole job.
+* **For the next task:** `JobRun.cs` in the unit tests runs the job with fakes, or with a real database in the end-to-end tests. `converted-fitbit-day.json` in the tests of Activity.Api is a finished example of what T3 has to produce.

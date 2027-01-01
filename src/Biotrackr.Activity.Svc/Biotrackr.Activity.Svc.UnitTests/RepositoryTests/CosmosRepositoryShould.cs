@@ -1,4 +1,4 @@
-﻿namespace Biotrackr.Activity.Svc.UnitTests.RepositoryTests
+namespace Biotrackr.Activity.Svc.UnitTests.RepositoryTests
 {
     public class CosmosRepositoryShould
     {
@@ -29,7 +29,7 @@
         }
 
         [Fact]
-        public async Task CreateActivityDocument_ShouldSucceed()
+        public async Task UpsertActivityDocument_ShouldSucceed()
         {
             // Arrange
             var fixture = new Fixture();
@@ -39,35 +39,35 @@
             mockedItemResponse.Setup(x => x.StatusCode)
                 .Returns(System.Net.HttpStatusCode.OK);
 
-            _containerMock.Setup(x => x.CreateItemAsync(It.IsAny<ActivityDocument>(), It.IsAny<PartitionKey>(), It.IsAny<ItemRequestOptions>(), It.IsAny<CancellationToken>()))
+            _containerMock.Setup(x => x.UpsertItemAsync(It.IsAny<ActivityDocument>(), It.IsAny<PartitionKey>(), It.IsAny<ItemRequestOptions>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(mockedItemResponse.Object)
                 .Callback<ActivityDocument, PartitionKey?, RequestOptions, CancellationToken>(
                     (t, p, r, c) => activityDocument = t);
 
             // Act
-            Func<Task> repositoryAction = async () => await _cosmosRepository.CreateActivityDocument(activityDocument);
+            Func<Task> repositoryAction = async () => await _cosmosRepository.UpsertActivityDocument(activityDocument);
 
             // Assert
             await repositoryAction.Should().NotThrowAsync<Exception>();
-            _containerMock.Verify(x => x.CreateItemAsync(activityDocument, new PartitionKey(activityDocument.DocumentType), It.IsAny<ItemRequestOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+            _containerMock.Verify(x => x.UpsertItemAsync(activityDocument, new PartitionKey(activityDocument.DocumentType), It.IsAny<ItemRequestOptions>(), It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
-        public async Task CreateActivityDocument_ShouldThrowExceptionWhenFails()
+        public async Task UpsertActivityDocument_ShouldThrowExceptionWhenFails()
         {
             // Arrange
             var fixture = new Fixture();
             var activityEnvelope = fixture.Create<ActivityDocument>();
 
-            _containerMock.Setup(x => x.CreateItemAsync(It.IsAny<ActivityDocument>(), It.IsAny<PartitionKey>(), It.IsAny<ItemRequestOptions>(), It.IsAny<CancellationToken>()))
+            _containerMock.Setup(x => x.UpsertItemAsync(It.IsAny<ActivityDocument>(), It.IsAny<PartitionKey>(), It.IsAny<ItemRequestOptions>(), It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new Exception("Mock Failure"));
 
             // Act
-            Func<Task> repositoryAction = async () => await _cosmosRepository.CreateActivityDocument(activityEnvelope);
+            Func<Task> repositoryAction = async () => await _cosmosRepository.UpsertActivityDocument(activityEnvelope);
 
             // Assert
             await repositoryAction.Should().ThrowAsync<Exception>();
-            _loggerMock.VerifyLog(logger => logger.LogError($"Exception thrown in CreateActivityDocument: Mock Failure"));
+            _loggerMock.VerifyLog(logger => logger.LogError($"Exception thrown in UpsertActivityDocument: Mock Failure"));
         }
 
         [Fact]
