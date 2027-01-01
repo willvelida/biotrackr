@@ -9,6 +9,7 @@ using Moq;
 using Moq.Protected;
 using System.Buffers.Text;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 
 namespace Biotrackr.Auth.Svc.IntegrationTests.E2E;
@@ -148,6 +149,34 @@ public class GarminAuthWorkerTests
         SavedSecrets().Should().BeEmpty("the saved token must be left alone");
         _fixture.Logs.Entries.Should().Contain(e => e.StartsWith("Error") && e.Contains("Garmin's server failed. Status: 504"),
             "the owner must see that Garmin is down, and not go looking for a problem with the key");
+        AssertNothingSecretWasLogged();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldKeepItsOwnWaits_WhenGarminAsksForALongOne()
+    {
+        // Arrange
+        var requests = 0;
+        _fixture.MockHttpMessageHandler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync(() =>
+            {
+                if (++requests > 1)
+                {
+                    return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(_token) };
+                }
+
+                var busy = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+                busy.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromMinutes(3));
+                return busy;
+            });
+
+        // Act
+        var exitCode = await RunWorkerAsync();
+
+        // Assert
+        exitCode.Should().Be(0, "waiting as long as Garmin asks would use up the total limit before the next try");
+        SavedSecrets().Should().Equal([("GarminAccessToken", _token)]);
         AssertNothingSecretWasLogged();
     }
 

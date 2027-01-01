@@ -26,6 +26,8 @@ namespace Biotrackr.Auth.Svc.Extensions
                             options.Retry.Delay = TimeSpan.FromSeconds(5);
                             options.Retry.MaxDelay = TimeSpan.FromSeconds(30);
                             options.Retry.UseJitter = false;
+                            // MaxDelay does not limit a Retry-After header, so a long one would use up the total.
+                            options.Retry.ShouldRetryAfterHeader = false;
                             options.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(3);
                         });
                     services.AddHostedService<GarminAuthWorker>();
