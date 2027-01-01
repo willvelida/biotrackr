@@ -1,13 +1,13 @@
 ---
-description: Acceptance review of the Garmin sign-in implementation at 839f200 against origin/main at cd473a0.
+description: Acceptance review of the Garmin sign-in implementation at ffd0ec3 against origin/main at cd473a0.
 ms.date: 2027-01-01
 ---
 
 # Review: Garmin sign-in
 
-**Verdict:** Fix, 2027-01-01
+**Verdict:** Pass, 2027-01-01
 
-All 76 local tests passed, but two additional checks showed that the Garmin client does not always check the original HTTP status before reading the answer, as [T1](plan.md#t1-authsvc-can-sign-in-to-garmin-and-a-wrong-provider-fails) requires. The owner still needs to run T5 after deployment.
+Both earlier findings are resolved. T1 to T4 meet the [plan](plan.md), and `PR tests` passed on [#613](https://github.com/willvelida/biotrackr/pull/613) at `ffd0ec3`. The results of [T5](plan.md#t5-the-real-login-its-token-and-the-email-are-proven-in-dev) are in [changes.md](changes.md).
 
 ## Acceptance checks
 
@@ -15,41 +15,35 @@ All 76 local tests passed, but two additional checks showed that the Garmin clie
 |------|------------|-----------------------------------------------------------------------------------------------------------|
 | AC1  | Proven     | The request test checked the POST, URL, trimmed key, headers and empty body. The worker saved the fake JWT. |
 | AC2  | Proven     | Both the service and worker tests listed every secret written. Only `GarminAccessToken` appeared.           |
-| AC3  | Failed     | Refusals and malformed answers passed the existing tests. The redirect and interrupted-body checks failed.  |
-| AC4  | Not proven | The compiled job uses `0 */6 * * *`. T5 must confirm about 24 hours of validity in the first real run.      |
-| AC5  | Not proven | The six compiled alert names include `biotrackr-auth-garmin-svc-dev` with dev parameters. Email is untested. |
+| AC3  | Proven     | A 302, both 401 cases and a malformed 200 left the saved token alone. The worker exited with 1 each time.   |
+| AC4  | Proven     | The compiled job uses `0 */6 * * *`. The first real run logged an expiry 24 hours after the token was saved. |
+| AC5  | Proven     | The alert fired once for a run made to fail in `dev`, and the owner received the email.                     |
 | AC6  | Proven     | Trace logs, including exceptions, contained no fake key or token on success, refusal or malformed response. |
 | AC7  | Proven     | Missing and misspelled providers registered no worker. Both child processes named the setting and exited 1. |
 | AC8  | Proven     | No Withings file changed. The existing tests passed and provider registration selected only its worker.     |
 | AC9  | Proven     | `git grep -i fitbit -- src/Biotrackr.Auth.Svc infra .github/workflows` found no matches.                   |
-| AC10 | Not proven | T5 needs a successful dev run, a new secret version and HTTP 200 from the owner's read-only request.         |
+| AC10 | Proven     | The first real run succeeded and saved a new version. Garmin answered one read-only request with 200.       |
 
 ## Findings
 
-### Medium: A redirect can turn a non-success status into success
+No open findings.
 
-* **Where:** `src/Biotrackr.Auth.Svc/Biotrackr.Auth.Svc/Extensions/ServiceCollectionExtensions.cs:19`
-* **What happens:** The registered Garmin client has `AllowAutoRedirect=True`. In a .NET 10 in-memory check, its handler consumed a 302 followed by a 200 and returned only the 200. The service would accept a valid-looking token from the second response instead of rejecting the 302. The end-to-end fixture replaces the primary handler, so its tests miss this behaviour.
-* **What would settle it:** A redirect from the token endpoint fails the run with exit 1 and no secret write, even if the next response would contain a usable token. Verify this with the registered Garmin transport, without changing the Withings client.
-
-### Medium: Reading a failed response can hide the refusal status
-
-* **Where:** `src/Biotrackr.Auth.Svc/Biotrackr.Auth.Svc/Services/GarminTokenService.cs:44`
-* **What happens:** `SendAsync(request)` buffers the body before the status check on line 45. With a fake 401 whose body stopped partway through, the real service tried to read it and threw `Error while copying content to a stream.` The exception had no HTTP status. The saved token stays intact, but the owner loses the reason for the failure.
-* **What would settle it:** A test with an unreadable 401 body reports 401 without reading the body, leaves the saved token alone and exits with 1.
+* The contract test checked that the registered Garmin transport does not follow redirects. The worker rejected a 302 even when its body contained a usable token.
+* The worker logged 401 without trying to read an interrupted response body. The test checked the read flag, the error log, the exit code and every secret write.
+* A separate unit test simulated a stalled 200 response. It verified that the service requested a 30-second timeout and raised its own timeout error, rather than hitting the test's five-second limit.
 
 ## Outside the plan
 
-`bash scripts/check-spec-scope.sh 0004` reported `scope: OK. All 51 changed files are inside specs/0004-garmin-sign-in/plan.md on origin/main.`
+`bash scripts/check-spec-scope.sh 0004` reported `scope: OK. All 52 changed files are inside specs/0004-garmin-sign-in/plan.md on origin/main.`
 
 ## Checks run
 
 * `bash scripts/verify.sh --contract Biotrackr.Auth.Svc` printed `verify: OK (Biotrackr.Auth.Svc)`.
-* The unit coverage run passed 55 tests and covered 182 of 195 lines (93.33%, above 70%). The integration run passed 13 contract and 8 end-to-end tests.
+* The unit coverage run passed 56 tests and covered 191 of 205 lines (93.17%, above 70%). The integration runs passed 14 contract and 10 end-to-end tests.
 * `az bicep build` and `az bicep build-params` succeeded for the Garmin job and core. The job name matched the alert entry.
-* The T4 documentation search found no old login references. The wearable API skill check and AI-BOM safety check passed.
+* The T4 documentation search found no old login references. The wearable API skill check passed.
+* The Auth.Svc image check and `zizmor` passed on #613. `zizmor` was not installed locally.
 
 ## Not checked
 
-* T5 belongs to the owner after deployment. Record the expiry, new secret version, read-only status and one failure email naming the job. Confirm the failed run did not create another secret version. Do not record credentials or response bodies.
-* `zizmor` was not installed. The pull request workflows cover it and the container build and scan. The Bicep preview runs after merge, before deployment.
+* A scheduled run of either login on the new image. Both succeeded when started by hand.
