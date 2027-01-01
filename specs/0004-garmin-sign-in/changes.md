@@ -114,3 +114,27 @@ Issue: [#612](https://github.com/willvelida/biotrackr/issues/612)
 * **Not checked:** a stall with the real Garmin. The test uses a made-up body.
 * **Different from the plan:** the README's coverage badge for both Auth rows is updated.
 * **For the next task:** look at this fix in the same fresh session as the two above.
+
+## T5: The real login, its token and the email are proven in `dev`
+
+* **The plan was right that:** before the first run, `GarminAccessToken` did not exist and the new job had never run.
+* **Done:** all three deployments succeeded. The owner asked the agent to run these steps on 2027-01-01. Times are in UTC.
+
+  | Step | Time | Result |
+  |---|---|---|
+  | The login, started by hand | 02:33:56 to 02:34:37 | Succeeded |
+  | New version of `GarminAccessToken` | 02:34:29 | Saved, the first one |
+  | Expiry time in the log | 02:34:30 | 2027-01-02 02:34:29, which is 24 hours after the token was saved (AC4) |
+  | One read-only request with the saved token | 02:35:08 | Status 200 (AC10) |
+  | One run with `provider` set to `not-a-provider` | 02:35:36 | Failed. The log names the setting and both allowed values |
+  | The failure alert | 02:39:12 | Fired once, for `biotrackr-auth-garmin-svc-dev` |
+  | `GarminAccessToken` after the failed run | after 02:36 | No newer version |
+  | The failure email | confirmed by 02:48 | The owner received it (AC5) |
+  | The Withings login on the new image, started by the owner | 02:46:57 | Succeeded |
+  | The job `biotrackr-auth-fitbit-svc-dev` | 02:49 | Deleted |
+  | The secrets `RefreshToken`, `FitbitCredentials` and `AccessToken` | 02:50 | Deleted. They can be recovered until 2027-01-08 |
+
+* **Checks:** the job's own `provider` is still `garmin`. The temporary file with the job's template was deleted.
+* **Not checked:** a scheduled run of either login on the new image. The next are Withings at 04:00 and Garmin at 06:00. A failure of either sends an email.
+* **Different from the plan:** the owner asked the agent to run the steps and the deletions, and confirmed the deletions first. The token was never shown, and only the status of Garmin's answer was kept.
+* **For the next task:** nothing
