@@ -114,6 +114,43 @@ public class GarminAuthWorkerTests
         AssertNothingSecretWasLogged();
     }
 
+    [Fact]
+    public async Task ExecuteAsync_ShouldSaveTheToken_WhenGarminRecoversAfterFiveFailures()
+    {
+        // Arrange
+        var requests = 0;
+        _fixture.MockHttpMessageHandler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync(() => ++requests <= 5
+                ? new HttpResponseMessage(HttpStatusCode.GatewayTimeout)
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(_token) });
+
+        // Act
+        var exitCode = await RunWorkerAsync();
+
+        // Assert
+        exitCode.Should().Be(0, "a short Garmin outage must not fail the login");
+        SavedSecrets().Should().Equal([("GarminAccessToken", _token)]);
+        AssertNothingSecretWasLogged();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldBlameGarminsServerAndExitWithOne_WhenTheOutageOutlastsTheRetries()
+    {
+        // Arrange
+        SetupGarmin(HttpStatusCode.GatewayTimeout, "");
+
+        // Act
+        var exitCode = await RunWorkerAsync();
+
+        // Assert
+        exitCode.Should().Be(1);
+        SavedSecrets().Should().BeEmpty("the saved token must be left alone");
+        _fixture.Logs.Entries.Should().Contain(e => e.StartsWith("Error") && e.Contains("Garmin's server failed. Status: 504"),
+            "the owner must see that Garmin is down, and not go looking for a problem with the key");
+        AssertNothingSecretWasLogged();
+    }
+
     private static string Encode(string text) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));
 
     private sealed class UnreadableContent : HttpContent

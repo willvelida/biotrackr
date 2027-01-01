@@ -18,7 +18,16 @@ namespace Biotrackr.Auth.Svc.Extensions
                     services.TryAddSingleton(TimeProvider.System);
                     services.AddHttpClient<IGarminTokenService, GarminTokenService>()
                         .UseSocketsHttpHandler((handler, _) => handler.AllowAutoRedirect = false)
-                        .AddStandardResilienceHandler();
+                        .AddStandardResilienceHandler(options =>
+                        {
+                            // Six tries over at least 95 seconds, so a short Garmin outage does not fail the login.
+                            // The slowest run is 155 seconds. Inside the total, the last try's status reaches the log.
+                            options.Retry.MaxRetryAttempts = 5;
+                            options.Retry.Delay = TimeSpan.FromSeconds(5);
+                            options.Retry.MaxDelay = TimeSpan.FromSeconds(30);
+                            options.Retry.UseJitter = false;
+                            options.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(3);
+                        });
                     services.AddHostedService<GarminAuthWorker>();
                     break;
                 case "withings":
