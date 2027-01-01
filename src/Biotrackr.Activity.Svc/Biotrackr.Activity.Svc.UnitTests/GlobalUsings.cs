@@ -1,7 +1,6 @@
-﻿global using AutoFixture;
+global using AutoFixture;
 global using Biotrackr.Activity.Svc.Configuration;
 global using Biotrackr.Activity.Svc.Models;
-global using Biotrackr.Activity.Svc.Models.FitbitEntities;
 global using Biotrackr.Activity.Svc.Repositories;
 global using Biotrackr.Activity.Svc.Repositories.Interfaces;
 global using Biotrackr.Activity.Svc.Services;
