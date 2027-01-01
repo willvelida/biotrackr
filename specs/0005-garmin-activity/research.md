@@ -97,17 +97,11 @@ On 2027-01-01:
 * **Proof:** it reads yesterday only (`ActivityWorker.cs:33`). Each save makes a new ID, so reading a day twice saves it twice (`ActivityService.cs:25`, `CosmosRepository.cs:43`). When it fails it returns 1 from a method whose result nobody reads, so Azure shows success (`ActivityWorker.cs:46`). It is not on the alert list (`infra/core/main.bicep:116`).
 * **Why it matters:** a watch can sync days late, and an expired key has to be noticed.
 
-### Saved Fitbit days should not overlap with Garmin days
+### Saved Fitbit days do not overlap with Garmin days, and no date is repeated
 
-* **Status:** Likely. Nobody has looked at the saved dates.
-* **Proof:** Fitbit's API was turned off on 2026-11-02, a failed fetch saves nothing (`FitbitService.cs:34`), and the first Garmin day is 2026-11-23.
-* **Why it matters:** no rule is needed for which device wins. The days between are missing, and no source has them. The conversion should report any overlap or repeated date that it finds.
-
-### Saved dates may be repeated
-
-* **Status:** Unknown
-* **Proof:** the job was changed in April 2026 to load days from 2017 onwards, in more than one attempt (`58426ae`, `fb7df33`), and it saves a repeated day twice.
-* **Why it matters:** the conversion has to treat each document on its own, and count repeats instead of assuming there are none.
+* **Status:** Confirmed on 2027-01-01
+* **Proof:** a read-only count found 3,541 saved activity days, from 2017-02-20 to 2026-11-02. None has a provider, no date is saved more than once, and none is on or after 2026-11-23. Converting all of them in memory gave no failures. Only counts and dates were printed.
+* **Why it matters:** no rule is needed for which device wins, and each day is one document. The days between the two devices are missing, and no source has them.
 
 ### The test database may not support partial updates
 
@@ -164,7 +158,7 @@ Garmin's other workout fields are empty.
 | Service or file | Why |
 |---|---|
 | `src/Biotrackr.Activity.Api/` | New fields, old fields for Garmin days, sort order |
-| `src/Biotrackr.Activity.Svc/` | Fetch from Garmin, one document a day, exit code, convert history, remove Fitbit |
+| `src/Biotrackr.Activity.Svc/` | Fetch from Garmin, one document a day, exit code, remove Fitbit |
 | `infra/apps/activity-service/` | The first day, and how many days to read again |
 | `infra/core/main.bicep`, `infra/modules/monitoring/job-alerts.bicep` | An email when the job fails |
 | `README.md`, `docs/architecture.md`, `docs/product.md` | Say that activity comes from Garmin |
@@ -190,11 +184,10 @@ No route changes, so API Management stays as it is. Nobody else writes activity 
 
 **Where the conversion runs**
 
-1. **A mode of the Activity job, started by hand. Recommended.** The job already has permission to write, its tests already use the database, and spec 0004 proved that one run can be started with a different setting. The code is removed later.
-2. **A script run by the owner.** Nothing is deployed, but the owner's account needs access to the data, and it would be the first script here that writes health data.
+1. **A temporary program, run by the owner. Chosen by the owner on 2027-01-01.** Nothing is deployed, and nothing has to be removed later. The owner's account already has the role that can write data, which was checked that day.
+2. **A mode of the Activity job, started by hand.** This was recommended first, when nobody had checked the owner's access. The job has permission to write, but code that is used once would be deployed and then removed.
 
 ## Still unknown
 
 * **How many requests Garmin allows.** No number is published. About 40 days have to be fetched once, then seven a day.
-* **How many saved days there are, and whether dates repeat.** The conversion reports both.
 * **Whether a watch that is not worn still gives calories for the day.** The rule for an empty day uses steps, calories and workouts together.
