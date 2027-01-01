@@ -62,35 +62,7 @@ namespace Biotrackr.Activity.Api.UnitTests.EndpointHandlerTests
         {
             // Arrange
             var saved = ReadDay("garmin-day.json");
-            var expected = JsonNode.Parse("""
-                {
-                  "activities": [
-                    {
-                      "activityId": 1, "activityParentId": 17, "activityParentName": "running", "calories": 411,
-                      "description": "Made-up description", "duration": 1805500, "hasActiveZoneMinutes": false,
-                      "hasStartTime": true, "isFavorite": false, "lastModified": "2026-01-14T20:00:00Z",
-                      "logId": 20000000001, "name": "Made-up Town Running", "startDate": "2026-01-15",
-                      "startTime": "07:00", "steps": 4850, "distance": 5.0125
-                    },
-                    {
-                      "activityId": 13, "activityParentId": 29, "activityParentName": "strength_training", "calories": 231,
-                      "description": "", "duration": 2405500, "hasActiveZoneMinutes": false,
-                      "hasStartTime": true, "isFavorite": false, "lastModified": "2026-01-15T06:30:00Z",
-                      "logId": 20000000002, "name": "Made-up strength workout", "startDate": "2026-01-15",
-                      "startTime": "17:30", "steps": 210, "distance": null
-                    }
-                  ],
-                  "goals": { "activeMinutes": 0, "caloriesOut": 0, "distance": 0, "floors": 15, "steps": 9000 },
-                  "summary": {
-                    "activeScore": 0, "activityCalories": 751, "calorieEstimationMu": 0, "caloriesBMR": 1901,
-                    "caloriesOut": 2651, "caloriesOutUnestimated": 0,
-                    "distances": [ { "activity": "total", "distance": 8.2 } ],
-                    "elevation": 38.5, "fairlyActiveMinutes": 20, "floors": 13, "heartRateZones": [],
-                    "lightlyActiveMinutes": 180, "marginalCalories": 0, "restingHeartRate": 55,
-                    "sedentaryMinutes": 660, "steps": 10500, "useEstimation": false, "veryActiveMinutes": 25
-                  }
-                }
-                """);
+            var expected = ReadDay("garmin-day-old-fields.json");
 
             // Act
             var answer = await Ask(route, saved);
@@ -125,6 +97,29 @@ namespace Biotrackr.Activity.Api.UnitTests.EndpointHandlerTests
             workout["hasStartTime"]!.GetValue<bool>().Should().BeFalse();
             workout["activityId"]!.GetValue<int>().Should().Be(0);
             workout["distance"].Should().BeNull();
+        }
+
+        [Theory]
+        [InlineData(2147483647, 2147483647)]
+        [InlineData(2147483648, 0)]
+        [InlineData(4294967297, 0)]
+        public async Task GetActivityByDate_ShouldNotTurnAWorkoutTypeIntoAnother_WhenItsIdIsTooBigForTheOldField(long id, int oldId)
+        {
+            // Arrange
+            var saved = ReadDay("garmin-day.json");
+            saved["workouts"]![0]!["activityType"]!["typeId"] = id;
+            saved["workouts"]![1]!["activityType"]!["parentTypeId"] = id;
+
+            // Act
+            var answer = await Ask("/{date}", saved);
+
+            // Assert
+            JsonNode.DeepEquals(answer["workouts"], saved["workouts"]).Should().BeTrue("the new fields keep the full ID");
+            var old = answer["activity"]!["activities"]!;
+            old[0]!["activityId"]!.GetValue<int>().Should().Be(oldId, "0 means unknown. A wrapped ID would name another kind of workout");
+            old[0]!["activityParentId"]!.GetValue<int>().Should().Be(17, "the other ID is not affected");
+            old[1]!["activityParentId"]!.GetValue<int>().Should().Be(oldId, "0 means unknown. A wrapped ID would name another kind of workout");
+            old[0]!["activityParentName"]!.GetValue<string>().Should().Be("running", "the name still says what it was");
         }
 
         [Fact]

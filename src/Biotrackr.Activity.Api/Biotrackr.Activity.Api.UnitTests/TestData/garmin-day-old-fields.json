@@ -1,0 +1,72 @@
+{
+  "activities": [
+    {
+      "activityId": 1,
+      "activityParentId": 17,
+      "activityParentName": "running",
+      "calories": 411,
+      "description": "Made-up description",
+      "duration": 1805500,
+      "hasActiveZoneMinutes": false,
+      "hasStartTime": true,
+      "isFavorite": false,
+      "lastModified": "2026-01-14T20:00:00Z",
+      "logId": 20000000001,
+      "name": "Made-up Town Running",
+      "startDate": "2026-01-15",
+      "startTime": "07:00",
+      "steps": 4850,
+      "distance": 5.0125
+    },
+    {
+      "activityId": 13,
+      "activityParentId": 29,
+      "activityParentName": "strength_training",
+      "calories": 231,
+      "description": "",
+      "duration": 2405500,
+      "hasActiveZoneMinutes": false,
+      "hasStartTime": true,
+      "isFavorite": false,
+      "lastModified": "2026-01-15T06:30:00Z",
+      "logId": 20000000002,
+      "name": "Made-up strength workout",
+      "startDate": "2026-01-15",
+      "startTime": "17:30",
+      "steps": 210,
+      "distance": null
+    }
+  ],
+  "goals": {
+    "activeMinutes": 0,
+    "caloriesOut": 0,
+    "distance": 0,
+    "floors": 15,
+    "steps": 9000
+  },
+  "summary": {
+    "activeScore": 0,
+    "activityCalories": 751,
+    "calorieEstimationMu": 0,
+    "caloriesBMR": 1901,
+    "caloriesOut": 2651,
+    "caloriesOutUnestimated": 0,
+    "distances": [
+      {
+        "activity": "total",
+        "distance": 8.2
+      }
+    ],
+    "elevation": 38.5,
+    "fairlyActiveMinutes": 20,
+    "floors": 13,
+    "heartRateZones": [],
+    "lightlyActiveMinutes": 180,
+    "marginalCalories": 0,
+    "restingHeartRate": 55,
+    "sedentaryMinutes": 660,
+    "steps": 10500,
+    "useEstimation": false,
+    "veryActiveMinutes": 25
+  }
+}
