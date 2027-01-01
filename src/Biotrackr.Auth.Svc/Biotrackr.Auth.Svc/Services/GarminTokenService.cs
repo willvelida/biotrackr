@@ -17,6 +17,7 @@ namespace Biotrackr.Auth.Svc.Services
         private const string GarminApiKeySecretName = "GarminApiKey";
         private const string GarminAccessTokenSecretName = "GarminAccessToken";
         private const string GarminTokenUrl = "https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token";
+        private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(30);
 
         public GarminTokenService(SecretClient secretClient, HttpClient httpClient, TimeProvider timeProvider, ILogger<GarminTokenService> logger)
         {
@@ -48,7 +49,7 @@ namespace Biotrackr.Auth.Svc.Services
                         $"Garmin did not accept the key. Status: {(int)response.StatusCode}", null, response.StatusCode);
                 }
 
-                var token = ParseToken(await response.Content.ReadAsStringAsync());
+                var token = ParseToken(await ReadAnswer(response.Content));
                 _logger.LogInformation("Garmin returned a token");
                 return token;
             }
@@ -70,6 +71,20 @@ namespace Biotrackr.Auth.Svc.Services
             {
                 _logger.LogError(ex, $"Exception thrown in {nameof(SaveToken)}");
                 throw;
+            }
+        }
+
+        // The HTTP timeouts stop once the headers arrive, so the body needs its own.
+        private async Task<string> ReadAnswer(HttpContent content)
+        {
+            using var timeout = new CancellationTokenSource(AnswerTimeout, _timeProvider);
+            try
+            {
+                return await content.ReadAsStringAsync(timeout.Token);
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                throw new TimeoutException($"Garmin accepted the key, but its answer did not arrive within {AnswerTimeout.TotalSeconds} seconds");
             }
         }
 

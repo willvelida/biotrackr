@@ -105,3 +105,12 @@ Issue: [#612](https://github.com/willvelida/biotrackr/issues/612)
 * **Not checked:** The pull request covers the container build and scan. The owner runs T5 after deployment.
 * **Different from the plan:** Updated both Auth badges in the README to reflect the new test count and coverage.
 * **For the next task:** Review both fixes in a fresh session before merging.
+
+## Review of #613: A stalled answer could hang the login
+
+* **The plan was right that:** AC3 needs a login that cannot finish to exit with 1. Copilot's review found that the fix above, which reads the status first, also ends the HTTP timeouts once the headers arrive. A new test with a 200 and a body that never comes hung before this change.
+* **Done:** the body has its own limit of 30 seconds. After that the login says that Garmin accepted the key but its answer did not arrive, saves nothing and exits with 1. Before, it would have hung until Azure stopped the job after 10 minutes.
+* **Checks:** `bash scripts/verify.sh --contract Biotrackr.Auth.Svc` passes, with 56 unit tests and 14 contract tests. The end-to-end tests pass, 10 of 10. Line coverage of the unit tests is 93.2%. `bash scripts/check-spec-scope.sh 0004` passes.
+* **Not checked:** a stall with the real Garmin. The test uses a made-up body.
+* **Different from the plan:** the README's coverage badge for both Auth rows is updated.
+* **For the next task:** look at this fix in the same fresh session as the two above.

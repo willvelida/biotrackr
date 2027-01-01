@@ -173,6 +173,53 @@ namespace Biotrackr.Auth.Svc.UnitTests.ServiceTests
             _mockHttpMessageHandler.Invocations.Should().BeEmpty("there is no key to send");
         }
 
+        [Fact]
+        public async Task RequestToken_ShouldGiveUp_WhenGarminAcceptsTheKeyButTheAnswerStalls()
+        {
+            // Arrange
+            var time = new ImpatientTimeProvider();
+            var sut = new GarminTokenService(
+                _mockSecretClient.Object, new HttpClient(_mockHttpMessageHandler.Object), time, Mock.Of<ILogger<GarminTokenService>>());
+            _mockHttpMessageHandler.Protected()
+                .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+                .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StalledContent() });
+
+            // Act
+            Func<Task> act = () => sut.RequestToken().WaitAsync(TimeSpan.FromSeconds(5));
+
+            // Assert
+            await act.Should().ThrowAsync<TimeoutException>().WithMessage("Garmin*30 seconds*",
+                "the HTTP timeouts end when the headers arrive, so the body needs its own or the job hangs until Azure stops it");
+            time.RequestedWaits.Should().Equal([TimeSpan.FromSeconds(30)]);
+        }
+
+        // Lets every timer run out at once, so the test does not wait 30 seconds.
+        private sealed class ImpatientTimeProvider : TimeProvider
+        {
+            public List<TimeSpan> RequestedWaits { get; } = [];
+
+            public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+            {
+                RequestedWaits.Add(dueTime);
+                return base.CreateTimer(callback, state, TimeSpan.FromMilliseconds(20), period);
+            }
+        }
+
+        private sealed class StalledContent : HttpContent
+        {
+            protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+                SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+            protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken) =>
+                Task.Delay(Timeout.Infinite, cancellationToken);
+
+            protected override bool TryComputeLength(out long length)
+            {
+                length = 0;
+                return false;
+            }
+        }
+
         private void SetupKey(string value) =>
             _mockSecretClient.Setup(x => x.GetSecretAsync("GarminApiKey", null, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Response.FromValue(new KeyVaultSecret("GarminApiKey", value), Mock.Of<Response>()));
