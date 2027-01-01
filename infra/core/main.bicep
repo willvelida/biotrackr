@@ -116,6 +116,7 @@ module jobAlerts '../modules/monitoring/job-alerts.bicep' = {
     jobNames: [
       '${baseName}-auth-garmin-svc-${environment}'
       '${baseName}-auth-withings-svc-${environment}'
+      '${baseName}-activity-svc-${environment}'
       '${baseName}-vitals-svc-${environment}'
       '${baseName}-rpt-svc-weekly-${environment}'
       '${baseName}-rpt-svc-monthly-${environment}'

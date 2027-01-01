@@ -80,3 +80,40 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
 * **Not checked:** the real waits. The tests use the real number of tries without the waits between them, and a contract test adds up the real settings.
 * **Different from the plan:** nothing
 * **For the next task:** T4 has to set `replicaTimeout: 1800` in `infra/apps/activity-service/main.bicep`. Eight requests that all use up their limits take 28 minutes, and the default stops the job after 10. The weekly, monthly and yearly report jobs already use 1800.
+
+## T3: Every saved Fitbit day has the new fields
+
+* **The plan was right that:** a read-only count found 3,541 activity days, none with a provider, no repeated date, and none on or after 2026-11-23.
+* **Done:** on 2027-01-01, a temporary program added `provider`, `dailySummary` and `workouts` to all 3,541 days, and changed nothing else. The owner asked the agent to run it. Times are in UTC.
+
+  | Step | Time | Result |
+  |---|---|---|
+  | `selftest` and `check` | before 09:00 | All 22 checks passed. All 3,541 days converted in memory, and nothing was written |
+  | `preview` and `convert` of 2026-11-02, a day with three workouts | 09:10 | 1 converted |
+  | `undo all`, then `convert` again | 09:12 | The day was exactly as before, and then converted again |
+  | The owner compared the saved day with the original (AC8) | 09:16 | "Convert the rest" |
+  | `convert all` | 09:16 to 09:25 | 3,540 converted, 1 skipped, 0 failed (AC9) |
+  | `verify` | 09:28 | 3,541 right, with their original intact. 0 wrong, and no day without a provider (AC7, AC9) |
+
+* **Checks:** the document that was saved for 2026-11-02 was read back, and is the one the owner saw in the preview. The owner said that they are happy with the result.
+* **Not checked:** nothing
+* **Different from the plan:** the agent ran the commands that write, at the owner's request, one step at a time. The program, its fingerprints and the files with the previewed day are deleted.
+* **For the next task:** every saved Fitbit day still has its original `activity` block. The spec that moves the readers to the new fields has to decide what happens to the heart rate zones in it.
+
+## T2, last part: The Fitbit models are gone from the job
+
+* **The plan was right that:** once T3 was a program of its own, nothing in the job used them.
+* **Done:** `Models/FitbitEntities/` and the `Activity` field of `ActivityDocument` are removed. A Garmin day is saved exactly as before.
+* **Checks:** `bash scripts/verify.sh --contract Biotrackr.Activity.Svc` passes, with 41 unit tests and 11 contract tests.
+* **Not checked:** nothing else
+* **Different from the plan:** nothing
+* **For the next task:** nothing
+
+## T4: The job knows its first day, and a failure sends an email
+
+* **The plan was right that:** the job had neither setting, a limit of 10 minutes, and was not on the alert list.
+* **Done:** each run reads the last seven days, and none before 2026-11-23. It may take 30 minutes. The alert watches the job.
+* **Checks:** `az bicep build` and `az bicep build-params` succeed for both templates. The compiled activity template has `replicaTimeout` 1800, `Garmin__FirstDay` 2026-11-23 and `Garmin__LookbackDays` 7. The compiled core template lists seven job names, and one ends in `-activity-svc-`, followed by the environment, which matches `main.dev.bicepparam`.
+* **Not checked:** the preview in Azure, which runs after the merge and before each deployment
+* **Different from the plan:** nothing
+* **For the next task:** approve the core deployment before the activity service, so that the alert watches the first run.
