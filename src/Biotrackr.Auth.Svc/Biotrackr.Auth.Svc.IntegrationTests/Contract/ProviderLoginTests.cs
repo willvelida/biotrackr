@@ -4,7 +4,10 @@ using Biotrackr.Auth.Svc.Services.Interfaces;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Options;
 using Moq;
+using Polly;
 
 namespace Biotrackr.Auth.Svc.IntegrationTests.Contract
 {
@@ -70,6 +73,37 @@ namespace Biotrackr.Auth.Svc.IntegrationTests.Contract
             // Assert
             handler.Should().BeOfType<SocketsHttpHandler>().Which.AllowAutoRedirect.Should().BeFalse(
                 "AGENT FIX: disable redirects on the Garmin client so the login rejects the original 3xx status (spec 0004, T1).");
+        }
+
+        [Fact]
+        public void AddProviderLogin_ShouldOutlastAShortOutageWithinTheJobsLimit_WhenProviderIsGarmin()
+        {
+            // Arrange
+            var shortOutage = TimeSpan.FromMinutes(1);
+            var bodyLimit = TimeSpan.FromSeconds(30);
+            var jobLimit = TimeSpan.FromMinutes(10);
+            using var host = BuildHost("garmin");
+
+            // Act
+            var options = host.Services.GetRequiredService<IOptionsMonitor<HttpStandardResilienceOptions>>()
+                .Get($"{nameof(IGarminTokenService)}-standard");
+            using var client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(IGarminTokenService));
+
+            // Assert
+            var retry = options.Retry;
+            var total = options.TotalRequestTimeout.Timeout;
+            var waits = Enumerable.Range(0, retry.MaxRetryAttempts)
+                .Select(i => retry.Delay * Math.Pow(2, i))
+                .Select(wait => wait > retry.MaxDelay ? retry.MaxDelay.Value : wait)
+                .Aggregate(TimeSpan.Zero, (sum, wait) => sum + wait);
+            var slowestRun = waits + options.AttemptTimeout.Timeout * (retry.MaxRetryAttempts + 1);
+
+            retry.BackoffType.Should().Be(DelayBackoffType.Exponential, "AGENT FIX: this test adds up exponential waits, so update it with the backoff.");
+            retry.UseJitter.Should().BeFalse("AGENT FIX: random waits could push the last try past the total limit, which hides Garmin's status.");
+            waits.Should().BeGreaterThan(shortOutage, "AGENT FIX: raise Retry.Delay or MaxRetryAttempts so the login outlasts a one-minute Garmin outage.");
+            slowestRun.Should().BeLessThan(total, "AGENT FIX: every try must fit inside TotalRequestTimeout, or the error hides Garmin's status.");
+            (total + bodyLimit).Should().BeLessThan(jobLimit, "AGENT FIX: the login must finish before Azure stops the job (replicaTimeout in container-app-jobs.bicep).");
+            client.Timeout.Should().Be(Timeout.InfiniteTimeSpan, "AGENT FIX: HttpClient's own 100-second limit would end the retries early.");
         }
 
         private static IHost BuildHost(string provider) =>
