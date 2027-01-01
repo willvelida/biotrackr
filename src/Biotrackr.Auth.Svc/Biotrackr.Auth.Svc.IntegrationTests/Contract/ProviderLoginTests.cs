@@ -53,6 +53,25 @@ namespace Biotrackr.Auth.Svc.IntegrationTests.Contract
                 $"AGENT FIX: register the {clientName} client with .AddStandardResilienceHandler(), so that a short outage does not fail the login.");
         }
 
+        [Fact]
+        public void AddProviderLogin_ShouldExposeRedirectsToTheTokenService_WhenProviderIsGarmin()
+        {
+            // Arrange
+            using var host = BuildHost("garmin");
+            var factory = host.Services.GetRequiredService<IHttpMessageHandlerFactory>();
+
+            // Act
+            var handler = factory.CreateHandler(nameof(IGarminTokenService));
+            while (handler is DelegatingHandler wrapper)
+            {
+                handler = wrapper.InnerHandler;
+            }
+
+            // Assert
+            handler.Should().BeOfType<SocketsHttpHandler>().Which.AllowAutoRedirect.Should().BeFalse(
+                "AGENT FIX: disable redirects on the Garmin client so the login rejects the original 3xx status (spec 0004, T1).");
+        }
+
         private static IHost BuildHost(string provider) =>
             Host.CreateDefaultBuilder()
                 .ConfigureServices(services =>

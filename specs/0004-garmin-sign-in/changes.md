@@ -87,3 +87,21 @@ Issue: [#612](https://github.com/willvelida/biotrackr/issues/612)
   * T5 is for the owner, after the merge and the deployments.
   * Task 1 in `.github/skills/wearable-apis/evals/evals.json` still asks about "the Fitbit refresh worker in Auth.Svc", which is gone. The plan does not list that file, so it is unchanged.
   * `fitbit-to-garmin.md:60` still asks which shape to store. The owner has decided that, and it is in [research.md](research.md). Part 2 can correct it.
+
+## Review: A redirect can turn a non-success status into success
+
+* **The plan was right that:** T1 requires the original status to be 2xx. Before the fix, the new contract test found automatic redirects enabled. An in-memory 302 followed by 200 returned 200.
+* **Done:** Only the Garmin client stops at the first redirect. The worker rejects a 302 even with a usable token, writes nothing and exits with 1.
+* **Checks:** `bash scripts/verify.sh --contract Biotrackr.Auth.Svc` passed. All 14 contract tests passed. Replaying the two responses through the registered client consumed only the 302. No Withings file changed.
+* **Not checked:** No live provider calls. T5 covers the real login.
+* **Different from the plan:** Nothing.
+* **For the next task:** Nothing.
+
+## Review: Reading a failed response can hide the refusal status
+
+* **The plan was right that:** T1 requires checking the status before reading the body. The new end-to-end test failed because the client tried to read an interrupted 401 body.
+* **Done:** The service checks the response headers first and reads the body only on success. The worker reports 401 without reading the interrupted body, writes nothing and exits with 1.
+* **Checks:** `dotnet test --no-build --filter "FullyQualifiedName~E2E" -- RunConfiguration.TreatNoTestsAsError=true` passed 10 of 10. The unit coverage run passed 55 of 55 and covered 182 of 196 lines (92.85% reported). `bash scripts/check-spec-scope.sh 0004` passed.
+* **Not checked:** The pull request covers the container build and scan. The owner runs T5 after deployment.
+* **Different from the plan:** Updated both Auth badges in the README to reflect the new test count and coverage.
+* **For the next task:** Review both fixes in a fresh session before merging.

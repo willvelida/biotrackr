@@ -17,6 +17,7 @@ namespace Biotrackr.Auth.Svc.Extensions
                 case "garmin":
                     services.TryAddSingleton(TimeProvider.System);
                     services.AddHttpClient<IGarminTokenService, GarminTokenService>()
+                        .UseSocketsHttpHandler((handler, _) => handler.AllowAutoRedirect = false)
                         .AddStandardResilienceHandler();
                     services.AddHostedService<GarminAuthWorker>();
                     break;

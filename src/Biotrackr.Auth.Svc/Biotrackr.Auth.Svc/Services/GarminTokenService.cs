@@ -41,7 +41,7 @@ namespace Biotrackr.Auth.Svc.Services
                 request.Headers.Authorization = new AuthenticationHeaderValue("ApiKey", apiKey);
                 request.Headers.Accept.ParseAdd("*/*");
 
-                using var response = await _httpClient.SendAsync(request);
+                using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
                 if (!response.IsSuccessStatusCode)
                 {
                     throw new HttpRequestException(
