@@ -30,7 +30,7 @@ Every test uses made-up data.
 
 | ID | What must be true | How it is proven |
 |---|---|---|
-| AC1 | A Garmin day is saved with the three fields above. Nothing else from Garmin is saved, such as the owner's name, account numbers or where a workout took place. | A test that sends a full made-up response and compares the saved document |
+| AC1 | A Garmin day is saved with the three fields above. No other Garmin field is saved, so the fields for the owner's name, account numbers, coordinates and place name are left out. `activityName` and `description` are saved as they are. | A test that sends a full made-up response and compares the saved document |
 | AC2 | Reading a day again replaces it. There is one document for each Garmin day. | An end-to-end test that runs the job twice, with a changed value |
 | AC3 | Each run reads the seven days up to yesterday, but none before 2026-11-23. A day that Garmin has no data for is not saved, and does not replace a saved one. | Tests for each |
 | AC4 | All three routes return the three new fields for Garmin days and converted Fitbit days. | An end-to-end test for each route, which checks the exact names in the JSON |
@@ -81,6 +81,7 @@ No route, MCP tool or prompt changes.
 
 * **The conversion writes to every saved activity day, and Fitbit cannot supply them again.** Nothing is removed, one day is checked first, and a write fails if the document changed in between.
 * **The same name can hold two measurements.** Active time is the clearest case. `provider` shows which device it came from, but the dashboard does not show that yet.
+* **A workout's name or description can say where it was.** Garmin usually names outdoor workouts after the town, and the description is free text. Both also reach chat, reports and the AI models through the old fields. The owner accepted this on 2027-01-01.
 * **Garmin could refuse many requests at once.** The job waits and tries again, and a day that still fails is read again the next day.
 * **Going back is harder after the first Garmin day is saved.** The old API would return those days without `activity`, and the Activity page would fail. The plan has to say what to do.
 

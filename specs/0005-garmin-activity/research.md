@@ -17,6 +17,7 @@ On 2027-01-01:
 * The first full day with the Garmin was 2026-11-23.
 * Fitbit's active minutes are converted to the closest Garmin field, although the two measure differently.
 * Chat and reports may send Garmin data to the AI models.
+* A workout's name and description are saved as Garmin sends them, although they can include a place or a name.
 
 ## Findings
 
