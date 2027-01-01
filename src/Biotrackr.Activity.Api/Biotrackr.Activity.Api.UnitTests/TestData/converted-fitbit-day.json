@@ -1,0 +1,155 @@
+{
+  "id": "11111111-1111-4111-8111-111111111111",
+  "date": "2025-06-10",
+  "documentType": "Activity",
+  "activity": {
+    "activities": [
+      {
+        "activityId": 90009,
+        "activityParentId": 90009,
+        "activityParentName": "Run",
+        "calories": 320,
+        "description": "Made-up description",
+        "duration": 1800000,
+        "hasActiveZoneMinutes": true,
+        "hasStartTime": true,
+        "isFavorite": false,
+        "lastModified": "2025-06-10T09:00:00Z",
+        "logId": 40000000001,
+        "name": "Run",
+        "startDate": "2025-06-10",
+        "startTime": "07:15",
+        "steps": 4600,
+        "distance": 4.8
+      }
+    ],
+    "goals": {
+      "activeMinutes": 30,
+      "caloriesOut": 2500,
+      "distance": 8.05,
+      "floors": 10,
+      "steps": 10000
+    },
+    "summary": {
+      "activeScore": -1,
+      "activityCalories": 1250,
+      "calorieEstimationMu": 0,
+      "caloriesBMR": 1850,
+      "caloriesOut": 2700,
+      "caloriesOutUnestimated": 0,
+      "distances": [
+        {
+          "activity": "total",
+          "distance": 7.9
+        },
+        {
+          "activity": "veryActive",
+          "distance": 4.1
+        }
+      ],
+      "elevation": 30.48,
+      "fairlyActiveMinutes": 18,
+      "floors": 10,
+      "heartRateZones": [
+        {
+          "caloriesOut": 1500.5,
+          "max": 110,
+          "min": 30,
+          "minutes": 1300,
+          "name": "Out of Range"
+        },
+        {
+          "caloriesOut": 420.5,
+          "max": 135,
+          "min": 110,
+          "minutes": 45,
+          "name": "Fat Burn"
+        }
+      ],
+      "lightlyActiveMinutes": 190,
+      "marginalCalories": 700,
+      "restingHeartRate": 57,
+      "sedentaryMinutes": 720,
+      "steps": 10200,
+      "useEstimation": false,
+      "veryActiveMinutes": 32
+    }
+  },
+  "provider": "Fitbit",
+  "dailySummary": {
+    "totalSteps": 10200,
+    "dailyStepGoal": 10000,
+    "totalDistanceMeters": 7900,
+    "wellnessDistanceMeters": null,
+    "totalKilocalories": 2700,
+    "activeKilocalories": 850,
+    "bmrKilocalories": 1850,
+    "floorsAscended": 10,
+    "floorsAscendedInMeters": 30.48,
+    "floorsDescended": null,
+    "userFloorsAscendedGoal": 10,
+    "sedentarySeconds": 43200,
+    "activeSeconds": 11400,
+    "highlyActiveSeconds": 3000,
+    "sleepingSeconds": null,
+    "moderateIntensityMinutes": 18,
+    "vigorousIntensityMinutes": 32,
+    "intensityMinutesGoal": null,
+    "minHeartRate": null,
+    "maxHeartRate": null,
+    "restingHeartRate": 57
+  },
+  "workouts": [
+    {
+      "activityId": 40000000001,
+      "activityName": "Run",
+      "description": "Made-up description",
+      "activityType": null,
+      "startTimeLocal": "2025-06-10 07:15:00",
+      "startTimeGMT": null,
+      "duration": 1800,
+      "elapsedDuration": null,
+      "movingDuration": null,
+      "distance": 4800,
+      "calories": 320,
+      "bmrCalories": null,
+      "averageHR": null,
+      "maxHR": null,
+      "steps": 4600,
+      "elevationGain": null,
+      "moderateIntensityMinutes": null,
+      "vigorousIntensityMinutes": null,
+      "hrTimeInZone_1": null,
+      "hrTimeInZone_2": null,
+      "hrTimeInZone_3": null,
+      "hrTimeInZone_4": null,
+      "hrTimeInZone_5": null,
+      "trainingEffectLabel": null,
+      "aerobicTrainingEffectMessage": null,
+      "anaerobicTrainingEffectMessage": null,
+      "vO2MaxValue": null,
+      "averageSpeed": null,
+      "maxSpeed": null,
+      "elevationLoss": null,
+      "lapCount": null,
+      "differenceBodyBattery": null,
+      "totalSets": null,
+      "activeSets": null,
+      "totalReps": null,
+      "averageRunningCadenceInStepsPerMinute": null,
+      "maxRunningCadenceInStepsPerMinute": null,
+      "avgStrideLength": null,
+      "avgGroundContactTime": null,
+      "avgVerticalOscillation": null,
+      "avgVerticalRatio": null,
+      "avgPower": null,
+      "maxPower": null,
+      "normPower": null,
+      "powerTimeInZone_1": null,
+      "powerTimeInZone_2": null,
+      "powerTimeInZone_3": null,
+      "powerTimeInZone_4": null,
+      "powerTimeInZone_5": null
+    }
+  ]
+}

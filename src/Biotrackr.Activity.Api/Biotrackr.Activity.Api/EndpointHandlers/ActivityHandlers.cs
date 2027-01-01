@@ -1,4 +1,5 @@
-﻿using Biotrackr.Activity.Api.Models;
+﻿using Biotrackr.Activity.Api.Extensions;
+using Biotrackr.Activity.Api.Models;
 using Biotrackr.Activity.Api.Repositories.Interfaces;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -21,7 +22,7 @@ namespace Biotrackr.Activity.Api.EndpointHandlers
             {
                 return TypedResults.NotFound();
             }
-            return TypedResults.Ok(activity);
+            return TypedResults.Ok(activity.FillInFitbitFields());
         }
 
         public static async Task<Ok<PaginationResponse<ActivityDocument>>> GetAllActivities(
@@ -36,6 +37,7 @@ namespace Biotrackr.Activity.Api.EndpointHandlers
             };
 
             var activities = await cosmosRepository.GetAllActivitySummaries(paginationRequest);
+            activities.Items.ForEach(x => x.FillInFitbitFields());
             return TypedResults.Ok(activities);
         }
 
@@ -66,6 +68,7 @@ namespace Biotrackr.Activity.Api.EndpointHandlers
             };
 
             var activityDocuments = await cosmosRepository.GetActivitiesByDateRange(startDate, endDate, paginationRequest);
+            activityDocuments.Items.ForEach(x => x.FillInFitbitFields());
             return TypedResults.Ok(activityDocuments);
         }
     }

@@ -220,6 +220,23 @@ namespace Biotrackr.Activity.Api.UnitTests.RepositoryTests
         }
 
         [Fact]
+        public async Task GetAllActivitySummariesPaginated_ShouldSortByDate_WhenDocumentsWereSavedInAnotherOrder()
+        {
+            // Arrange
+            SetupMocksForPagination(new List<ActivityDocument>(), 0);
+
+            // Act
+            await _repository.GetAllActivitySummaries(new PaginationRequest { PageNumber = 1, PageSize = 20 });
+
+            // Assert
+            _containerMock.Verify(x => x.GetItemQueryIterator<ActivityDocument>(
+                It.Is<QueryDefinition>(q => q.QueryText.Contains("ORDER BY c.date DESC")),
+                It.IsAny<string>(),
+                It.IsAny<QueryRequestOptions>()), Times.Once,
+                "the list must sort by date. Sorting by _ts makes an old day look like the newest when it is saved again");
+        }
+
+        [Fact]
         public async Task GetAllActivitySummariesPaginated_ShouldReturnEmptyResults_WhenNoDocumentsExist()
         {
             // Arrange
