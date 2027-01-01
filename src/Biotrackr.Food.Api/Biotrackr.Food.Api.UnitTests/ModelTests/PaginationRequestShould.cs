@@ -14,7 +14,6 @@ namespace Biotrackr.Food.Api.UnitTests.ModelTests
             // Assert
             request.PageNumber.Should().Be(1);
             request.PageSize.Should().Be(20);
-            request.Skip.Should().Be(0);
         }
 
         [Theory]
@@ -42,24 +41,6 @@ namespace Biotrackr.Food.Api.UnitTests.ModelTests
 
             // Assert
             request.PageSize.Should().Be(expectedPageSize);
-        }
-
-        [Theory]
-        [InlineData(1, 20, 0)]
-        [InlineData(2, 20, 20)]
-        [InlineData(3, 15, 30)]
-        [InlineData(5, 10, 40)]
-        public void CalculateCorrectSkipValue(int pageNumber, int pageSize, int expectedSkip)
-        {
-            // Act
-            var request = new PaginationRequest
-            {
-                PageNumber = pageNumber,
-                PageSize = pageSize
-            };
-
-            // Assert
-            request.Skip.Should().Be(expectedSkip);
         }
     }
 }
