@@ -2,6 +2,7 @@ using Azure.Identity;
 using Azure.Monitor.OpenTelemetry.Exporter;
 using Azure.Security.KeyVault.Secrets;
 using Biotrackr.Activity.Svc.Configuration;
+using Biotrackr.Activity.Svc.Extensions;
 using Biotrackr.Activity.Svc.Repositories;
 using Biotrackr.Activity.Svc.Repositories.Interfaces;
 using Biotrackr.Activity.Svc.Services;
@@ -68,8 +69,7 @@ IHost host = Host.CreateDefaultBuilder(args)
 
         services.AddScoped<IActivityService, ActivityService>();
 
-        services.AddHttpClient<IFitbitService, FitbitService>()
-            .AddStandardResilienceHandler();
+        services.AddGarminService();
 
         services.AddSingleton(TimeProvider.System);
 

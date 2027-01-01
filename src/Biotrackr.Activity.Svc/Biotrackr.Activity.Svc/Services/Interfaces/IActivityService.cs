@@ -1,9 +1,10 @@
-﻿using Biotrackr.Activity.Svc.Models.FitbitEntities;
+using Biotrackr.Activity.Svc.Models.GarminEntities;
 
 namespace Biotrackr.Activity.Svc.Services.Interfaces
 {
     public interface IActivityService
     {
-        Task MapAndSaveDocument(string date, ActivityResponse activityResponse);
+        /// <summary>Saves a Garmin day. Saving the same day again replaces it.</summary>
+        Task SaveGarminDay(string date, DailySummary dailySummary, List<Workout> workouts);
     }
 }

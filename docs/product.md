@@ -19,7 +19,7 @@ Four domains, each with an ingestion service and a query API:
 
 | Domain   | Captures                                                    | Source   |
 |----------|-------------------------------------------------------------|----------|
-| Activity | Daily activity summaries, steps, distance, active minutes   | Fitbit   |
+| Activity | Daily activity summaries, steps, distance, active minutes   | Garmin   |
 | Sleep    | Sleep sessions, stages, duration, efficiency                | Fitbit   |
 | Food     | Nutrition logs, calories, macronutrients                    | Fitbit   |
 | Vitals   | Weight, body composition, blood pressure                    | Withings |
@@ -28,7 +28,7 @@ The domains are deliberately parallel. An Activity change usually has a Sleep, F
 
 ## External integrations
 
-Fitbit supplies activity, sleep, and food. Withings supplies vitals. Garmin is taking over from Fitbit, whose API was turned off in November 2026. Biotrackr signs in to Garmin, but no job fetches data from it yet.
+Garmin supplies activity, and Withings supplies vitals. Sleep and food came from Fitbit, whose API was turned off in November 2026, so nothing new arrives for them until they move to Garmin as well. Activity from before the change is still from Fitbit. Each saved activity day names its provider.
 
 A single service, `Biotrackr.Auth.Svc`, signs in to the providers on a schedule and writes the tokens to Key Vault. No ingestion service gets its own token.
 

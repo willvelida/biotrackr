@@ -29,7 +29,7 @@ The service name tells you the domain. The type tells you the runtime shape, and
 | Service                    | Type           | Purpose                                                        |
 |----------------------------|----------------|----------------------------------------------------------------|
 | `Biotrackr.Activity.Api`   | Domain API     | Activity data queries                                          |
-| `Biotrackr.Activity.Svc`   | Domain Service | Fitbit activity data ingestion                                 |
+| `Biotrackr.Activity.Svc`   | Domain Service | Garmin activity data ingestion                                 |
 | `Biotrackr.Auth.Svc`       | Domain Service | Sign-in to Garmin and Withings                                 |
 | `Biotrackr.Chat.Api`       | AI Component   | Conversational AI agent (Claude via MAF)                       |
 | `Biotrackr.Food.Api`       | Domain API     | Nutrition data queries                                         |
@@ -78,7 +78,7 @@ Route structure rationale is recorded in `docs/decision-records/2025-10-28-backe
 ## Data flow
 
 ```text
-Fitbit / Withings
+Garmin / Withings (Fitbit for sleep and food, until they move)
       │  (Garmin and Withings tokens from Auth.Svc, stored in Key Vault)
       ▼
 Domain Services (scheduled jobs)  ──writes──▶  Cosmos DB (serverless)

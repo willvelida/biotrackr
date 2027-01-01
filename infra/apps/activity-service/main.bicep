@@ -60,6 +60,8 @@ module activityService '../../modules/host/container-app-jobs.bicep' = {
     containerAppEnvironmentName: containerAppEnvironmentName
     containerRegistryName: containerRegistryName
     cronExpression: '0 1 * * *'
+    // If Garmin is down, eight requests that use up their retries take 28 minutes.
+    replicaTimeout: 1800
     envVariables: [
             {
               name: 'keyvaulturl'
@@ -80,6 +82,16 @@ module activityService '../../modules/host/container-app-jobs.bicep' = {
             {
               name: 'cosmosdbendpoint'
               value: cosmosDbAccount.properties.documentEndpoint
+            }
+            {
+              // The owner's first full day with the Garmin. No earlier day is read.
+              name: 'Garmin__FirstDay'
+              value: '2026-11-23'
+            }
+            {
+              // A watch can sync days late, so each run reads the last seven days again.
+              name: 'Garmin__LookbackDays'
+              value: '7'
             }
           ]
     imageName: imageName

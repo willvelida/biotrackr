@@ -4,7 +4,7 @@
 [![.NET](https://img.shields.io/badge/.NET-10.0-purple.svg)](https://dotnet.microsoft.com/)
 [![Azure](https://img.shields.io/badge/Azure-Cloud-0078D4.svg)](https://azure.microsoft.com/)
 
-**biotrackr** is a personal health platform that integrates with the Fitbit API and Withings API to collect, analyze, and provide insights on health and fitness data. The application follows a microservices architecture deployed on Azure, with comprehensive CI/CD pipelines and infrastructure as code.
+**biotrackr** is a personal health platform that collects and analyzes health and fitness data from Garmin and Withings, and provides insights on it. The application follows a microservices architecture deployed on Azure, with comprehensive CI/CD pipelines and infrastructure as code.
 
 ## 📋 Table of Contents
 
@@ -37,10 +37,10 @@ See [docs/development.md](docs/development.md) for full setup, including the emu
 The application follows a **microservices architecture** with separate services for different health domains:
 
 ### Data Ingestion (Background Workers)
-Scheduled Container App Jobs that fetch data from the Fitbit and Withings APIs:
+Scheduled Container App Jobs that fetch data from Garmin and Withings. The sleep and food jobs still point at the Fitbit API, which was turned off in November 2026, until they move to Garmin:
 - **Auth Garmin Service**: Exchanges the owner's Garmin key for a new access token (every 6 hours), storing the token in Azure Key Vault
 - **Auth Withings Service**: Manages OAuth token refresh with Withings API (every 2 hours), storing rotating tokens in Azure Key Vault
-- **Activity Service**: Daily fetch of physical activity and workout data from Fitbit
+- **Activity Service**: Daily fetch of physical activity and workout data from Garmin
 - **Sleep Service**: Daily fetch of sleep tracking and stage analysis data from Fitbit
 - **Vitals Service**: Daily fetch of weight, blood pressure, and body composition data from Withings (muscle mass, bone mass, water mass, fat mass, fat-free mass, visceral fat index)
 - **Food Service**: Daily fetch of nutrition and food logging data from Fitbit
@@ -130,8 +130,8 @@ HTTP-based Container Apps serving data from Cosmos DB via Azure API Management:
 | **Infrastructure** | [![Deploy Core Biotrackr Infrastructure](https://github.com/willvelida/biotrackr/actions/workflows/deploy-core-infra.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-core-infra.yml) | N/A | N/A |
 | **Auth Garmin Service** | [![Deploy Auth Garmin Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-garmin-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-garmin-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-88.5%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-28%20Passing-brightgreen?style=flat) |
 | **Auth Withings Service** | [![Deploy Auth Withings Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-withings-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-withings-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-88.5%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-28%20Passing-brightgreen?style=flat) |
-| **Activity Service** | [![Deploy Activity Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-100%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-17%20Passing-brightgreen?style=flat) |
-| **Activity API** | [![Deploy Activity Api](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-api.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-api.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-79.3%25-yellow?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-30%20Passing-brightgreen?style=flat) |
+| **Activity Service** | [![Deploy Activity Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-99.5%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-14%20Passing-brightgreen?style=flat) |
+| **Activity API** | [![Deploy Activity Api](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-api.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-api.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-75.9%25-yellow?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-43%20Passing-brightgreen?style=flat) |
 | **Sleep API** | [![Deploy Sleep Api](https://github.com/willvelida/biotrackr/actions/workflows/deploy-sleep-api.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-sleep-api.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-87%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-19%20Passing-brightgreen?style=flat) |
 | **Sleep Service** | [![Deploy Sleep Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-sleep-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-sleep-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-100%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-16%20Passing-brightgreen?style=flat) |
 | **Vitals API** | [![Deploy Vitals Api](https://github.com/willvelida/biotrackr/actions/workflows/deploy-vitals-api.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-vitals-api.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-75%25-yellow?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-8%2F9%20Passing-success?style=flat) |

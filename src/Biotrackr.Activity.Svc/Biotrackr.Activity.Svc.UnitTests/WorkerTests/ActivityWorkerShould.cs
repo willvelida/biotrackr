@@ -1,460 +1,462 @@
-﻿using Biotrackr.Activity.Svc.Services.Interfaces;
-using Biotrackr.Activity.Svc.Workers;
-using Microsoft.Extensions.Hosting;
-using System.Diagnostics;
-using System.Globalization;
-using System.Reflection;
+using Biotrackr.Activity.Svc.UnitTests.Helpers;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json.Nodes;
 
 namespace Biotrackr.Activity.Svc.UnitTests.WorkerTests
 {
     public class ActivityWorkerShould
     {
-        private readonly Mock<IFitbitService> _fitbitServiceMock;
-        private readonly Mock<IActivityService> _activityServiceMock;
-        private readonly Mock<ILogger<ActivityWorker>> _loggerMock;
-        private readonly Mock<IHostApplicationLifetime> _appLifetimeMock;
-
-        private ActivityWorker _sut;
-
-        public ActivityWorkerShould()
+        [Fact]
+        public async Task ExecuteAsync_ShouldSaveOnlyOurFields_WhenGarminSendsEverything()
         {
-            _fitbitServiceMock = new Mock<IFitbitService>();
-            _activityServiceMock = new Mock<IActivityService>();
-            _loggerMock = new Mock<ILogger<ActivityWorker>>();
-            _appLifetimeMock = new Mock<IHostApplicationLifetime>();
+            // Arrange
+            var run = new JobRun { AnswerWorkouts = _ => JobRun.Json(JobRun.ReadFile("garmin-workouts.json")) };
 
-            _sut = new ActivityWorker(_fitbitServiceMock.Object, _activityServiceMock.Object, _loggerMock.Object, _appLifetimeMock.Object, TimeProvider.System);
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            var expected = JobRun.ReadFile("garmin-day.json");
+            var saved = run.Saved.Should().ContainSingle().Subject;
+            JsonNode.DeepEquals(saved, expected).Should().BeTrue(
+                $"the saved day must be exactly what the API was tested with, and nothing else that Garmin sent. Expected: {expected}. Saved: {saved}");
+            run.PartitionKeys.Should().Equal(new PartitionKey("Activity"));
+            run.ExitCode.Should().Be(0);
+            run.Stopped.Should().BeTrue("the job must end by itself");
         }
 
-        /// <summary>
-        /// A TimeProvider fixed at a chosen instant in a chosen time zone, so date
-        /// arithmetic in the worker becomes deterministic and testable.
-        /// </summary>
-        private sealed class FixedTimeProvider : TimeProvider
+        [Fact]
+        public async Task ExecuteAsync_ShouldAskGarminForTheDayAndItsWorkouts_WhenItRuns()
         {
-            private readonly DateTimeOffset _utcNow;
-            private readonly TimeZoneInfo _localTimeZone;
+            // Arrange
+            var run = new JobRun();
+            run.Tokens.Clear();
+            run.Tokens.Enqueue(" made-up-token\n");
 
-            public FixedTimeProvider(DateTimeOffset utcNow, TimeSpan localOffset)
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Requests.Select(x => x.RequestUri!.ToString()).Should().Equal(
+                "https://personal.connectapi.garmin.com/activitylist-service/activities/search/activities?startDate=2026-01-15&endDate=2026-01-15&start=0&limit=99",
+                "https://personal.connectapi.garmin.com/usersummary-service/usersummary/daily?calendarDate=2026-01-15");
+            run.Requests.Should().AllSatisfy(x =>
             {
-                _utcNow = utcNow;
-                var id = $"Fixed offset {localOffset}";
-                _localTimeZone = TimeZoneInfo.CreateCustomTimeZone(id, localOffset, id, id);
+                x.Method.Should().Be(HttpMethod.Get);
+                x.Headers.Authorization!.ToString().Should().Be("Bearer made-up-token", "spaces around the saved token are not part of it");
+            });
+        }
+
+        [Theory]
+        [InlineData("2026-01-01", 7, new[] { "2026-01-09", "2026-01-10", "2026-01-11", "2026-01-12", "2026-01-13", "2026-01-14", "2026-01-15" })]
+        [InlineData("2026-01-13", 7, new[] { "2026-01-13", "2026-01-14", "2026-01-15" })]
+        [InlineData("2026-01-13", 1000, new[] { "2026-01-13", "2026-01-14", "2026-01-15" })]
+        [InlineData("2026-01-15", 7, new[] { "2026-01-15" })]
+        [InlineData("2026-01-16", 7, new string[0])]
+        public async Task ExecuteAsync_ShouldReadTheLastDaysUpToYesterday_ButNoneBeforeTheFirstDay(string firstDay, int lookbackDays, string[] expected)
+        {
+            // Arrange
+            var run = new JobRun { FirstDay = firstDay, LookbackDays = lookbackDays };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.DaysRead.Should().Equal(expected);
+            run.Saved.Select(x => x["date"]!.GetValue<string>()).Should().Equal(expected);
+            run.ExitCode.Should().Be(0);
+            if (expected.Length > 0)
+            {
+                run.Requests[0].RequestUri!.Query.Should().Contain($"startDate={expected[0]}&endDate=2026-01-15", "workouts cover the same days");
+            }
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldUseTheLocalDate_WhenItDiffersFromUtc()
+        {
+            // Arrange
+            var run = new JobRun { Now = new DateTimeOffset(2026, 1, 17, 5, 0, 0, TimeSpan.FromHours(11)) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.DaysRead.Should().Equal("2026-01-16");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldNotSaveTheDay_WhenGarminHasNoDataForIt()
+        {
+            // Arrange
+            var run = new JobRun { LookbackDays = 2, AnswerDay = date => JobRun.Json(date == "2026-01-14" ? EmptyDay(date) : JobRun.DayAnswer(date)) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Select(x => x["date"]!.GetValue<string>()).Should().Equal(["2026-01-15"], "an empty answer must not replace a saved day");
+            run.ExitCode.Should().Be(0, "a day without the watch is not a fault");
+            run.Logs.Should().Contain(x => x.Contains("Garmin has no data for 2026-01-14"));
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldSaveTheDay_WhenItOnlyHasAWorkout()
+        {
+            // Arrange
+            var run = new JobRun
+            {
+                AnswerDay = date => JobRun.Json(EmptyDay(date)),
+                AnswerWorkouts = _ => JobRun.Json(new JsonArray(Workout(1, "2026-01-15 07:00:00")))
+            };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Should().ContainSingle().Which["workouts"]!.AsArray().Should().ContainSingle();
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldPutAWorkoutOnItsLocalDay_WhenItIsNearMidnight()
+        {
+            // Arrange
+            var run = new JobRun
+            {
+                LookbackDays = 2,
+                AnswerWorkouts = _ => JobRun.Json(new JsonArray(Workout(2, "2026-01-15 00:01:00"), Workout(1, "2026-01-14 23:59:00")))
+            };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Select(x => (x["date"]!.GetValue<string>(), x["workouts"]!.AsArray().Single()!["activityId"]!.GetValue<long>()))
+                .Should().Equal(("2026-01-14", 1L), ("2026-01-15", 2L));
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldKeepTheSavedDay_WhenAWorkoutLosesItsLocalTime()
+        {
+            // Arrange
+            var workouts = JobRun.ReadFile("garmin-workouts.json");
+            var run = new JobRun { AnswerWorkouts = _ => JobRun.Json(workouts) };
+            await run.RunAsync();
+            workouts[0]!["startTimeLocal"] = null;
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.ExitCode.Should().Be(1, "a missing local time makes the workout list incomplete");
+            var saved = run.Saved.Should().ContainSingle("only the first run should write the day").Subject;
+            saved["workouts"]!.AsArray().Should().HaveCount(2);
+        }
+
+        [Theory]
+        [InlineData("not-a-local-time")]
+        [InlineData("2026-01-13 23:59:59")]
+        [InlineData("2026-01-16 00:00:00")]
+        public async Task ExecuteAsync_ShouldFailBeforeSavingAnyDay_WhenAWorkoutCannotBePlacedInTheRange(string startTimeLocal)
+        {
+            // Arrange
+            var run = new JobRun
+            {
+                LookbackDays = 2,
+                AnswerWorkouts = _ => JobRun.Json(new JsonArray(Workout(1, "2026-01-14 07:00:00"), Workout(2, startTimeLocal)))
+            };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.ExitCode.Should().Be(1);
+            run.Saved.Should().BeEmpty("neither day can be replaced with an incomplete workout list");
+            run.Logs.Should().NotContain(entry => entry.Contains(startTimeLocal), "workout times must not be logged");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldAskForMoreWorkouts_WhenAPageIsFull()
+        {
+            // Arrange
+            var all = Enumerable.Range(1, 100).Select(x => Workout(x, "2026-01-15 07:00:00")).ToArray();
+            var run = new JobRun { AnswerWorkouts = start => JobRun.Json(new JsonArray([.. all.Skip(start).Take(99).Select(x => x.DeepClone())])) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Should().ContainSingle().Which["workouts"]!.AsArray().Should().HaveCount(100);
+            run.Requests.Count(x => x.RequestUri!.Query.Contains("start=99&")).Should().Be(1);
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldReadTheTokenAgain_WhenGarminRefusesIt()
+        {
+            // Arrange
+            var run = new JobRun
+            {
+                Intercept = x => x.Headers.Authorization!.Parameter == "old-token" ? new HttpResponseMessage(HttpStatusCode.Unauthorized) : null
+            };
+            run.Tokens.Clear();
+            run.Tokens.Enqueue("old-token");
+            run.Tokens.Enqueue("new-token");
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Should().ContainSingle();
+            run.ExitCode.Should().Be(0);
+            run.Requests.Select(x => x.Headers.Authorization!.Parameter).Should().Equal("old-token", "new-token", "new-token");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldFailOnce_WhenGarminRefusesTheNewTokenToo()
+        {
+            // Arrange
+            var run = new JobRun { Intercept = _ => new HttpResponseMessage(HttpStatusCode.Unauthorized) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Requests.Should().HaveCount(2, "the request is tried again once, not for ever");
+            run.Saved.Should().BeEmpty();
+            run.ExitCode.Should().Be(1);
+            run.Logs.Should().Contain(x => x.Contains("Garmin answered 401"), "the owner needs to know why it failed");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldSaveTheOtherDaysAndExitWith1_WhenOneDayFails()
+        {
+            // Arrange
+            var run = new JobRun
+            {
+                LookbackDays = 3,
+                AnswerDay = date => date == "2026-01-14" ? new HttpResponseMessage(HttpStatusCode.Forbidden) : JobRun.Json(JobRun.DayAnswer(date))
+            };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Select(x => x["date"]!.GetValue<string>()).Should().Equal("2026-01-13", "2026-01-15");
+            run.ExitCode.Should().Be(1, "Azure shows the run as succeeded otherwise, and no email is sent");
+            run.Logs.Should().Contain(x => x.Contains("Could not save the activity for 2026-01-14"));
+            run.Logs.Should().Contain(x => x.Contains("Activity days saved: 2. Without data: 0. Failed: 1"));
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldSaveTheOtherDaysAndExitWith1_WhenTheDatabaseFailsForOne()
+        {
+            // Arrange
+            var run = new JobRun { LookbackDays = 3, DatabaseFailsFor = date => date == "2026-01-14" };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Select(x => x["date"]!.GetValue<string>()).Should().Equal("2026-01-13", "2026-01-15");
+            run.ExitCode.Should().Be(1);
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldSaveNothing_WhenTheWorkoutsCannotBeRead()
+        {
+            // Arrange
+            var run = new JobRun { AnswerWorkouts = _ => new HttpResponseMessage(HttpStatusCode.Forbidden) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Should().BeEmpty("a day saved without its workouts would look complete");
+            run.ExitCode.Should().Be(1);
+            run.Stopped.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldSaveTheDay_WhenGarminRecoversAfterFiveFailures()
+        {
+            // Arrange
+            var failures = 0;
+            var run = new JobRun { AnswerDay = date => ++failures <= 5 ? new HttpResponseMessage(HttpStatusCode.GatewayTimeout) : JobRun.Json(JobRun.DayAnswer(date)) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Should().ContainSingle("a short Garmin outage must not cost a day");
+            run.ExitCode.Should().Be(0);
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldLogGarminsStatus_WhenTheOutageOutlastsTheRetries()
+        {
+            // Arrange
+            var run = new JobRun { AnswerDay = _ => new HttpResponseMessage(HttpStatusCode.GatewayTimeout) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.DaysRead.Should().HaveCount(6);
+            run.ExitCode.Should().Be(1);
+            run.Logs.Should().Contain(x => x.StartsWith("Error") && x.Contains("Garmin answered 504"), "the owner must see that Garmin is down");
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldKeepItsOwnWaits_WhenGarminAsksForALongOne()
+        {
+            // Arrange
+            var requests = 0;
+            var run = new JobRun
+            {
+                AnswerDay = date =>
+                {
+                    if (++requests > 1)
+                    {
+                        return JobRun.Json(JobRun.DayAnswer(date));
+                    }
+
+                    var busy = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+                    busy.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromMinutes(3));
+                    return busy;
+                }
+            };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Should().ContainSingle("waiting as long as Garmin asks would use up the limit before the next try");
+            run.ExitCode.Should().Be(0);
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldGiveUpOnThatDayOnly_WhenAnAnswerStalls()
+        {
+            // Arrange
+            var run = new JobRun
+            {
+                LookbackDays = 2,
+                AnswerDay = date => date == "2026-01-14" ? JobRun.Stalled() : JobRun.Json(JobRun.DayAnswer(date))
+            };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Select(x => x["date"]!.GetValue<string>()).Should().Equal(["2026-01-15"], "the job must not wait until Azure stops it");
+            run.ExitCode.Should().Be(1);
+            run.Logs.Should().Contain(x => x.Contains("did not arrive within 30 seconds"));
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldNotSaveTheDay_WhenTheAnswerIsForAnotherDay()
+        {
+            // Arrange
+            var run = new JobRun { AnswerDay = _ => JobRun.Json(JobRun.DayAnswer("2026-01-02")) };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Saved.Should().BeEmpty();
+            run.ExitCode.Should().Be(1);
+        }
+
+        [Theory]
+        [InlineData(null, 7, "Garmin:FirstDay")]
+        [InlineData("23/11/2026", 7, "Garmin:FirstDay")]
+        [InlineData("2026-01-01", 0, "Garmin:LookbackDays")]
+        public async Task ExecuteAsync_ShouldFailAndNameTheSetting_WhenItIsMissingOrWrong(string? firstDay, int lookbackDays, string setting)
+        {
+            // Arrange
+            var run = new JobRun { FirstDay = firstDay, LookbackDays = lookbackDays };
+
+            // Act
+            await run.RunAsync();
+
+            // Assert
+            run.Requests.Should().BeEmpty();
+            run.ExitCode.Should().Be(1);
+            run.Logs.Should().Contain(x => x.Contains(setting));
+        }
+
+        [Fact]
+        public async Task ExecuteAsync_ShouldLogNoTokenOrHealthValue_WhetherItWorksOrFails()
+        {
+            // Arrange
+            const string steps = "7654321";
+            const string calories = "8765.4321";
+            const string heartRate = "123.45678";
+            var workout = Workout(1, "2026-01-15 07:00:00");
+            workout["activityName"] = "Secret-Town Running";
+            workout["description"] = "secret-description";
+            workout["averageHR"] = JsonNode.Parse(heartRate);
+            JsonObject Day(string date)
+            {
+                var day = JobRun.DayAnswer(date);
+                day["totalSteps"] = JsonNode.Parse(steps);
+                day["totalKilocalories"] = JsonNode.Parse(calories);
+                return day;
             }
 
-            public override DateTimeOffset GetUtcNow() => _utcNow;
-
-            public override TimeZoneInfo LocalTimeZone => _localTimeZone;
-        }
-
-        /// <summary>
-        /// Helper method to properly invoke the protected ExecuteAsync method
-        /// </summary>
-        private async Task<int> InvokeExecuteAsync(CancellationToken cancellationToken = default, ActivityWorker worker = null)
-        {
-            var executeMethod = typeof(ActivityWorker).GetMethod("ExecuteAsync", BindingFlags.NonPublic | BindingFlags.Instance);
-            var task = (Task<int>)executeMethod.Invoke(worker ?? _sut, new object[] { cancellationToken });
-            return await task;
-        }
-
-        #region Success Path Tests
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldReturn0_WhenSuccessful()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ReturnsAsync(activityResponse);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .Returns(Task.CompletedTask);
+            HttpResponseMessage Refusal() => new(HttpStatusCode.Forbidden) { Content = new StringContent($"{Day("2026-01-15")} secret-token") };
+            var wrongType = Day("2026-01-14");
+            wrongType["restingHeartRate"] = "secret-text-56789";
+            var good = new JobRun { AnswerDay = x => JobRun.Json(Day(x)), AnswerWorkouts = _ => JobRun.Json(new JsonArray(workout.DeepClone())) };
+            var failing = new JobRun
+            {
+                LookbackDays = 3,
+                AnswerDay = x => x == "2026-01-13" ? Refusal() : x == "2026-01-14" ? JobRun.Json(wrongType) : JobRun.Json(Day(x)),
+                AnswerWorkouts = _ => JobRun.Json(new JsonArray(workout.DeepClone())),
+                DatabaseFailsFor = x => x == "2026-01-15"
+            };
+            foreach (var run in new[] { good, failing })
+            {
+                run.Tokens.Clear();
+                run.Tokens.Enqueue("secret-token");
+            }
 
             // Act
-            var result = await InvokeExecuteAsync();
+            await good.RunAsync();
+            await failing.RunAsync();
 
             // Assert
-            result.Should().Be(0);
-            _fitbitServiceMock.Verify(x => x.GetActivityResponse(expectedDate), Times.Once);
-            _activityServiceMock.Verify(x => x.MapAndSaveDocument(expectedDate, activityResponse), Times.Once);
-            _appLifetimeMock.Verify(x => x.StopApplication(), Times.Once);
+            good.Saved.Should().ContainSingle();
+            failing.Logs.Should().Contain(x => x.Contains("Failed: 3"), "all three kinds of failure have to be in the log");
+            var logs = string.Join('\n', good.Logs.Concat(failing.Logs));
+            foreach (var secret in new[] { "secret-", "Secret-Town", steps, calories, heartRate, "56789" })
+            {
+                logs.Should().NotContain(secret, "logs go to Application Insights");
+            }
         }
 
         [Fact]
-        public async Task ExecuteAsync_ShouldLogInformationMessages_WhenSuccessful()
+        public void Program_ShouldReturnNothing_SoThatTheExitCodeOfTheJobIsKept()
         {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ReturnsAsync(activityResponse);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .Returns(Task.CompletedTask);
-
             // Act
-            await InvokeExecuteAsync();
+            var entryPoint = typeof(Workers.ActivityWorker).Assembly.EntryPoint!;
 
             // Assert
-            _loggerMock.VerifyLog(logger => logger.LogInformation(It.Is<string>(s => s.StartsWith($"{nameof(ActivityWorker)} executed at:"))), Times.Once);
-            _loggerMock.VerifyLog(logger => logger.LogInformation($"Getting activity response for date: {expectedDate}"), Times.Once);
-            _loggerMock.VerifyLog(logger => logger.LogInformation($"Mapping and saving document for date: {expectedDate}"), Times.Once);
+            entryPoint.ReturnType.Should().Be(typeof(void), "a program that returns 0 replaces the exit code 1 of a failed run");
         }
 
-        [Fact]
-        public async Task ExecuteAsync_ShouldRequestYesterdaysDate_WhenInvoked()
+        private static JsonObject Workout(long id, string startTimeLocal) =>
+            new() { ["activityId"] = id, ["startTimeLocal"] = startTimeLocal, ["ownerFullName"] = "Made-up Owner" };
+
+        private static JsonObject EmptyDay(string date)
         {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
+            var day = JobRun.DayAnswer(date);
+            foreach (var name in day.Select(x => x.Key).Where(x => x is not ("calendarDate" or "source")).ToList())
+            {
+                day[name] = day[name]?.GetValueKind() is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False ? false : null;
+            }
 
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ReturnsAsync(activityResponse);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            await InvokeExecuteAsync();
-
-            // Assert
-            _fitbitServiceMock.Verify(x => x.GetActivityResponse(expectedDate), Times.Once);
-            _activityServiceMock.Verify(x => x.MapAndSaveDocument(expectedDate, activityResponse), Times.Once);
+            return day;
         }
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldCallServicesInCorrectOrder_WhenSuccessful()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
-            var callOrder = new List<string>();
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .Returns(async () =>
-                {
-                    callOrder.Add("FitbitService");
-                    await Task.CompletedTask;
-                    return activityResponse;
-                });
-
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .Returns(async () =>
-                {
-                    callOrder.Add("ActivityService");
-                    await Task.CompletedTask;
-                });
-
-            // Act
-            await InvokeExecuteAsync();
-
-            // Assert
-            callOrder.Should().Equal("FitbitService", "ActivityService");
-        }
-
-        #endregion
-
-        #region Exception Handling Tests
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldReturn1_WhenFitbitServiceThrowsException()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var expectedException = new Exception("Test exception");
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ThrowsAsync(expectedException);
-
-            // Act
-            var result = await InvokeExecuteAsync();
-
-            // Assert
-            result.Should().Be(1);
-            _loggerMock.VerifyLog(logger => logger.LogError($"Exception thrown in {nameof(ActivityWorker)}: Test exception"), Times.Once);
-            _appLifetimeMock.Verify(x => x.StopApplication(), Times.Once);
-            _activityServiceMock.Verify(x => x.MapAndSaveDocument(It.IsAny<string>(), It.IsAny<ActivityResponse>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldReturn1_WhenActivityServiceThrowsException()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
-            var expectedException = new Exception("Test exception");
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ReturnsAsync(activityResponse);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .ThrowsAsync(expectedException);
-
-            // Act
-            var result = await InvokeExecuteAsync();
-
-            // Assert
-            result.Should().Be(1);
-            _loggerMock.VerifyLog(logger => logger.LogError($"Exception thrown in {nameof(ActivityWorker)}: Test exception"), Times.Once);
-            _appLifetimeMock.Verify(x => x.StopApplication(), Times.Once);
-            _fitbitServiceMock.Verify(x => x.GetActivityResponse(expectedDate), Times.Once);
-        }
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldNotCallActivityService_WhenFitbitServiceFails()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ThrowsAsync(new Exception("Fitbit failed"));
-
-            // Act
-            await InvokeExecuteAsync();
-
-            // Assert
-            _activityServiceMock.Verify(x => x.MapAndSaveDocument(It.IsAny<string>(), It.IsAny<ActivityResponse>()), Times.Never);
-        }
-
-        [Theory]
-        [InlineData(typeof(HttpRequestException), "Network error")]
-        [InlineData(typeof(TimeoutException), "Request timeout")]
-        [InlineData(typeof(ArgumentException), "Invalid argument")]
-        [InlineData(typeof(InvalidOperationException), "Invalid operation")]
-        public async Task ExecuteAsync_ShouldReturn1AndLogError_WhenExceptionTypeIsThrown(Type exceptionType, string message)
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var exception = (Exception)Activator.CreateInstance(exceptionType, message);
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ThrowsAsync(exception);
-
-            // Act
-            var result = await InvokeExecuteAsync();
-
-            // Assert
-            result.Should().Be(1);
-            _loggerMock.VerifyLog(logger => logger.LogError($"Exception thrown in {nameof(ActivityWorker)}: {message}"), Times.Once);
-            _appLifetimeMock.Verify(x => x.StopApplication(), Times.Once);
-        }
-
-        #endregion
-
-        #region Edge Cases and Null Handling Tests
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldReturn0_WhenActivityResponseIsNull()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ReturnsAsync((ActivityResponse)null);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, null))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            var result = await InvokeExecuteAsync();
-
-            // Assert
-            result.Should().Be(0);
-            _activityServiceMock.Verify(x => x.MapAndSaveDocument(expectedDate, null), Times.Once);
-        }
-
-        [Theory]
-        [InlineData("2024-02-29T13:00:00Z", 13, "2024-02-29")]  // Local date is already Mar 1st while UTC is still Feb 29th
-        [InlineData("2024-01-01T02:00:00Z", -8, "2023-12-30")]  // Local day is still behind UTC, in the previous year
-        [InlineData("2024-03-01T12:00:00Z", 0, "2024-02-29")]   // Leap year - Mar 1st to Feb 29th
-        [InlineData("2024-12-31T12:00:00Z", 0, "2024-12-30")]   // New Year's Eve - Dec 31st to Dec 30th
-        public async Task ExecuteAsync_ShouldRequestPreviousLocalDate_WhenClockIsAtADateBoundary(string utcNow, int localOffsetHours, string expectedPreviousDate)
-        {
-            // Arrange
-            var timeProvider = new FixedTimeProvider(
-                DateTimeOffset.Parse(utcNow, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
-                TimeSpan.FromHours(localOffsetHours));
-            var worker = new ActivityWorker(_fitbitServiceMock.Object, _activityServiceMock.Object, _loggerMock.Object, _appLifetimeMock.Object, timeProvider);
-            var activityResponse = new ActivityResponse();
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedPreviousDate))
-                .ReturnsAsync(activityResponse);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedPreviousDate, activityResponse))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            var result = await InvokeExecuteAsync(worker: worker);
-
-            // Assert
-            result.Should().Be(0);
-            _fitbitServiceMock.Verify(x => x.GetActivityResponse(expectedPreviousDate), Times.Once,
-                $"AGENT FIX: ActivityWorker must request the day before the current LOCAL date ({expectedPreviousDate}) "
-                + $"for a clock at {utcNow} in a UTC{localOffsetHours:+00;-00} zone. "
-                + "Using DateTime.UtcNow instead of local time breaks this.");
-            _activityServiceMock.Verify(x => x.MapAndSaveDocument(expectedPreviousDate, activityResponse), Times.Once);
-        }
-
-        #endregion
-
-        #region Cancellation Token Tests
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldStopApplication_WhenCancellationIsRequested()
-        {
-            // Arrange
-            var cts = new CancellationTokenSource();
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .Returns(async () =>
-                {
-                    await Task.Delay(50); // Small delay
-                    return new ActivityResponse();
-                });
-
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(It.IsAny<string>(), It.IsAny<ActivityResponse>()))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            cts.Cancel(); // Cancel before starting
-            var result = await InvokeExecuteAsync(cts.Token);
-
-            // Assert
-            _appLifetimeMock.Verify(x => x.StopApplication(), Times.Once);
-        }      
-
-        #endregion
-
-        #region Performance Tests
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldCompleteWithinReasonableTime_WhenSuccessful()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ReturnsAsync(activityResponse);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            var stopwatch = Stopwatch.StartNew();
-            var result = await InvokeExecuteAsync();
-            stopwatch.Stop();
-
-            // Assert
-            result.Should().Be(0);
-            stopwatch.ElapsedMilliseconds.Should().BeLessThan(5000); // 5 seconds max for unit test
-        }
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldReturn0_WhenFitbitServiceIsSlow()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .Returns(async () =>
-                {
-                    await Task.Delay(1000); // Simulate 1 second delay
-                    return activityResponse;
-                });
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            var result = await InvokeExecuteAsync();
-
-            // Assert
-            result.Should().Be(0);
-            _fitbitServiceMock.Verify(x => x.GetActivityResponse(expectedDate), Times.Once);
-            _activityServiceMock.Verify(x => x.MapAndSaveDocument(expectedDate, activityResponse), Times.Once);
-        }
-
-        #endregion
-
-        #region Application Lifetime Tests
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldStopApplication_WhenExceptionIsThrown()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ThrowsAsync(new Exception("Test exception"));
-
-            // Act
-            await InvokeExecuteAsync();
-
-            // Assert
-            _appLifetimeMock.Verify(x => x.StopApplication(), Times.Once);
-        }
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldStopApplication_WhenSuccessful()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ReturnsAsync(activityResponse);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            await InvokeExecuteAsync();
-
-            // Assert
-            _appLifetimeMock.Verify(x => x.StopApplication(), Times.Once);
-        }
-
-        #endregion
-
-        #region Mock Verification Tests
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldPassCorrectParametersToServices_WhenSuccessful()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ReturnsAsync(activityResponse);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            await InvokeExecuteAsync();
-
-            // Assert
-            _fitbitServiceMock.Verify(x => x.GetActivityResponse(expectedDate), Times.Once);
-            _activityServiceMock.Verify(x => x.MapAndSaveDocument(expectedDate, activityResponse), Times.Once);
-
-            // Verify no other calls were made
-            _fitbitServiceMock.VerifyNoOtherCalls();
-            _activityServiceMock.VerifyNoOtherCalls();
-        }
-
-        [Fact]
-        public async Task ExecuteAsync_ShouldNotMakeAdditionalServiceCalls_WhenSuccessful()
-        {
-            // Arrange
-            var expectedDate = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
-            var activityResponse = new ActivityResponse();
-
-            _fitbitServiceMock.Setup(x => x.GetActivityResponse(expectedDate))
-                .ReturnsAsync(activityResponse);
-            _activityServiceMock.Setup(x => x.MapAndSaveDocument(expectedDate, activityResponse))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            await InvokeExecuteAsync();
-
-            // Assert
-            _fitbitServiceMock.Verify(x => x.GetActivityResponse(It.IsAny<string>()), Times.Once);
-            _activityServiceMock.Verify(x => x.MapAndSaveDocument(It.IsAny<string>(), It.IsAny<ActivityResponse>()), Times.Once);
-        }
-
-        #endregion
     }
 }
