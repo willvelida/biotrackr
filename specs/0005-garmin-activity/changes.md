@@ -24,6 +24,9 @@ Issue: [#616](https://github.com/willvelida/biotrackr/issues/616)
     A Fitbit day gave the same results both ways.
   * The code was broken in six ways to see the tests fail, then put back: sorting by save time, one route not filling in the old fields, one wrong field name, rounding half to even, Garmin's workout ID in the old `activityId`, and replacing a Fitbit day's own values. Each one failed at least one test.
   * `bash scripts/check-spec-scope.sh 0005` passes.
-* **Not checked:** the 11 new end-to-end tests compile, but this machine has no Cosmos DB emulator. `PR tests` runs them, and builds and scans the container image.
-* **Different from the plan:** a workout with no start time has `hasStartTime` set to false, not true, because there is no time to show.
+  * The end-to-end tests pass in `PR tests` on #619, 23 of 23, 11 of them new. This machine has no Cosmos DB emulator.
+* **Not checked:** that traces, metrics and logs still reach Application Insights with the newer telemetry packages. The owner can see that after the deployment.
+* **Different from the plan:**
+  * A workout with no start time has `hasStartTime` set to false, not true, because there is no time to show.
+  * The owner asked for vulnerable and outdated packages to be tidied up here. The OpenTelemetry packages move to the versions that the Chat API uses, which fixes `GHSA-g94r-2vxg-569j`. `Microsoft.AspNetCore.OpenApi` moves to 10.0.16, so the temporary pin of `Microsoft.OpenApi` is gone. `dotnet list package --vulnerable --include-transitive` finds nothing now.
 * **For the next task:** `TestData/garmin-day.json` is a full made-up day in the saved shape. T2 can copy it, so that what the job writes is what this API was tested with. The T1 deployment has to be live before T2's.
