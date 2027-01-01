@@ -42,9 +42,9 @@ Every test uses made-up data.
 | AC4 | All three routes return the three new fields for Garmin days and converted Fitbit days. | An end-to-end test for each route, which checks the exact names in the JSON |
 | AC5 | The services that read the old fields need no change. For a Fitbit day, `activity` has the same values as before. For a Garmin day it is filled in, with every old number present, and whole where it was whole. | A test for each. Then the models of the UI and MCP Server, and the report code, read a made-up Garmin day from the new API without an error |
 | AC6 | The list route returns the newest date first, whatever order the days were saved in. | An end-to-end test that saves an old date last |
-| AC7 | Converting a saved Fitbit day adds the new fields as the tables in the research say, and leaves everything else in the document as it was. Converting it again changes nothing. | An end-to-end test that compares the whole document before and after |
+| AC7 | Converting a saved Fitbit day adds the new fields as the tables in the research say, and leaves everything else in the document as it was. Converting it again changes nothing. | The program that converts them compares the whole document before and after each write. Its own test converts a made-up day, and compares it with the one that the API was tested with |
 | AC8 | One chosen day can be converted alone. The owner has compared it with the original before the rest are converted. | One run in `dev`, and the owner's answer in `changes.md` |
-| AC9 | After converting the rest, no saved day is without a provider. The run says how many it converted, skipped and failed, and whether any date is repeated or overlaps with Garmin. | The log of the run in `dev` |
+| AC9 | After converting the rest, no saved day is without a provider. The program says how many it converted, skipped and failed, and whether any date is repeated or overlaps with Garmin. | What the program prints, recorded in `changes.md` |
 | AC10 | If Garmin or the database fails, the run ends with exit code 1, and the owner gets an email. One day that fails does not stop the others. | Tests, and the job's name in the compiled alert list |
 | AC11 | In `dev`, every day from 2026-11-23 to yesterday that Garmin has data for is saved, and the dashboard shows it. | The log of the first run, and the owner looks at the Activity page |
 | AC12 | No log has the token or a health value in it. | A test that records every log entry of a good run and a failed one |
@@ -55,7 +55,7 @@ Every test uses made-up data.
 Nothing here is decided.
 
 * Deploy the API before the job. Otherwise the first Garmin day has no old fields, and the Activity page fails.
-* Start the conversion, and the first run that fills in the missed days, by hand with a different setting, as spec 0004 did.
+* Start the first run that fills in the missed days by hand with a different setting, as spec 0004 did.
 
 ## Not included
 
@@ -74,7 +74,8 @@ Nothing here is decided.
 ## Services affected
 
 * `src/Biotrackr.Activity.Api/`: new fields, old fields for Garmin days, sort order
-* `src/Biotrackr.Activity.Svc/`: fetches from Garmin, converts history, no longer calls Fitbit
+* `src/Biotrackr.Activity.Svc/`: fetches from Garmin, no longer calls Fitbit
+* Saved activity days in Cosmos DB: converted once, by a temporary program that is not deployed
 * `infra/apps/activity-service/`, `infra/core/` and `infra/modules/monitoring/`: settings and the alert
 * `README.md`, `docs/` and `.github/skills/wearable-apis/`: the source of activity, and what was learned about Garmin
 
