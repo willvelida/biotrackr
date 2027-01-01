@@ -38,7 +38,7 @@ The application follows a **microservices architecture** with separate services 
 
 ### Data Ingestion (Background Workers)
 Scheduled Container App Jobs that fetch data from the Fitbit and Withings APIs:
-- **Auth Fitbit Service**: Manages OAuth token refresh with Fitbit API (every 6 hours), storing tokens in Azure Key Vault
+- **Auth Garmin Service**: Exchanges the owner's Garmin key for a new access token (every 6 hours), storing the token in Azure Key Vault
 - **Auth Withings Service**: Manages OAuth token refresh with Withings API (every 2 hours), storing rotating tokens in Azure Key Vault
 - **Activity Service**: Daily fetch of physical activity and workout data from Fitbit
 - **Sleep Service**: Daily fetch of sleep tracking and stage analysis data from Fitbit
@@ -62,7 +62,7 @@ HTTP-based Container Apps serving data from Cosmos DB via Azure API Management:
 ### Supporting Infrastructure
 - **Azure API Management**: API gateway with JWT validation, subscription key auth, and rate limiting
 - **Azure Cosmos DB**: Serverless NoSQL database for all health data and chat conversation history
-- **Azure Key Vault**: Secure storage for Fitbit and Withings OAuth tokens
+- **Azure Key Vault**: Secure storage for the Garmin key and token, and the Withings OAuth tokens
 - **Azure App Configuration**: Centralized configuration for all services
 - **Azure Container Registry**: Docker image storage
 - **Azure Blob Storage**: Report artifact storage (PDFs, charts) with SAS URL generation
@@ -78,7 +78,7 @@ HTTP-based Container Apps serving data from Cosmos DB via Azure API Management:
 - 😴 **Sleep Analysis**: Sleep patterns, stages, and quality metrics
 - ⚕️ **Vitals Tracking**: Weight, blood pressure, and body composition tracking with Withings data (muscle mass, bone mass, water mass, fat mass, visceral fat)
 - 🍎 **Food Logging**: Nutrition tracking and food diary management
-- 🔐 **Secure Authentication**: OAuth integration with Fitbit and Withings
+- 🔐 **Secure Authentication**: Garmin sign-in with a personal key, and Withings sign-in with OAuth
 - 📊 **Data Insights**: Analysis and reporting on health metrics
 - 📝 **Report Generation**: Automated PDF reports and data visualizations via a Copilot coding agent with sub-agent specialization, custom skills, lifecycle hooks, and AI review
 - 📧 **Scheduled Health Summaries**: Weekly, monthly, and yearly health summary reports delivered via email using Azure Communication Services
@@ -128,8 +128,8 @@ HTTP-based Container Apps serving data from Cosmos DB via Azure API Management:
 | Component | Deployment Status | Unit Test Coverage | Integration Test Coverage |
 | --------- | ----------------- | ------------------ | ------------------------- |
 | **Infrastructure** | [![Deploy Core Biotrackr Infrastructure](https://github.com/willvelida/biotrackr/actions/workflows/deploy-core-infra.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-core-infra.yml) | N/A | N/A |
-| **Auth Fitbit Service** | [![Deploy Auth Fitbit Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-fitbit-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-fitbit-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-97.5%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-19%20Passing-brightgreen?style=flat) |
-| **Auth Withings Service** | [![Deploy Auth Withings Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-withings-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-withings-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-97.5%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-19%20Passing-brightgreen?style=flat) |
+| **Auth Garmin Service** | [![Deploy Auth Garmin Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-garmin-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-garmin-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-93.2%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-24%20Passing-brightgreen?style=flat) |
+| **Auth Withings Service** | [![Deploy Auth Withings Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-withings-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-auth-withings-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-93.2%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-24%20Passing-brightgreen?style=flat) |
 | **Activity Service** | [![Deploy Activity Service](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-service.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-service.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-100%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-17%20Passing-brightgreen?style=flat) |
 | **Activity API** | [![Deploy Activity Api](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-api.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-activity-api.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-79.3%25-yellow?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-30%20Passing-brightgreen?style=flat) |
 | **Sleep API** | [![Deploy Sleep Api](https://github.com/willvelida/biotrackr/actions/workflows/deploy-sleep-api.yml/badge.svg)](https://github.com/willvelida/biotrackr/actions/workflows/deploy-sleep-api.yml) | ![Code Coverage](https://img.shields.io/badge/Code%20Coverage-87%25-brightgreen?style=flat) | ![Integration Tests](https://img.shields.io/badge/Tests-19%20Passing-brightgreen?style=flat) |

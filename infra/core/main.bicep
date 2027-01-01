@@ -114,6 +114,7 @@ module jobAlerts '../modules/monitoring/job-alerts.bicep' = {
     logAnalyticsName: logAnalytics.outputs.logAnalyticsName
     alertEmailAddress: alertEmailAddress
     jobNames: [
+      '${baseName}-auth-garmin-svc-${environment}'
       '${baseName}-auth-withings-svc-${environment}'
       '${baseName}-vitals-svc-${environment}'
       '${baseName}-rpt-svc-weekly-${environment}'

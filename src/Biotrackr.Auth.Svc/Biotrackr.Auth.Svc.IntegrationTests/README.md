@@ -8,19 +8,19 @@ Integration tests for the Biotrackr Auth Service, following the established Weig
 Biotrackr.Auth.Svc.IntegrationTests/
 ├── Contract/                    # Fast DI/startup validation tests
 │   ├── ProgramStartupTests.cs   # Host builder verification
+│   ├── ProviderLoginTests.cs    # Each provider starts only its own login
 │   └── ServiceRegistrationTests.cs # DI lifetime verification
 ├── E2E/                         # End-to-end workflow tests
-│   ├── RefreshTokenServiceTests.cs # Service integration tests
-│   └── AuthWorkerTests.cs       # Worker E2E tests
+│   ├── GarminAuthWorkerTests.cs # Garmin login, and what reaches the logs
+│   └── WithingsRefreshTokenServiceTests.cs # Withings token refresh
 ├── Fixtures/                    # Test infrastructure
 │   ├── ContractTestFixture.cs   # Lightweight fixture (no mocks)
-│   └── IntegrationTestFixture.cs # Full fixture (mocked services)
-├── Collections/                 # xUnit test collections
-│   ├── ContractTestCollection.cs
-│   └── IntegrationTestCollection.cs
+│   ├── GarminIntegrationTestFixture.cs # Mocked services, every log entry recorded
+│   └── WithingsIntegrationTestFixture.cs # Mocked services
+├── Collections/                 # xUnit test collections, one per fixture
 ├── Helpers/                     # Test utilities
-│   ├── TestDataGenerator.cs     # Generate test data
-│   └── MockHttpMessageHandlerBuilder.cs # Fluent HTTP mocking
+│   ├── RecordingLoggerProvider.cs # Keeps log entries for a test to read
+│   └── TestDataGenerator.cs     # Generate Withings test data
 └── appsettings.Test.json       # Test configuration
 ```
 
@@ -39,15 +39,16 @@ Contract tests validate:
 - Configuration values are accessible
 
 ### E2E Tests
-- **Purpose**: Verify complete token refresh workflow
+- **Purpose**: Verify that each login gets a token and saves it
 - **Speed**: <10 seconds
 - **Dependencies**: Mocked (SecretClient, HttpClient)
 - **Run Command**: `dotnet test --filter "FullyQualifiedName~E2E"`
 
 E2E tests validate:
-- RefreshTokenService retrieves secrets and calls Fitbit API
-- Tokens are saved to SecretClient
-- AuthWorker orchestrates the complete workflow
+- The Garmin login exchanges the key, and saves only `GarminAccessToken`
+- A refused key or a bad answer saves nothing
+- The Garmin key and token never reach the logs
+- The Withings service refreshes and saves its tokens
 - Error scenarios are handled correctly
 
 ## Running Tests
@@ -73,17 +74,16 @@ reportgenerator -reports:./TestResults/**/coverage.cobertura.xml -targetdir:./Te
 
 **Contract Tests**: Use `ContractTestFixture` which provides in-memory configuration without external service initialization.
 
-**E2E Tests**: Use `IntegrationTestFixture` which provides:
+**E2E Tests**: Use `GarminIntegrationTestFixture` or `WithingsIntegrationTestFixture`, which provide:
 - Mocked `SecretClient` for Azure Key Vault operations
-- Mocked `HttpMessageHandler` for Fitbit API calls
-- Stateless mocks configured per-test via Setup calls
-- **No cleanup needed** between tests (mocks are stateless)
+- Mocked `HttpMessageHandler` for the provider's API
+- Mocks configured per test via Setup calls. The Garmin tests also reset them, and the recorded logs, before each test.
 
 ## Test Data
 
-All test data is generated using hardcoded sample values in `TestDataGenerator`:
+All test data is made up, in `TestDataGenerator` or in the test itself:
 - No real Azure Key Vault secrets required
-- No real Fitbit API credentials needed
+- No real provider credentials needed
 - All external dependencies are mocked
 
 ## Key Patterns
@@ -111,38 +111,33 @@ public class MyContractTests
 }
 ```
 
-### Using IntegrationTestFixture
+### Using GarminIntegrationTestFixture
 
 ```csharp
-[Collection("IntegrationTestCollection")]
+[Collection(nameof(GarminIntegrationTestCollection))]
 public class MyE2ETests
 {
-    private readonly IntegrationTestFixture _fixture;
+    private readonly GarminIntegrationTestFixture _fixture;
 
-    public MyE2ETests(IntegrationTestFixture fixture)
+    public MyE2ETests(GarminIntegrationTestFixture fixture)
     {
         _fixture = fixture;
+        _fixture.MockSecretClient.Reset();
+        _fixture.MockHttpMessageHandler.Reset();
+        _fixture.Logs.Entries.Clear();
     }
 
     [Fact]
     public async Task MyTest()
     {
-        // Configure mocks per-test
         _fixture.MockSecretClient
-            .Setup(x => x.GetSecretAsync("RefreshToken", null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Response.FromValue(new KeyVaultSecret("RefreshToken", "test_token"), new Mock<Response>().Object));
+            .Setup(x => x.GetSecretAsync("GarminApiKey", null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Response.FromValue(new KeyVaultSecret("GarminApiKey", "made-up"), Mock.Of<Response>()));
 
-        // Use MockHttpMessageHandlerBuilder for fluent HTTP mocking
-        MockHttpMessageHandlerBuilder.For(_fixture.MockHttpMessageHandler)
-            .WithStatusCode(HttpStatusCode.OK)
-            .WithJsonContent(TestDataGenerator.CreateRefreshTokenResponse())
-            .Build();
-
-        // Execute test...
+        // Execute test, then read _fixture.Logs.Entries...
     }
 }
 ```
-
 ## Coverage Goals
 
 - **Overall**: ≥70% line coverage for Biotrackr.Auth.Svc

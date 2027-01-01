@@ -1,7 +1,7 @@
 ---
 title: Security
 description: OWASP Agentic Security control matrix (ASI01-ASI10), identity model, APIM enforcement, and secret handling for Biotrackr
-ms.date: 2026-12-24
+ms.date: 2027-01-01
 ms.topic: concept
 ---
 
@@ -48,7 +48,7 @@ The other components are protected differently:
 
 System prompts live in Azure Key Vault and are uploaded by the scripts under `scripts/`. They are not committed to the repository. The upload scripts are themselves protected: modifying them requires security review, because a prompt change is a behaviour change to a production agent with no code review trail.
 
-OAuth tokens for Fitbit and Withings are written to Key Vault by `Biotrackr.Auth.Svc` and read from there by the ingestion jobs.
+`Biotrackr.Auth.Svc` writes the Garmin and Withings tokens to Key Vault, and the ingestion jobs read them from there. No job uses the Garmin token yet. Withings signs in with OAuth. Garmin signs in with a personal key, `GarminApiKey`, which the owner puts in Key Vault and replaces every 180 days. Only `Biotrackr.Auth.Svc` uses that key.
 
 Nothing else belongs in the repository. No credentials, no API keys, no connection strings, in source or in test fixtures.
 

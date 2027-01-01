@@ -60,7 +60,7 @@ resource failedJobsAlert 'Microsoft.Insights/scheduledQueryRules@2023-03-15-prev
   location: location
   tags: tags
   properties: {
-    description: 'Fires when a run of a Withings, vitals or report job fails'
+    description: 'Fires when a run of a Garmin, Withings, vitals or report job fails'
     severity: 1
     enabled: true
     evaluationFrequency: 'PT5M'
