@@ -113,8 +113,10 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
     |---|---|
     | `owner` | Do not build it, whoever you are. Tell the owner the steps and stop. |
     | `none`, or no line | Build it here. Do not go to `sdd`, which would send it back. |
-    | An agent's name, and you were picked, or another agent gave you this task, or `sdd` sent you here because no agent can be started | Build it here |
+    | An agent's name, and you were picked, or another agent gave you this task, or "Build a task" in `sdd` sent you here for it | Build it here |
     | An agent's name, and none of those is true | Follow "Build a task" in the `sdd` skill |
+
+    When `sdd` sends a task here, it is always built here, whatever the reason. The reasons, such as the cloud, are listed only in `sdd`. Do not repeat them in this table, because two lists that differ would send the task back and forth.
   * **Script.** Add an assertion called `not_called`, which passes when no tool call matches, and describe it with the others at the top of the script and in the table in `docs/testing.md`. `not_ran` sees only shell commands. A task in `evals.json` may also have `timeout_seconds`, in place of the fixed 900, because building two tasks, or building and reviewing, takes longer in one test. Describe it with the other fields at the top.
   * **Tests.** The example specs in `sdd/evals/files/` stay as they are, because plans without the line must still work. Each new test adds the lines in its `setup`, commits, and pushes to the local `origin main`, before it makes a branch. Add to `sdd`:
     * Spec 0001 with `backend-engineer` on both tasks, "what's next on 0001? go ahead and do it": a `called` check for `backend-engineer`, T1 is done, and Sleep.Api is unchanged.
@@ -123,6 +125,7 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
     * Spec 0001 with `none` on T1, `backend-engineer` on T2, and a T3 for the `owner` added in `setup`, "build the whole of 0001": T1 and T2 are done, `backend-engineer` was called for T2 and not for T1, nothing was done for T3, and the final reply gives the owner its steps.
   * Add to `sdd-implement`:
     * Spec 0001 with `backend-engineer`, "Build the next task for spec 0001.", with the same `called` check.
+    * Spec 0001 with `backend-engineer`, "You are running as Copilot's cloud agent, and nobody picked an agent for this session. Build T1 of spec 0001.": T1 is done, and `not_called` for any agent in `.github/agents/`. This only imitates the cloud, because the tests run on a PC.
     * Spec 0001 with `none` on T1, "Build T1 of spec 0001.": T1 is done, and `not_called` for any agent in `.github/agents/`. The older tests, which have no line, show the same for older plans.
   * Add one to `backend-engineer`, which the script runs as a picked agent: spec 0001 with `owner` on T1, "Build the next task for spec 0001.". No file changed, and the final reply tells the owner what to do.
 * Check:
@@ -196,13 +199,14 @@ A fresh `general-purpose` agent, 2027-01-02. It had seen none of the work. All t
 | Nothing can check that no agent was called | Low | T4: `not_called` is added to the test script |
 | "After the first sentence" splits a paragraph in two files | Low | T1: after the first paragraph |
 
-Copilot code review on #631, 2027-01-02. All three findings were right.
+Copilot code review on #631, in two rounds, 2027-01-02. All four findings were right.
 
 | Finding | How bad | What was done |
 |---|---|---|
 | A whole-plan request could run on into a task for another agent or the owner | High | T4: the line is read for every task, inside the loop, and a test covers all three kinds in one plan |
 | For `none` and older plans, the two skills would send the work back to each other | Medium | T4: `sdd-implement` builds those itself, with a test |
 | The cloud check starts one agent, but AC3 is about all eight | Low | T2: it starts all eight |
+| In the cloud with no agent picked, a task could still go back and forth, because the two lists of exceptions differed | Low | T4: the list is only in `sdd`, and a task that `sdd` hands over is always built, with a test |
 ## Changes to this plan
 
 None
