@@ -163,11 +163,18 @@ function Test-AgentFile {
     # Copilot ignores a name that it does not know, so a typing mistake would quietly remove a tool.
     $tools = [regex]::Match($fields, '(?m)^tools:\s*\[(.*)\]\s*$')
     if (-not $tools.Success) { 'tools is missing. Without it, the agent gets every tool.' }
-    foreach ($value in $tools.Groups[1].Value.Split(',').Trim(' ', '"', "'") | Where-Object { $_ }) {
-        if ($value -notin 'read', 'search', 'edit', 'execute', 'agent', 'web', 'todo' -and $value -notmatch '^[\w.-]+/[\w*-]+$') { "tools has '$value', which is not a tool Copilot knows." }
+    $values = @($tools.Groups[1].Value.Split(',').Trim(' ', '"', "'") | Where-Object { $_ })
+    foreach ($value in $values) {
+        if ($value -notin 'read', 'search', 'edit', 'execute', 'agent', 'web', 'todo', 'skill' -and $value -notmatch '^[\w.-]+/[\w*-]+$') { "tools has '$value', which is not a tool Copilot knows." }
     }
 
+    # An agent that another agent starts gets only what its own file gives it.
+    if ($tools.Success -and 'skill' -notin $values) { "tools does not have 'skill'. Without it, the agent cannot load a skill when another agent starts it." }
+
     $body = $front.Groups[2].Value
+    # The exact words matter. With only the first sentence, agents loaded a skill or searched first.
+    $readFirst = 'First, read `.github/copilot-instructions.md` and the root `AGENTS.md`, unless you already have them.** Open both in full before you do anything else, even before you load a skill or search.'
+    if (-not $body.Contains($readFirst)) { "The instructions do not say '$readFirst' The agent does not get those files when another agent starts it." }
     if ($body.Length -gt 30000) { "The instructions have $($body.Length) characters. The limit is 30,000." }
     foreach ($skill in [regex]::Matches($body, 'the `([a-z0-9-]+)` skill')) {
         if (-not (Test-Path (Join-Path $skillsRoot $skill.Groups[1].Value))) { "It mentions the skill '$($skill.Groups[1].Value)', which does not exist." }
