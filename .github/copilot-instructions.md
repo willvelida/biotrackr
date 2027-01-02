@@ -105,3 +105,5 @@ Architecture Decision Records under `docs/decision-records/` are append-only his
 
 `docs/README.md` indexes the topic documents covering architecture, AI architecture, security, testing, local development, and infrastructure. Edit-time conventions live in `.github/instructions/` and load automatically for the paths they govern, on the surfaces that support them.
 
+
+Temporary test line: the project colour is teal-17.
