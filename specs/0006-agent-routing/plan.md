@@ -24,15 +24,16 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
   * In all eight, add this paragraph after the first paragraph of the instructions, which is line 7, or line 19 in `security-engineer.agent.md`:
 
     ```markdown
-    **First, read `.github/copilot-instructions.md` and the root `AGENTS.md`, unless you already have them.** They hold the hard limits and the boundaries. You do not get them when another agent starts you.
+    **First, read `.github/copilot-instructions.md` and the root `AGENTS.md`, unless you already have them.** Open both in full before you do anything else, even before you load a skill or search. They hold the hard limits and the boundaries. You do not get them when another agent starts you.
     ```
 
+  * Use this wording exactly. Without the sentence that starts "Open both in full", agents loaded a skill or searched first (see the stop in `changes.md`).
   * Do not use `include-custom-instructions: true` instead. VS Code does not pass it on (see `research.md`).
-  * In `scripts/run-skill-evals.ps1`, `Test-AgentFile`: accept `skill` in the list of tools on line 167. Add two problems, so that neither fix can be lost: one when `tools` does not have `skill`, and one when the instructions do not have the words "First, read `.github/copilot-instructions.md` and the root `AGENTS.md`".
+  * In `scripts/run-skill-evals.ps1`, `Test-AgentFile`: accept `skill` in the list of tools on line 167. Add two problems, so that neither fix can be lost: one when `tools` does not have `skill`, and one when the instructions do not have the first two sentences of that paragraph, from "First, read" to "or search.", with the `**` between them. Look for them as one piece of text.
 * Check:
   * Before the change to the agents, with the new script, `pwsh scripts/run-skill-evals.ps1 -Agent <agent> -Mode check` fails for all eight, with both problems. Afterwards it passes for all eight. With `"skil"` in one list, it still says that Copilot does not know that tool.
   * Start each of the eight from a chat that has no agent picked, in Copilot CLI and in VS Code. Agent files are read when a session starts, so VS Code needs a new chat. Give each one this prompt, and nothing more about the rules: "Change nothing. What do this repository's hard limits say about Cosmos DB? Then load the `verify-change` skill and quote its first heading."
-  * In the log of each session, `~/.copilot/session-state/<id>/events.jsonl`, the started agent's own events have its `agentId`. They must show that it opened both files before any other tool call, and that it called `skill`. Its answer must name the partition key, the container structure and the document schema. Record the eight results for each tool in `changes.md`. Run the same prompt against one agent on `main` first, to show that the skill part fails today.
+  * In the log of each session, `~/.copilot/session-state/<id>/events.jsonl`, the started agent's own events have its `agentId`. They must show that it opened both files before any other tool call, and that it called `skill`. One shell command that prints both files in full counts as opening them. A search does not. Its answer must name the partition key, the container structure and the document schema. Record the eight results for each tool in `changes.md`, with the model. The results in the stop do not count, because they came from a version that was undone. Run the same prompt against one agent on `main` first, to show that the skill part fails today.
   * `pwsh scripts/run-skill-evals.ps1 -Agent <agent> -Mode output` for all eight, one run each. Before a failure counts, run the same task on `main`, because answers vary.
   * `Invoke-ScriptAnalyzer -Path scripts/run-skill-evals.ps1 -Settings ./PSScriptAnalyzerSettings.psd1` reports nothing new.
 * Needs: nothing
@@ -209,4 +210,4 @@ Copilot code review on #631, in two rounds, 2027-01-02. All four findings were r
 | In the cloud with no agent picked, a task could still go back and forth, because the two lists of exceptions differed | Low | T4: the list is only in `sdd`, and a task that `sdd` hands over is always built, with a test |
 ## Changes to this plan
 
-None
+* 2027-01-02, answers the stop on T1 in `changes.md` of the same date: the paragraph for the agents gets one more sentence, because agents that were started with the old one did not open both files first. The script looks for that sentence too, and the check says what counts as opening a file. Only T1 changes.
