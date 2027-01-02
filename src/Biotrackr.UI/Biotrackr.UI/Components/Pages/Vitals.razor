@@ -209,7 +209,7 @@
             <RadzenTabsItem Text="Table">
     <RadzenText TextStyle="TextStyle.H6" class="rz-mb-2">Weight Records</RadzenText>
     <RadzenDataGrid Data="@RangeItems.Items" TItem="VitalsItem" Density="Density.Compact"
-                    AllowPaging="true" PageSize="10" Count="@RangeItems.TotalCount" LoadData="@OnLoadData" Responsive="true" class="rz-mb-4">
+                    AllowPaging="true" PageSize="@RangePageSize" Count="@RangeItems.TotalCount" LoadData="@OnLoadData" IsLoading="@IsTablePageLoading" Responsive="true" class="rz-mb-4">
         <Columns>
             <RadzenDataGridColumn TItem="VitalsItem" Property="Date" Title="Date" />
             <RadzenDataGridColumn TItem="VitalsItem" Title="Weight (kg)">
@@ -273,7 +273,7 @@
         => ApiService.GetVitalsByDateAsync(date);
 
     protected override Task<PaginatedResponse<VitalsItem>> FetchRangeAsync(string start, string end, int page)
-        => ApiService.GetVitalsByDateRangeAsync(start, end, page);
+        => ApiService.GetVitalsByDateRangeAsync(start, end, page, RangePageSize);
 
     private static string GetBmiCategory(double bmi)
     {

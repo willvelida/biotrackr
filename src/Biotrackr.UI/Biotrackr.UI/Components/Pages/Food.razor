@@ -140,7 +140,7 @@
             <RadzenTabsItem Text="Table">
     <RadzenText TextStyle="TextStyle.H6" class="rz-mb-2">Food Records</RadzenText>
     <RadzenDataGrid Data="@RangeItems.Items" TItem="FoodItem" Density="Density.Compact"
-                    AllowPaging="true" PageSize="10" Count="@RangeItems.TotalCount" LoadData="@OnLoadData" Responsive="true" class="rz-mb-4">
+                    AllowPaging="true" PageSize="@RangePageSize" Count="@RangeItems.TotalCount" LoadData="@OnLoadData" IsLoading="@IsTablePageLoading" Responsive="true" class="rz-mb-4">
         <Columns>
             <RadzenDataGridColumn TItem="FoodItem" Property="Date" Title="Date" />
             <RadzenDataGridColumn TItem="FoodItem" Title="Calories">
@@ -180,7 +180,7 @@
         => ApiService.GetFoodLogByDateAsync(date);
 
     protected override Task<PaginatedResponse<FoodItem>> FetchRangeAsync(string start, string end, int page)
-        => ApiService.GetFoodLogsByDateRangeAsync(start, end, page);
+        => ApiService.GetFoodLogsByDateRangeAsync(start, end, page, RangePageSize);
 
     private string GetCalorieGoalText()
     {

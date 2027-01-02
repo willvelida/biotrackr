@@ -192,7 +192,7 @@
             <RadzenTabsItem Text="Table">
     <RadzenText TextStyle="TextStyle.H6" class="rz-mb-2">Sleep Records</RadzenText>
     <RadzenDataGrid Data="@RangeItems.Items" TItem="SleepItem" Density="Density.Compact"
-                    AllowPaging="true" PageSize="10" Count="@RangeItems.TotalCount" LoadData="@OnLoadData" Responsive="true" class="rz-mb-4">
+                    AllowPaging="true" PageSize="@RangePageSize" Count="@RangeItems.TotalCount" LoadData="@OnLoadData" IsLoading="@IsTablePageLoading" Responsive="true" class="rz-mb-4">
         <Columns>
             <RadzenDataGridColumn TItem="SleepItem" Property="Date" Title="Date" />
             <RadzenDataGridColumn TItem="SleepItem" Title="Time Asleep">
@@ -239,7 +239,7 @@
         => ApiService.GetSleepByDateAsync(date);
 
     protected override Task<PaginatedResponse<SleepItem>> FetchRangeAsync(string start, string end, int page)
-        => ApiService.GetSleepByDateRangeAsync(start, end, page);
+        => ApiService.GetSleepByDateRangeAsync(start, end, page, RangePageSize);
 
     protected new async Task LoadByDate(string date)
     {

@@ -319,5 +319,96 @@ namespace Biotrackr.UI.UnitTests.Components.Pages
                 }
             };
         }
+
+        [Fact]
+        public void OnLoadData_ShouldShowSecondOfTwoPages_WhenRangeHasThirtyDays()
+        {
+            // Arrange
+            var savedDays = Enumerable.Range(0, 30).Select(_ => CreateActivityItem()).ToList();
+            var requests = new List<(int Page, int PageSize)>();
+            _mockApiService.Setup(s => s.GetActivitiesByDateRangeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
+                .Returns((string _, string _, int page, int pageSize) =>
+                {
+                    requests.Add((page, pageSize));
+                    return RangeTableHelper.GetPageAfterDelayAsync(savedDays, page, pageSize);
+                });
+            var cut = Render<Activity>();
+
+            // Act
+            cut.OpenRangeTable();
+
+            // Assert
+            cut.ShouldOfferTwoPagesAndOpenTheSecond(requests);
+        }
+
+        [Fact]
+        public void OnLoadData_ShouldKeepTableAndShowItIsLoading_WhenPageHasNotArrived()
+        {
+            // Arrange
+            var savedDays = Enumerable.Range(0, 30).Select(_ => CreateActivityItem()).ToList();
+            var secondPage = new TaskCompletionSource<PaginatedResponse<ActivityItem>>();
+            SetupRangePages(savedDays, secondPage.Task);
+            var cut = Render<Activity>();
+            cut.OpenRangeTable();
+
+            // Act
+            cut.GoToTablePage(2);
+
+            // Assert
+            cut.FindAll(".rz-data-row").Should().HaveCount(20, "the table should stay on screen while page 2 loads");
+            cut.FindAll(".rz-datatable-loading").Should().NotBeEmpty("the table should show that page 2 is loading");
+
+            cut.InvokeAsync(() => secondPage.SetResult(RangeTableHelper.GetPage(savedDays, 2, 20)));
+            cut.WaitForAssertion(() => cut.FindAll(".rz-datatable-loading").Should()
+                .BeEmpty("the loading indicator should go once page 2 has arrived"));
+        }
+
+        [Fact]
+        public async Task OnLoadData_ShouldShowLatestPage_WhenAnswersArriveOutOfOrder()
+        {
+            // Arrange
+            var savedDays = Enumerable.Range(0, 30).Select(_ => CreateActivityItem()).ToList();
+            var secondPage = new TaskCompletionSource<PaginatedResponse<ActivityItem>>();
+            SetupRangePages(savedDays, secondPage.Task);
+            var cut = Render<Activity>();
+            cut.OpenRangeTable();
+
+            // Act
+            // This click finishes only when the page has handled the answer for page 2.
+            var secondPageClick = cut.FindAll(".rz-pager-page").Single(p => p.TextContent.Trim() == "2").ClickAsync();
+            cut.GoToTablePage(1);
+            var handledBeforeAnswer = secondPageClick.IsCompleted;
+            await cut.InvokeAsync(() => secondPage.SetResult(RangeTableHelper.GetPage(savedDays, 2, 20)));
+            await secondPageClick.WaitAsync(TimeSpan.FromSeconds(10));
+
+            // Assert
+            handledBeforeAnswer.Should().BeFalse("the answer for page 2 should still be on its way when page 1 is chosen");
+            cut.FindAll(".rz-data-row").Should().HaveCount(20, "a late answer for page 2 should not replace page 1");
+        }
+
+        [Fact]
+        public void OnLoadData_ShouldShowErrorWithoutOldRows_WhenPageFails()
+        {
+            // Arrange
+            var savedDays = Enumerable.Range(0, 30).Select(_ => CreateActivityItem()).ToList();
+            SetupRangePages(savedDays, Task.FromException<PaginatedResponse<ActivityItem>>(new HttpRequestException("API error")));
+            var cut = Render<Activity>();
+            cut.OpenRangeTable();
+
+            // Act
+            cut.GoToTablePage(2);
+
+            // Assert
+            cut.Markup.Should().Contain("Failed to load activity data");
+            cut.FindAll(".rz-data-row").Should().BeEmpty("rows from page 1 should not be shown as page 2");
+        }
+
+        private void SetupRangePages(List<ActivityItem> savedDays, Task<PaginatedResponse<ActivityItem>> secondPage)
+        {
+            _mockApiService.Setup(s => s.GetActivitiesByDateRangeAsync(It.IsAny<string>(), It.IsAny<string>(), 1, It.IsAny<int>()))
+                .ReturnsAsync(RangeTableHelper.GetPage(savedDays, 1, 20));
+            _mockApiService.Setup(s => s.GetActivitiesByDateRangeAsync(It.IsAny<string>(), It.IsAny<string>(), 2, It.IsAny<int>()))
+                .Returns(secondPage);
+        }
     }
 }

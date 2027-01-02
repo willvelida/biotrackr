@@ -539,5 +539,26 @@ namespace Biotrackr.UI.UnitTests.Components.Pages
             // Assert
             cut.Markup.Should().NotBeEmpty();
         }
+
+        [Fact]
+        public void OnLoadData_ShouldShowSecondOfTwoPages_WhenRangeHasThirtyDays()
+        {
+            // Arrange
+            var savedDays = Enumerable.Range(0, 30).Select(_ => CreateWeightItem()).ToList();
+            var requests = new List<(int Page, int PageSize)>();
+            _mockApiService.Setup(s => s.GetVitalsByDateRangeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
+                .Returns((string _, string _, int page, int pageSize) =>
+                {
+                    requests.Add((page, pageSize));
+                    return RangeTableHelper.GetPageAfterDelayAsync(savedDays, page, pageSize);
+                });
+            var cut = Render<Vitals>();
+
+            // Act
+            cut.OpenRangeTable();
+
+            // Assert
+            cut.ShouldOfferTwoPagesAndOpenTheSecond(requests);
+        }
     }
 }

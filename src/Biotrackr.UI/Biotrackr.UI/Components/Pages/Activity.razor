@@ -185,7 +185,7 @@
             <RadzenTabsItem Text="Table">
     <RadzenText TextStyle="TextStyle.H6" class="rz-mb-2">Activity Records</RadzenText>
     <RadzenDataGrid Data="@RangeItems.Items" TItem="ActivityItem" Density="Density.Compact"
-                    AllowPaging="true" PageSize="10" Count="@RangeItems.TotalCount" LoadData="@OnLoadData" Responsive="true" class="rz-mb-4">
+                    AllowPaging="true" PageSize="@RangePageSize" Count="@RangeItems.TotalCount" LoadData="@OnLoadData" IsLoading="@IsTablePageLoading" Responsive="true" class="rz-mb-4">
         <Columns>
             <RadzenDataGridColumn TItem="ActivityItem" Property="Date" Title="Date" />
             <RadzenDataGridColumn TItem="ActivityItem" Title="Steps">
@@ -222,7 +222,7 @@
         => ApiService.GetActivityByDateAsync(date);
 
     protected override Task<PaginatedResponse<ActivityItem>> FetchRangeAsync(string start, string end, int page)
-        => ApiService.GetActivitiesByDateRangeAsync(start, end, page);
+        => ApiService.GetActivitiesByDateRangeAsync(start, end, page, RangePageSize);
 
     private static string GetGoalProgress(int actual, int goal)
     {
