@@ -364,7 +364,7 @@ namespace Biotrackr.UI.UnitTests.Components.Pages
         }
 
         [Fact]
-        public void OnLoadData_ShouldShowLatestPage_WhenAnswersArriveOutOfOrder()
+        public async Task OnLoadData_ShouldShowLatestPage_WhenAnswersArriveOutOfOrder()
         {
             // Arrange
             var savedDays = Enumerable.Range(0, 30).Select(_ => CreateActivityItem()).ToList();
@@ -374,11 +374,15 @@ namespace Biotrackr.UI.UnitTests.Components.Pages
             cut.OpenRangeTable();
 
             // Act
-            cut.GoToTablePage(2);
+            // This click finishes only when the page has handled the answer for page 2.
+            var secondPageClick = cut.FindAll(".rz-pager-page").Single(p => p.TextContent.Trim() == "2").ClickAsync();
             cut.GoToTablePage(1);
-            cut.InvokeAsync(() => secondPage.SetResult(RangeTableHelper.GetPage(savedDays, 2, 20)));
+            var handledBeforeAnswer = secondPageClick.IsCompleted;
+            await cut.InvokeAsync(() => secondPage.SetResult(RangeTableHelper.GetPage(savedDays, 2, 20)));
+            await secondPageClick.WaitAsync(TimeSpan.FromSeconds(10));
 
             // Assert
+            handledBeforeAnswer.Should().BeFalse("the answer for page 2 should still be on its way when page 1 is chosen");
             cut.FindAll(".rz-data-row").Should().HaveCount(20, "a late answer for page 2 should not replace page 1");
         }
 
