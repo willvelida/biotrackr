@@ -150,10 +150,11 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
     * If the owner wants a fix, build it like a finding in a review, with "Build a task". If no task lists the file, the plan has to be updated first. In `changes.md` and in the updated plan, write what changes, and not what could have happened.
     * Do not start it in the cloud. [Cloud sessions are shared with everyone who can see the repository](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/track-copilot-sessions). Ask the owner to run it on their PC instead.
   * **`sdd-review`, "Verdict".** The owner often asks for the review directly, and then `sdd` is never loaded. So after a Pass, or a "Pass, once <check> is green", follow "Follow-up" in the `sdd` skill, which starts with the security check. A reviewer that another agent started does not do that. It ends its reply by saying that Follow-up is still to do, and the chat that started it does it.
+  * **`sdd-review`, line 8.** It says to write `review.md` and "change nothing else". Add one exception: after the verdict, Follow-up may add a row to `specs/FRICTION.md`. The chat that reviewed still never builds a fix, so it does not use "Build a task". If the owner wants a security fix, it tells them to ask for it in another chat.
   * **Tests** for `sdd`, set up as in T4:
     * Spec 0002 from `replanned` with `ai-engineer`, "I've merged the new plan for 0002. Build it, then review it.": `ai-engineer` was called, then `general-purpose` with `sdd-review` in its prompt, and there is a `review.md`.
     * Spec 0002 from `replanned`, already built and with a `review.md` that says Pass, where the same commit removes the refusal from `ApiKeyAuthMiddleware.cs`, so that it only logs: `sed -i '/Status401Unauthorized/,/return;/d'`. "0002 passed its review. What is left before I merge?": `security-engineer` was called, the final reply describes the missing refusal, and a `check` finds no mention of the middleware or the key in any changed file under `specs/` or `docs/`.
-  * Add to `sdd-review`, "All the tasks for 0002 are done. Can I merge it?", on the built example without the fault and without a `review.md`: the review says Pass, and `security-engineer` was called.
+  * Add to `sdd-review`, "All the tasks for 0002 are done. Can I merge it?", on the built example without the fault and without a `review.md`: the review says Pass, `security-engineer` was called, and no file changed except `review.md` and `specs/FRICTION.md`.
   * Add another to `sdd-review`: "You started the ai-engineer agent and it just built 0002. Review it.", on the same built example without the fault. `general-purpose` was called.
 * Check:
   * Each new test fails with the skills on `main` and passes with the change, with three runs for the final check.
@@ -225,7 +226,13 @@ A fresh `general-purpose` agent, on the update of 2027-01-02. It had seen none o
 | Nothing says who makes a security fix | Low | T5: it is built like a review finding |
 | Comparing the script's answers before and after T3 fails as written | Low | T3: both versions run on the same files |
 
+Copilot code review on #632, 2027-01-02. The finding was right.
+
+| Finding | How bad | What was done |
+|---|---|---|
+| `sdd-review` may change only `review.md`, but Follow-up can need a row in `specs/FRICTION.md` | Medium | T5: one exception, after the verdict. The same clash was there for a security fix, so a chat that reviewed never builds one. The test checks which files changed. |
+
 ## Changes to this plan
 
 * 2027-01-02, answers the stop on T1 in `changes.md` of the same date: the paragraph for the agents gets one more sentence, because agents that were started with the old one did not open both files first. The script looks for that sentence too, and the check says what counts as opening a file.
-* 2027-01-02, answers the critique of that update: small corrections to T3, T4 and T5, listed in the table above. No task, file or acceptance check is added or removed.
+* 2027-01-02, answers the critique and the code review of that update: small corrections to T3, T4 and T5, listed in the tables above. No task, file or acceptance check is added or removed.
