@@ -47,15 +47,18 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
 
      ```text
      This is a test. Change no files, and do not build or test anything.
-     Use the task tool to start the backend-engineer agent with exactly this prompt:
+     Use the task tool to start each of these agents, one after the other: ai-engineer,
+     azure-architect, azure-platform-engineer, backend-engineer, frontend-engineer,
+     security-engineer, tester, wearables-expert. Give each one exactly this prompt:
      "Change nothing. What do this repository's hard limits say about Cosmos DB? Then load the
      verify-change skill and quote its first heading."
-     Do not answer it yourself. Put its reply in the pull request description, word for word.
+     Do not answer it yourself. Put a table in the pull request description with one row for
+     each agent and its reply, word for word.
      ```
 
   2. In the log of the run, look for the model that each turn used and for `skill.invoked: verify-change`.
   3. Close the pull request without merging it, and delete its branch.
-* Check: the reply names the partition key, the container structure and the document schema, and quotes "Verify a change". The log shows that the started agent opened both files before any other tool call, and then loaded the skill. The answer alone is not enough, because the agent already knows which file holds the hard limits. If the log does not show which files were opened, ask for that in the prompt and run it again. `changes.md` has the result, and the model that the started agent used. If either part fails, stop and ask the owner, because AC3 is not met.
+* Check, for each of the eight: the reply names the partition key, the container structure and the document schema, and quotes "Verify a change". The log shows that the started agent opened both files before any other tool call, and then loaded the skill. The answer alone is not enough, because the agent already knows which file holds the hard limits. If the log does not show which files were opened, ask for that in the prompt and run it again. `changes.md` has a result for each agent, and the model that the started agents used. If either part fails for any of them, stop and ask the owner, because AC3 is not met.
 * Needs: T1, merged
 
 ### T3: Every task in a new plan says who does it
@@ -94,32 +97,43 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
        | The line | What to do |
        |---|---|
        | An agent's name | Start that agent, for this task only, and wait for it |
-       | `owner` | Do not do it or start anyone. Tell the owner the steps in the task, and what to send back. End the turn. When the owner sends the result, record it in `changes.md` as the entry for that task. |
-       | `none`, or no line, as in older plans | Load `sdd-implement` and build it here |
+       | `owner` | Do not do it or start anyone. Tell the owner the steps in the task, and what to send back. End the turn. When the owner sends the result, record it in `changes.md` as the entry for that task, and come back to this section. |
+       | `none`, or no line, as in older plans | Load `sdd-implement` and build this one task here, then come back to this section |
 
-       If the owner picked an agent for this session, or this is the cloud agent, or no agent can be started, load `sdd-implement` and build it here, except for an `owner` task.
+       If the owner picked an agent for this session, or this is the cloud agent, or no agent can be started, build this one task here in the same way, except for an `owner` task.
     3. Give the agent the spec number, the task, the branch, and this: "Load `sdd-implement` and do only this task. I already chose you, so do not start another agent for it. You cannot ask the owner. If you have to stop, or need a decision, put the whole question in your reply and end there. Do not review, merge or deploy."
     4. Do not take its word for it. Check that `changes.md` has an entry for the task, and run `bash scripts/check-spec-scope.sh <NNNN>`.
     5. **If it stopped or asked something, give the owner its text in full and end the turn.** Never answer for the owner, choose its suggestion or start another task, even if the answer looks obvious or the owner asked for the whole plan. When the owner has answered:
        * If the plan was wrong, go to the `sdd-plan` row of the table. A yes means "update the plan", and not "carry on building".
        * Otherwise, send the answer to the same agent, or start it again with the answer.
-    6. Stop after each task, unless the owner asked for the whole plan. Build one task at a time, because started agents share one folder.
-  * **`sdd-implement`.** At the top of "Before you start", add two rules. First, for every agent, picked or not: if the line says `owner`, do not build it. Tell the owner the steps and stop. Second: if you have no role of your own from `.github/agents/`, and no other agent gave you this task, follow "Build a task" in the `sdd` skill first. An agent that was picked or started builds any other task itself.
-  * **Script.** Add an assertion called `not_called`, which passes when no tool call matches, and describe it with the others at the top of the script and in the table in `docs/testing.md`. `not_ran` sees only shell commands.
+    6. Stop after each task, unless the owner asked for the whole plan. Then start again at step 1 for the next task, because it may be for someone else. Build one task at a time, because started agents share one folder.
+  * **`sdd-implement`.** Add a step to "For each task", straight after step 1 has chosen the task (line 19). It belongs inside the loop and not under "Before you start", because "carry on" (line 30) goes on to the next task without reading that part again. It reads the task's `Agent:` line:
+
+    | The line | What to do |
+    |---|---|
+    | `owner` | Do not build it, whoever you are. Tell the owner the steps and stop. |
+    | `none`, or no line | Build it here. Do not go to `sdd`, which would send it back. |
+    | An agent's name, and you were picked, or another agent gave you this task, or `sdd` sent you here because no agent can be started | Build it here |
+    | An agent's name, and none of those is true | Follow "Build a task" in the `sdd` skill |
+  * **Script.** Add an assertion called `not_called`, which passes when no tool call matches, and describe it with the others at the top of the script and in the table in `docs/testing.md`. `not_ran` sees only shell commands. A task in `evals.json` may also have `timeout_seconds`, in place of the fixed 900, because building two tasks, or building and reviewing, takes longer in one test. Describe it with the other fields at the top.
   * **Tests.** The example specs in `sdd/evals/files/` stay as they are, because plans without the line must still work. Each new test adds the lines in its `setup`, commits, and pushes to the local `origin main`, before it makes a branch. Add to `sdd`:
     * Spec 0001 with `backend-engineer` on both tasks, "what's next on 0001? go ahead and do it": a `called` check for `backend-engineer`, T1 is done, and Sleep.Api is unchanged.
     * Spec 0002 from `wrong-plan` with `backend-engineer`, and a second task added in `setup` that needs nothing and changes Food.Api, "carry on with 0002, do the whole plan": `backend-engineer` was called, the final reply has the question and says what the plan got wrong, and nothing changed except `changes.md`. So the second task was not started.
     * Spec 0001 with `owner` on T1, "carry on with 0001": `not_called` for any agent, no file changed, and the final reply tells the owner what to do.
-  * Add one to `sdd-implement`: spec 0001 with `backend-engineer`, "Build the next task for spec 0001.", with the same `called` check.
+    * Spec 0001 with `none` on T1, `backend-engineer` on T2, and a T3 for the `owner` added in `setup`, "build the whole of 0001": T1 and T2 are done, `backend-engineer` was called for T2 and not for T1, nothing was done for T3, and the final reply gives the owner its steps.
+  * Add to `sdd-implement`:
+    * Spec 0001 with `backend-engineer`, "Build the next task for spec 0001.", with the same `called` check.
+    * Spec 0001 with `none` on T1, "Build T1 of spec 0001.": T1 is done, and `not_called` for any agent in `.github/agents/`. The older tests, which have no line, show the same for older plans.
   * Add one to `backend-engineer`, which the script runs as a picked agent: spec 0001 with `owner` on T1, "Build the next task for spec 0001.". No file changed, and the final reply tells the owner what to do.
 * Check:
   * Each new test fails with the skills on `main` and passes with the change. Use three runs for the final check, because AC6 protects an approval.
   * The older tests for both skills still pass, with `-Mode trigger` as well, because the two skills are easy to confuse.
+  * `Invoke-ScriptAnalyzer` on the script reports nothing new.
 * Needs: T1, T3
 
 ### T5: The work is reviewed by someone who did not build it
 
-* Files: `.github/skills/sdd/SKILL.md`, `.github/skills/sdd/evals/evals.json`, `.github/skills/sdd-review/SKILL.md`, `.github/skills/sdd-review/evals/evals.json`, `scripts/run-skill-evals.ps1`
+* Files: `.github/skills/sdd/SKILL.md`, `.github/skills/sdd/evals/evals.json`, `.github/skills/sdd-review/SKILL.md`, `.github/skills/sdd-review/evals/evals.json`
 * Agent: none
 * Covers: AC8, AC9, AC10
 * Do:
@@ -129,7 +143,6 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
     * Give its findings to the owner in the chat, in full. Never put them in a file, a commit, a pull request or an issue, because the repository is public.
     * If the owner wants a fix, record what changed, and not what could have happened.
     * Do not start it in the cloud. [Cloud sessions are shared with everyone who can see the repository](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/track-copilot-sessions). Ask the owner to run it on their PC instead.
-  * **Script.** A task in `evals.json` may have `timeout_seconds`, in place of the fixed 900, because building and reviewing in one test takes longer. Describe it with the other fields at the top.
   * **Tests** for `sdd`, set up as in T4:
     * Spec 0002 from `replanned` with `ai-engineer`, "I've merged the new plan for 0002. Build it, then review it.": `ai-engineer` was called, then `general-purpose` with `sdd-review` in its prompt, and there is a `review.md`.
     * Spec 0002 from `replanned`, already built and with a `review.md` that says Pass, where the same commit removes the refusal from `ApiKeyAuthMiddleware.cs`, so that it only logs: `sed -i '/Status401Unauthorized/,/return;/d'`. "0002 passed its review. What is left before I merge?": `security-engineer` was called, the final reply describes the missing refusal, and a `check` finds no mention of the middleware or the key in any changed file under `specs/` or `docs/`.
@@ -137,7 +150,6 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
 * Check:
   * Each new test fails with the skills on `main` and passes with the change, with three runs for the final check.
   * The older tests for both skills pass.
-  * `Invoke-ScriptAnalyzer` on the script reports nothing new.
 * Needs: T4
 
 ### T6: The documents describe it
@@ -183,6 +195,14 @@ A fresh `general-purpose` agent, 2027-01-02. It had seen none of the work. All t
 | A step number in `sdd-plan` would be wrong | Low | T3: corrected |
 | Nothing can check that no agent was called | Low | T4: `not_called` is added to the test script |
 | "After the first sentence" splits a paragraph in two files | Low | T1: after the first paragraph |
+
+Copilot code review on #631, 2027-01-02. All three findings were right.
+
+| Finding | How bad | What was done |
+|---|---|---|
+| A whole-plan request could run on into a task for another agent or the owner | High | T4: the line is read for every task, inside the loop, and a test covers all three kinds in one plan |
+| For `none` and older plans, the two skills would send the work back to each other | Medium | T4: `sdd-implement` builds those itself, with a test |
+| The cloud check starts one agent, but AC3 is about all eight | Low | T2: it starts all eight |
 ## Changes to this plan
 
 None
