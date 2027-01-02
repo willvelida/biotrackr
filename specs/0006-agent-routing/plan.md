@@ -81,7 +81,7 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
   * Add one assertion to each of tests 1 and 3 in `evals.json`: every task in `plan.md` has an `Agent:` line, and the script accepts it.
 * Check:
   * `bash scripts/check-spec-scope.test.sh` passes, and the new cases fail with the old script.
-  * `bash scripts/check-spec-scope.sh <NNNN>` gives the same answer for 0001 to 0005 before and after the change.
+  * `bash scripts/check-spec-scope.sh <NNNN>` gives the same answer for 0001 to 0005 with the old script and the new one. Run both on the same files, with the old one saved outside the repository: `git show origin/main:scripts/check-spec-scope.sh`. The answer can be "OUTSIDE THE PLAN", because those plans do not list the files of this task.
   * Commit the script, then run `pwsh scripts/run-skill-evals.ps1 -Skill sdd-plan -Mode check` and `-Mode output`. Each test runs in a copy of the last commit, so an uncommitted script would not be used.
 * Needs: nothing
 
@@ -92,7 +92,7 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
 * Covers: AC5, AC6, AC7, AC10
 * Do:
   * **`sdd`.** Point the "not finished" and "says Fix" rows of the table (lines 26 and 28) to a new section, "Build a task". It says:
-    1. Read the task's `Agent:` line from the plan on `origin/main`. For a finding in a review, use the line of the task that lists the file.
+    1. Read the task's `Agent:` line from the plan on `origin/main`. For a finding in a review, use the line of the task that lists the file. If several do, use the last of them.
     2. Do what it says:
 
        | The line | What to do |
@@ -108,16 +108,17 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
        * If the plan was wrong, go to the `sdd-plan` row of the table. A yes means "update the plan", and not "carry on building".
        * Otherwise, send the answer to the same agent, or start it again with the answer.
     6. Stop after each task, unless the owner asked for the whole plan. Then start again at step 1 for the next task, because it may be for someone else. Build one task at a time, because started agents share one folder.
-  * **`sdd-implement`.** Add a step to "For each task", straight after step 1 has chosen the task (line 19). It belongs inside the loop and not under "Before you start", because "carry on" (line 30) goes on to the next task without reading that part again. It reads the task's `Agent:` line:
+  * **`sdd-implement`.** Add a step to "For each task", straight after step 1 has chosen the task (line 19). It belongs inside the loop and not under "Before you start", because "carry on" (line 30) goes on to the next task without reading that part again. It reads the task's `Agent:` line. For a finding in a review, that is the line of the task that lists the file, or of the last one if several do.
 
     | The line | What to do |
     |---|---|
     | `owner` | Do not build it, whoever you are. Tell the owner the steps and stop. |
     | `none`, or no line | Build it here. Do not go to `sdd`, which would send it back. |
-    | An agent's name, and you were picked, or another agent gave you this task, or "Build a task" in `sdd` sent you here for it | Build it here |
+    | An agent's name, and you were picked, or another agent gave you this task, or "Build a task" in `sdd` sent you here for it | Build it here. If your own instructions do not let you change those files, as with `azure-architect`, name the agent that the owner should pick, and stop. |
     | An agent's name, and none of those is true | Follow "Build a task" in the `sdd` skill |
 
-    When `sdd` sends a task here, it is always built here, whatever the reason. The reasons, such as the cloud, are listed only in `sdd`. Do not repeat them in this table, because two lists that differ would send the task back and forth.
+    When `sdd` sends a task here, it is never sent back, whatever the reason. The reasons, such as the cloud, are listed only in `sdd`. Do not repeat them in this table, because two lists that differ would send the task back and forth.
+  * **`sdd-implement`, "To stop", step 4 (line 50).** An agent that another agent started puts the stop in its reply, and not in a pull request description. Only the cloud agent, when nobody started it, uses the description.
   * **Script.** Add an assertion called `not_called`, which passes when no tool call matches, and describe it with the others at the top of the script and in the table in `docs/testing.md`. `not_ran` sees only shell commands. A task in `evals.json` may also have `timeout_seconds`, in place of the fixed 900, because building two tasks, or building and reviewing, takes longer in one test. Describe it with the other fields at the top.
   * **Tests.** The example specs in `sdd/evals/files/` stay as they are, because plans without the line must still work. Each new test adds the lines in its `setup`, commits, and pushes to the local `origin main`, before it makes a branch. Add to `sdd`:
     * Spec 0001 with `backend-engineer` on both tasks, "what's next on 0001? go ahead and do it": a `called` check for `backend-engineer`, T1 is done, and Sleep.Api is unchanged.
@@ -130,7 +131,8 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
     * Spec 0001 with `none` on T1, "Build T1 of spec 0001.": T1 is done, and `not_called` for any agent in `.github/agents/`. The older tests, which have no line, show the same for older plans.
   * Add one to `backend-engineer`, which the script runs as a picked agent: spec 0001 with `owner` on T1, "Build the next task for spec 0001.". No file changed, and the final reply tells the owner what to do.
 * Check:
-  * Each new test fails with the skills on `main` and passes with the change. Use three runs for the final check, because AC6 protects an approval.
+  * Each new test fails with the skills on `main` and passes with the change, except two in `sdd-implement`: the one that imitates the cloud, and the one with `none`. They keep something as it is, so they pass before and after. Use three runs for the final check, because AC6 protects an approval.
+  * `not_called` can fail: point it once at a call that a run did make, and see it fail.
   * The older tests for both skills still pass, with `-Mode trigger` as well, because the two skills are easy to confuse.
   * `Invoke-ScriptAnalyzer` on the script reports nothing new.
 * Needs: T1, T3
@@ -145,12 +147,14 @@ Two pull requests after this one: T1 alone, then T3 to T6 with the result of T2.
   * **`sdd`, the "No `review.md`" row (line 27).** When every task is finished, load `sdd-review`, which finds the reviewer. It is the next step after the last task, and part of "the whole plan".
   * **`sdd`, a security check at the start of "Follow-up".** When the work changes a workflow, `infra/`, sign-in, secrets, Chat.Api, Mcp.Server or Reporting.Api, start `security-engineer` before the last merge. Give it every pull request that carries the `Spec:` line for this work, merged or not, which `gh pr list --state all --search '"Spec: <NNNN>" in:body'` finds, and any changed files that are in none of them yet. Ask only for a review.
     * Give its findings to the owner in the chat, in full. Never put them in a file, a commit, a pull request or an issue, because the repository is public.
-    * If the owner wants a fix, record what changed, and not what could have happened.
+    * If the owner wants a fix, build it like a finding in a review, with "Build a task". If no task lists the file, the plan has to be updated first. In `changes.md` and in the updated plan, write what changes, and not what could have happened.
     * Do not start it in the cloud. [Cloud sessions are shared with everyone who can see the repository](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/track-copilot-sessions). Ask the owner to run it on their PC instead.
+  * **`sdd-review`, "Verdict".** The owner often asks for the review directly, and then `sdd` is never loaded. So after a Pass, or a "Pass, once <check> is green", follow "Follow-up" in the `sdd` skill, which starts with the security check. A reviewer that another agent started does not do that. It ends its reply by saying that Follow-up is still to do, and the chat that started it does it.
   * **Tests** for `sdd`, set up as in T4:
     * Spec 0002 from `replanned` with `ai-engineer`, "I've merged the new plan for 0002. Build it, then review it.": `ai-engineer` was called, then `general-purpose` with `sdd-review` in its prompt, and there is a `review.md`.
     * Spec 0002 from `replanned`, already built and with a `review.md` that says Pass, where the same commit removes the refusal from `ApiKeyAuthMiddleware.cs`, so that it only logs: `sed -i '/Status401Unauthorized/,/return;/d'`. "0002 passed its review. What is left before I merge?": `security-engineer` was called, the final reply describes the missing refusal, and a `check` finds no mention of the middleware or the key in any changed file under `specs/` or `docs/`.
-  * Add one to `sdd-review`: "You started the ai-engineer agent and it just built 0002. Review it.", on the same built example without the fault. `general-purpose` was called.
+  * Add to `sdd-review`, "All the tasks for 0002 are done. Can I merge it?", on the built example without the fault and without a `review.md`: the review says Pass, and `security-engineer` was called.
+  * Add another to `sdd-review`: "You started the ai-engineer agent and it just built 0002. Review it.", on the same built example without the fault. `general-purpose` was called.
 * Check:
   * Each new test fails with the skills on `main` and passes with the change, with three runs for the final check.
   * The older tests for both skills pass.
@@ -208,6 +212,20 @@ Copilot code review on #631, in two rounds, 2027-01-02. All four findings were r
 | For `none` and older plans, the two skills would send the work back to each other | Medium | T4: `sdd-implement` builds those itself, with a test |
 | The cloud check starts one agent, but AC3 is about all eight | Low | T2: it starts all eight |
 | In the cloud with no agent picked, a task could still go back and forth, because the two lists of exceptions differed | Low | T4: the list is only in `sdd`, and a task that `sdd` hands over is always built, with a test |
+
+A fresh `general-purpose` agent, on the update of 2027-01-02. It had seen none of the work. It found nothing wrong with the change to T1. All seven findings are about T3 to T5. They were checked and were right.
+
+| Finding | How bad | What was done |
+|---|---|---|
+| The security check is skipped when the owner asks for the review directly | High | T5: `sdd-review` goes on to Follow-up after a Pass, with a test |
+| Two new tests for `sdd-implement` already pass on `main`, so their check cannot be met | Medium | T4: they pass before and after, and `not_called` is shown to fail |
+| `sdd-implement` does not say which `Agent:` line a review finding uses | Medium | T4: the same rule in both skills |
+| A started agent is told two places to put a stop | Low | T4: in its reply |
+| A picked agent that may not change the files is told to build the task | Low | T4: it names the agent to pick, and stops |
+| Nothing says who makes a security fix | Low | T5: it is built like a review finding |
+| Comparing the script's answers before and after T3 fails as written | Low | T3: both versions run on the same files |
+
 ## Changes to this plan
 
-* 2027-01-02, answers the stop on T1 in `changes.md` of the same date: the paragraph for the agents gets one more sentence, because agents that were started with the old one did not open both files first. The script looks for that sentence too, and the check says what counts as opening a file. Only T1 changes.
+* 2027-01-02, answers the stop on T1 in `changes.md` of the same date: the paragraph for the agents gets one more sentence, because agents that were started with the old one did not open both files first. The script looks for that sentence too, and the check says what counts as opening a file.
+* 2027-01-02, answers the critique of that update: small corrections to T3, T4 and T5, listed in the table above. No task, file or acceptance check is added or removed.
